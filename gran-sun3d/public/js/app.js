@@ -16,7 +16,10 @@ const vec = s => new THREE.Vector3(Math.sin(s.az * R) * Math.cos(s.alt * R), Mat
 // ---------- 描画の準備 ----------
 const stage = $('stage');
 const rnd = new THREE.WebGLRenderer({ antialias: true });
-rnd.setPixelRatio(Math.min(devicePixelRatio, 2));
+// 画質：'hi'＝きれい（照り返し・細かい影・屋根の線）、'lo'＝軽い。スマホは最初「軽い」
+const coarse0 = matchMedia('(pointer: coarse)').matches;
+let QUAL = (() => { try { return JSON.parse(localStorage.getItem('gos-sun-q')) || (coarse0 ? 'lo' : 'hi'); } catch (e) { return coarse0 ? 'lo' : 'hi'; } })();
+rnd.setPixelRatio(Math.min(devicePixelRatio, QUAL === 'hi' ? 2 : 1.5));
 rnd.shadowMap.enabled = true; rnd.shadowMap.type = THREE.PCFSoftShadowMap;
 rnd.toneMapping = THREE.ACESFilmicToneMapping; rnd.toneMappingExposure = .95; rnd.outputEncoding = THREE.sRGBEncoding;
 stage.prepend(rnd.domElement);
@@ -33,9 +36,19 @@ scene.add(sky);
 scene.fog = new THREE.Fog(0xcfdbe4, 520, 2200);
 const hemi = new THREE.HemisphereLight(0xcfe2f3, 0x7a6b58, .7); scene.add(hemi);
 const light = new THREE.DirectionalLight(0xfff1dc, 2.4); light.castShadow = true;
-const big = rnd.capabilities.maxTextureSize >= 8192; light.shadow.mapSize.set(big ? 4096 : 2048, big ? 4096 : 2048);
+const big = rnd.capabilities.maxTextureSize >= 8192, smap = QUAL === 'hi' && big ? 4096 : 2048; light.shadow.mapSize.set(smap, smap);
 Object.assign(light.shadow.camera, { left: -340, right: 340, top: 340, bottom: -340, near: 1, far: 1400 }); light.shadow.bias = -.0003; light.shadow.normalBias = .4;
 scene.add(light, light.target);
+// 影の範囲を見ている所に合わせる（近くを見ているときほど細かい影になる）
+let sunV = new THREE.Vector3(0, 1, 0), shadowKey = '';
+function fitShadow() {
+  const t = orbit.target, d = cam.position.distanceTo(t), half = Math.max(35, Math.min(340, d * .85));
+  const key = [Math.round(half / 3), Math.round(t.x / 2), Math.round(t.z / 2), sunV.x.toFixed(3), sunV.y.toFixed(3)].join();
+  if (key === shadowKey) return; shadowKey = key;
+  const c = light.shadow.camera; c.left = -half; c.right = half; c.top = half; c.bottom = -half; c.near = 1; c.far = 2000; c.updateProjectionMatrix();
+  light.shadow.normalBias = Math.max(.03, half / 900); light.shadow.bias = -.0002;
+  light.target.position.set(t.x, t.y, t.z); light.position.copy(sunV).multiplyScalar(800).add(light.target.position); light.target.updateMatrixWorld();
+}
 
 // 模様（キャンバスで作る）
 function canvasTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(...rep); t.encoding = THREE.sRGBEncoding; t.anisotropy = rnd.capabilities.getMaxAnisotropy(); return t; }
@@ -43,9 +56,35 @@ const noise = (g, w, h, base, amp, n) => { g.fillStyle = base; g.fillRect(0, 0, 
 const groundTex = canvasTex(512, 512, (g, w, h) => { noise(g, w, h, '#9c988c', .14, 26000); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${110 + rand() * 30 | 0},${120 + rand() * 30 | 0},${80 + rand() * 20 | 0},.18)`; g.beginPath(); g.arc(rand() * w, rand() * h, 10 + rand() * 40, 0, 7); g.fill(); } }, [90, 90]);
 const asphaltTex = canvasTex(256, 256, (g, w, h) => noise(g, w, h, '#8a8c8d', .16, 14000), [1, 1]);
 // 外壁：1マス=幅3m×高さ3m、窓1つ
-const houseTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.05)'; for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 1); g.fillStyle = '#3b4350'; g.fillRect(36, 30, 56, 48); g.fillStyle = 'rgba(180,205,230,.35)'; g.fillRect(40, 34, 24, 40); g.fillStyle = '#e9e6e0'; g.fillRect(36, 78, 56, 4); }, [1 / 3, 1 / 3]);
-const officeTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#2f3946'; g.fillRect(0, 34, w, 52); g.fillStyle = 'rgba(170,200,230,.4)'; for (let x = 0; x < w; x += 32) g.fillRect(x + 3, 38, 26, 20); g.fillStyle = '#d9d6d0'; for (let x = 0; x < w; x += 32) g.fillRect(x, 34, 3, 52); }, [1 / 4, 1 / 3.5]);
-const roofTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.18)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h); }, [2, 2]);
+// 外壁：1マス＝幅3m×高さ3m。サイディングの目地と、枠・水切りのある窓
+const houseTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(0,0,0,.045)'; for (let y = 0; y < h; y += 13) g.fillRect(0, y, w, 1.5);
+  g.fillStyle = 'rgba(0,0,0,.035)'; for (let x = 0; x < w; x += 77) g.fillRect(x, 0, 1, h);
+  const x0 = 72, x1 = 184, y0 = 82, y1 = 176; // 窓（幅1.3m・高さ1.1m）
+  g.fillStyle = '#e8e6e1'; g.fillRect(x0 - 7, y0 - 7, x1 - x0 + 14, y1 - y0 + 14);
+  const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, '#5d7184'); gr.addColorStop(.55, '#2e3a46'); gr.addColorStop(1, '#3d4c5a');
+  g.fillStyle = gr; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(x0 + 10, y0); g.lineTo(x0 + 40, y0); g.lineTo(x0 + 10, y1 - 30); g.closePath(); g.fill();
+  g.fillStyle = '#d9d6cf'; g.fillRect((x0 + x1) / 2 - 2, y0, 4, y1 - y0);
+  g.fillStyle = '#cfcac0'; g.fillRect(x0 - 10, y1 + 7, x1 - x0 + 20, 6);
+}, [1 / 3, 1 / 3]);
+// 鉄骨・RC：横に続く窓と、柱の割り付け
+const officeTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(0, 0, w, 10);
+  const gr = g.createLinearGradient(0, 70, 0, 170); gr.addColorStop(0, '#53687d'); gr.addColorStop(1, '#27313c');
+  g.fillStyle = gr; g.fillRect(0, 70, w, 100);
+  g.fillStyle = 'rgba(255,255,255,.13)'; for (let x = 0; x < w; x += 64) { g.beginPath(); g.moveTo(x + 8, 70); g.lineTo(x + 30, 70); g.lineTo(x + 8, 140); g.closePath(); g.fill(); }
+  g.fillStyle = '#dcd9d3'; for (let x = 0; x < w; x += 64) g.fillRect(x, 70, 5, 100);
+  g.fillStyle = '#c9c5bd'; g.fillRect(0, 170, w, 5);
+}, [1 / 4, 1 / 3.5]);
+// 屋根：板金の筋と、少しのムラ
+const roofTex = canvasTex(128, 128, (g, w, h) => { noise(g, w, h, '#ffffff', .06, 1200); g.fillStyle = 'rgba(0,0,0,.16)'; for (let x = 0; x < w; x += 12) g.fillRect(x, 0, 1.5, h); g.fillStyle = 'rgba(255,255,255,.12)'; for (let x = 3; x < w; x += 12) g.fillRect(x, 0, 1, h); }, [2, 2]);
+// 窓ガラス：上が明るく下が暗い空の映り込みと、斜めの光
+const glassTex = canvasTex(64, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#9fb4c6'); gr.addColorStop(.45, '#506477'); gr.addColorStop(1, '#25303b'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(6, 0); g.lineTo(22, 0); g.lineTo(6, 40); g.closePath(); g.fill(); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(w / 2 - 1, 0, 2, h); }, [1, 1]);
+// 計画の建物の外壁（白いサイディング・窓は別に付ける）
+const planWallTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.05)'; for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 1.5); g.fillStyle = 'rgba(0,0,0,.03)'; for (let x = 0; x < w; x += 85) g.fillRect(x, 0, 1, h); }, [1 / 3, 1 / 3]);
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 }));
 groundTex.repeat.set(260, 260); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -87,7 +126,7 @@ function gable(o, h, out) {
 // 地面に重ねるもの（道路・敷地など）を、地面の網より手前に描く
 const onGround = m => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
 const std = (map, rough) => new THREE.MeshStandardMaterial({ map, roughness: rough, vertexColors: true, side: THREE.DoubleSide });
-function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) [].concat(c.material).forEach(m => { if (m.map && ![groundTex, asphaltTex, houseTex, officeTex, roofTex].includes(m.map)) m.map.dispose(); m.dispose(); }); }); }
+function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) [].concat(c.material).forEach(m => { if (m.map && ![groundTex, asphaltTex, houseTex, officeTex, roofTex, planWallTex, glassTex].includes(m.map)) m.map.dispose(); m.dispose(); }); }); }
 // 地面の起伏に沿った四角い板（box の範囲・1m 間隔）。uv は北が上
 function drape(box, off) {
   const w = box.x1 - box.x0, h = box.z1 - box.z0, nx = Math.max(1, Math.ceil(w)), nz = Math.max(1, Math.ceil(h));
@@ -156,7 +195,7 @@ function whereOf(i) { // 敷地から見た方角と距離
 function rebuildCity() {
   if (cityG) { siteG.remove(cityG); disposeTree(cityG); }
   cityG = new THREE.Group(); siteG.add(cityG);
-  const lists = { h: { g: [], own: [] }, o: { g: [], own: [] }, cap: { g: [], own: [] }, roof: { g: [], own: [] } };
+  const lists = { h: { g: [], own: [] }, o: { g: [], own: [] }, cap: { g: [], own: [] }, roof: { g: [], own: [] }, base: { g: [], own: [] } }, edges = [];
   const push = (k, g, i) => { lists[k].g.push(g); lists[k].own.push([i, g.attributes.position.count / 3]); };
   OCC = B.map((b, i) => {
     const h = hOf(i);
@@ -164,15 +203,32 @@ function rebuildCity() {
     const g = prism(b.p, h); const [g0, g1] = g.groups; const cap = sub(g, g0.start, g0.count), side = sub(g, g1.start, g1.count); g.dispose();
     push(b.r === 'g' || h < 4 ? 'h' : 'o', paint(side, b.wc, ao).translate(0, y0, 0), i);
     push('cap', paint(cap, b.r === 'g' ? b.wc : '#8e8c87').translate(0, y0, 0), i);
-    if (b.r === 'g') { const r = gable(b.o, y0 + h, .4); push('roof', paint(r.roof, b.rc), i); push('h', paint(r.ends, b.wc), i); }
+    // 基礎（足元の帯・外周を少し外へ）
+    if (h > 2.5) { const f = prism(grow(b.p, .03), .45); const [f0, f1] = f.groups; push('base', paint(sub(f, f1.start, f1.count), '#8f8b84').translate(0, y0, 0), i); f.dispose(); }
+    let roofG = null;
+    if (b.r === 'g') { const r = gable(b.o, y0 + h, .4); push('roof', paint(r.roof, b.rc), i); push('h', paint(r.ends, b.wc), i); roofG = r.roof; }
+    if (QUAL === 'hi') { const e = new THREE.EdgesGeometry(prism(b.p, h), 25); e.translate(0, y0, 0); edges.push(e); if (roofG) edges.push(new THREE.EdgesGeometry(roofG, 25)); }
     return occOf(b, h);
   });
-  [['h', houseTex, .85], ['o', officeTex, .6], ['cap', null, .95], ['roof', roofTex, .55]].forEach(([k, map, r]) => {
+  [['h', houseTex, .85], ['o', officeTex, .55], ['cap', null, .95], ['roof', roofTex, .5], ['base', null, 1]].forEach(([k, map, r]) => {
     const L = lists[k]; if (!L.g.length) return;
     const m = new THREE.Mesh(merge(L.g), std(map, r)); L.g.forEach(g => g.dispose());
     const own = []; L.own.forEach(([i, n]) => { for (let t = 0; t < n; t++) own.push(i); }); m.userData.owner = Int32Array.from(own);
     m.castShadow = m.receiveShadow = true; cityG.add(m);
   });
+  // 輪郭線（屋根の棟・軒、壁の角）：くっきり見せる
+  if (edges.length) {
+    let n = 0; edges.forEach(e => n += e.attributes.position.count); const arr = new Float32Array(n * 3); let o = 0;
+    edges.forEach(e => { arr.set(e.attributes.position.array, o); o += e.attributes.position.count * 3; e.dispose(); });
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    cityG.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x2d3138, transparent: true, opacity: .28 })));
+  }
+}
+// 多角形を外へ d m ふくらませる（角は辺をずらした線の交点）
+function grow(P, d) {
+  const n = P.length, inside = (x, z) => S.inPoly(x, z, P);
+  const L = P.map((a, i) => { const b = P[(i + 1) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9, dir = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]; let nr = [-dir[1], dir[0]]; const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (inside(m[0] + nr[0] * .01, m[1] + nr[1] * .01)) nr = [-nr[0], -nr[1]]; return { o: [a[0] + nr[0] * d, a[1] + nr[1] * d], dir }; });
+  return P.map((p, i) => { const A = L[(i - 1 + n) % n], Bq = L[i], den = A.dir[0] * Bq.dir[1] - A.dir[1] * Bq.dir[0]; if (Math.abs(den) < 1e-6) return Bq.o; const t = ((Bq.o[0] - A.o[0]) * Bq.dir[1] - (Bq.o[1] - A.o[1]) * Bq.dir[0]) / den; return [A.o[0] + A.dir[0] * t, A.o[1] + A.dir[1] * t]; });
 }
 
 function buildSite(data, key) {
@@ -211,9 +267,18 @@ function buildSite(data, key) {
   while (trees.length < 420 && tries < 9000) { tries++; const a = rand() * 7, r = Math.sqrt(rand()) * 320, x = lotC.x + Math.cos(a) * r, z = lotC.z + Math.sin(a) * r; if (S.inPoly(x, z, LOT) || inB(x, z) || near(x, z)) continue; trees.push([x, z, 2 + rand() * 2.2]); }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Sc = new THREE.Vector3(), T = new THREE.Vector3(), C = new THREE.Color();
   if (trees.length) {
-    const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: .95, flatShading: true }), trees.length);
+    const parts = QUAL === 'hi' ? 3 : 1;
+    const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: .95, flatShading: true }), trees.length * parts);
     const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(.15, .22, 1, 6), new THREE.MeshStandardMaterial({ color: 0x5a4634, roughness: 1 }), trees.length);
-    trees.forEach(([x, z, s], i) => { const ty = TF(x, z); M.compose(T.set(x, ty + s * 1.1 + 1.2, z), Q, Sc.set(s, s * 1.15, s)); crown.setMatrixAt(i, M); C.setHSL(.24 + rand() * .07, .32 + rand() * .18, .13 + rand() * .07); crown.setColorAt(i, C); M.compose(T.set(x, ty + (s * 1.1 + 1.2) / 2, z), Q, Sc.set(1, s * 1.1 + 1.2, 1)); trunk.setMatrixAt(i, M); });
+    trees.forEach(([x, z, s], i) => {
+      const ty = TF(x, z), h0 = ty + s * 1.1 + 1.2, hue = .24 + rand() * .07, sat = .32 + rand() * .18, lig = .13 + rand() * .07;
+      for (let k = 0; k < parts; k++) {
+        const a = rand() * 7, r = parts > 1 ? s * .45 : 0, sc = parts > 1 ? s * (.62 + rand() * .25) : s;
+        M.compose(T.set(x + Math.cos(a) * r, h0 + (k === 0 ? s * .25 : -s * .1 + rand() * s * .2), z + Math.sin(a) * r), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a), Sc.set(sc, sc * 1.1, sc));
+        crown.setMatrixAt(i * parts + k, M); C.setHSL(hue + (rand() - .5) * .02, sat, lig * (k === 0 ? 1.12 : 1)); crown.setColorAt(i * parts + k, C);
+      }
+      Q.identity(); M.compose(T.set(x, ty + (s * 1.1 + 1.2) / 2, z), Q, Sc.set(1, s * 1.1 + 1.2, 1)); trunk.setMatrixAt(i, M);
+    });
     crown.castShadow = crown.receiveShadow = trunk.castShadow = true; siteG.add(crown, trunk);
   }
   // 車（雰囲気用）
@@ -302,9 +367,9 @@ function update() {
   const hill = s.alt > 0 && S.behindHill(s);
   if (hill) $('sunv').innerHTML = '山の陰<small>（' + s.alt.toFixed(1) + '°）</small>';
   const k = Math.max(0, Math.min(1, s.alt / 25)), night = s.alt <= 0;
-  light.color.setHSL(.08 + .05 * k, .9 - .5 * k, .6 + .2 * k); light.intensity = night || hill ? 0 : 2.6 * Math.min(1, s.alt / 6 + .15);
-  hemi.intensity = night ? .18 : .45 + .35 * k;
-  light.position.copy(v.clone().multiplyScalar(700).add(light.target.position));
+  light.color.setHSL(.08 + .05 * k, .9 - .5 * k, .6 + .2 * k); light.intensity = night || hill ? 0 : 3.1 * Math.min(1, s.alt / 6 + .15);
+  hemi.intensity = night ? .18 : .3 + .22 * k;
+  sunV.copy(v); shadowKey = ''; fitShadow();
   skyU.top.value.setHSL(.6, .55, night ? .08 : .28 + .22 * k); skyU.hor.value.setHSL(night ? .62 : .07 + .48 * k, night ? .3 : .55 - .25 * k, night ? .15 : .62 + .15 * k);
   skyU.sunDir.value.copy(v); skyU.sunCol.value.setHSL(.09, 1, night ? 0 : .55);
   scene.fog.color.copy(skyU.hor.value);
@@ -462,6 +527,49 @@ function syncPlanUI() {
   $('puo').textContent = Math.abs(off) < .05 ? 'まん中' : (off > 0 ? '東 ' : '西 ') + Math.abs(off).toFixed(1) + 'm';
   $('pno').textContent = (plan.n - frame.v0).toFixed(1) + 'm';
 }
+// 計画の建物の本体：基礎・白いサイディングの外壁・窓（南の1階に LDK の大きな窓）
+const planMats = () => ({
+  wall: new THREE.MeshStandardMaterial({ map: planWallTex, color: 0xf1ede4, roughness: .85 }),
+  ends: new THREE.MeshStandardMaterial({ map: planWallTex, color: 0xf1ede4, roughness: .85, side: THREE.DoubleSide }),
+  base: new THREE.MeshStandardMaterial({ color: 0x5f5b55, roughness: .95 }),
+  frame: new THREE.MeshStandardMaterial({ color: 0x55595f, roughness: .5, metalness: .3 }),
+  glass: new THREE.MeshStandardMaterial({ map: glassTex, roughness: .15, metalness: .1, emissive: 0x0a0f14 }),
+  roof: new THREE.MeshStandardMaterial({ map: roofTex, color: 0x30343b, roughness: .6, metalness: .1, side: THREE.DoubleSide }),
+  fascia: new THREE.MeshStandardMaterial({ color: 0x2a2d32, roughness: .7 })
+});
+function houseBody(P, eave, y0, floors, ldkAt) {
+  const G = new THREE.Group(), M = planMats();
+  const add = (geo, mat, cast) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast !== false; m.receiveShadow = true; m.userData.plan = true; G.add(m); return m; };
+  const f = prism(grow(P, .03), .45); f.translate(0, y0, 0); add(f, M.base);
+  const w = prism(P, eave); w.translate(0, y0, 0); add(w, M.wall);
+  G.add(new THREE.LineSegments(new THREE.EdgesGeometry(w, 30), new THREE.LineBasicMaterial({ color: 0xf7890a, transparent: true, opacity: .75 })));
+  // 南を向いたいちばん長い辺（LDK の窓を付ける辺）。ldkAt があれば、その点にいちばん近い辺
+  const a = plan.angle * R, south = [-Math.sin(a), Math.cos(a)], n = P.length;
+  const edges = P.map((p, i) => { const q = P[(i + 1) % n], L = Math.hypot(q[0] - p[0], q[1] - p[1]), d = [(q[0] - p[0]) / L, (q[1] - p[1]) / L]; let nr = [-d[1], d[0]]; const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (S.inPoly(m[0] + nr[0] * .05, m[1] + nr[1] * .05, P)) nr = [-nr[0], -nr[1]]; return { p, q, L, d, nr, m }; });
+  let ldk = null;
+  if (ldkAt) ldk = edges.reduce((b, e) => { const t = Math.max(0, Math.min(e.L, (ldkAt[0] - e.p[0]) * e.d[0] + (ldkAt[1] - e.p[1]) * e.d[1])), x = [e.p[0] + e.d[0] * t, e.p[1] + e.d[1] * t], dd = Math.hypot(x[0] - ldkAt[0], x[1] - ldkAt[1]); return !b || dd < b.dd ? { e, dd, t } : b; }, null);
+  else { const c = edges.filter(e => e.nr[0] * south[0] + e.nr[1] * south[1] > .6).sort((x, y) => y.L - x.L)[0]; if (c) ldk = { e: c, t: c.L / 2 }; }
+  const fh = (eave - .45) / floors;
+  const win = (e, t, ww, wh, sill, k) => {
+    const x = e.p[0] + e.d[0] * t, z = e.p[1] + e.d[1] * t, y = y0 + .45 + k * fh + sill + wh / 2, ry = Math.atan2(e.d[0], e.d[1]) - Math.PI / 2;
+    const fr = new THREE.BoxGeometry(ww + .14, wh + .14, .05); const fm = add(fr, M.frame, false); fm.position.set(x + e.nr[0] * .02, y, z + e.nr[1] * .02); fm.rotation.y = ry;
+    const gl = new THREE.BoxGeometry(ww, wh, .05); const gm = add(gl, M.glass, false); gm.position.set(x + e.nr[0] * .045, y, z + e.nr[1] * .045); gm.rotation.y = ry;
+  };
+  edges.forEach(e => {
+    if (e.L < 2) return;
+    for (let k = 0; k < floors; k++) {
+      const big = ldk && ldk.e === e && k === 0, bw = Math.min(3.6, e.L - 1.2);
+      if (big) win(e, Math.max(bw / 2 + .5, Math.min(e.L - bw / 2 - .5, ldk.t)), bw, 2.0, .25, 0);
+      const cnt = Math.max(0, Math.floor((e.L - 1.2) / 2.73)), ww = k === 0 ? 1.65 : 1.2;
+      for (let j = 0; j < cnt; j++) {
+        const t = e.L * (j + .5) / cnt;
+        if (big && Math.abs(t - Math.max(bw / 2 + .5, Math.min(e.L - bw / 2 - .5, ldk.t))) < bw / 2 + ww / 2 + .3) continue;
+        win(e, t, ww, 1.1, .9, k);
+      }
+    }
+  });
+  return { G, M, ldk };
+}
 function drawPlan() {
   if (planG) { siteG.remove(planG); disposeTree(planG); planG = null; }
   if (!plan.f) return;
@@ -469,28 +577,28 @@ function drawPlan() {
   if (plan.f === 3) { drawDrawn(); return; }
   const a = planArgs(), eave = S.planHeight(a.floors, a.d) - a.d / 2 * .45 / 2;
   const box = planBox(), y0 = S.planBase(box);
-  const walls = prism(box, eave); walls.translate(0, y0, 0); const wm = new THREE.Mesh(walls, new THREE.MeshStandardMaterial({ color: 0xfbf7f0, roughness: .8 })); wm.castShadow = wm.receiveShadow = true; wm.userData.plan = true; planG.add(wm);
+  const h = houseBody(box, eave, y0, a.floors); planG.add(h.G);
   const ux = Math.cos(a.angle * R), uz = Math.sin(a.angle * R);
-  const r = gable({ cx: a.cx, cz: a.cz, ux, uz, L: a.w, W: a.d }, y0 + eave, .45);
-  const rm = new THREE.Mesh(r.roof, new THREE.MeshStandardMaterial({ color: 0x4a4f57, roughness: .55, side: THREE.DoubleSide })); rm.castShadow = rm.receiveShadow = true; rm.userData.plan = true; planG.add(rm);
-  const em = new THREE.Mesh(r.ends, new THREE.MeshStandardMaterial({ color: 0xfbf7f0, roughness: .8, side: THREE.DoubleSide })); em.castShadow = true; em.userData.plan = true; planG.add(em);
-  const eg = new THREE.EdgesGeometry(walls); planG.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: 0xf7890a })));
-  // LDK の窓の印
-  const s = Math.sin(a.angle * R), c = Math.cos(a.angle * R);
-  const win = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(3.6, a.w * .6), 2), new THREE.MeshBasicMaterial({ color: 0xf7890a, side: THREE.DoubleSide, toneMapped: false }));
-  win.position.set(a.cx - s * (a.d / 2 + .05), y0 + 1.2, a.cz + c * (a.d / 2 + .05)); win.rotation.y = -a.angle * R; planG.add(win);
-  label(planG, 'LDK', a.cx - s * (a.d / 2 + .6), a.cz + c * (a.d / 2 + .6), 2.2, 3);
+  const r = gable({ cx: a.cx, cz: a.cz, ux, uz, L: a.w, W: a.d }, y0 + eave, .5);
+  const rm = new THREE.Mesh(r.roof, h.M.roof); rm.castShadow = rm.receiveShadow = true; rm.userData.plan = true; planG.add(rm);
+  const em = new THREE.Mesh(r.ends, h.M.ends); em.castShadow = true; em.userData.plan = true; planG.add(em);
+  // 屋根の厚み（破風・鼻隠し）：屋根を少し下げた写しを濃い色で
+  const r2 = gable({ cx: a.cx, cz: a.cz, ux, uz, L: a.w, W: a.d }, y0 + eave - .18, .5); const fm = new THREE.Mesh(r2.roof, h.M.fascia); fm.castShadow = true; planG.add(fm); r2.ends.dispose();
+  planG.add(new THREE.LineSegments(new THREE.EdgesGeometry(r.roof, 20), new THREE.LineBasicMaterial({ color: 0x1f2328 })));
+  if (h.ldk) { const e = h.ldk.e, x = e.p[0] + e.d[0] * e.L / 2 + e.nr[0] * 2.2, z = e.p[1] + e.d[1] * e.L / 2 + e.nr[1] * 2.2; label(planG, 'LDK', x, z, 1.6, .6 + (y0 - TF(x, z))); }
 }
-// 描いた形：壁を軒まで、屋根は軒の上に平均1.0mの厚みで（計算と同じ高さ）
+// 描いた形：壁を軒まで、屋根は軒の出 45cm の板（計算は軒の上に平均 1.0m）
 function drawDrawn() {
-  drawnBldgs().forEach(b => {
-    const eave = b.h - 1, y0 = S.planBase(b.p);
-    const w = prism(b.p, eave); w.translate(0, y0, 0); const wm = new THREE.Mesh(w, new THREE.MeshStandardMaterial({ color: 0xfbf7f0, roughness: .8 })); wm.castShadow = wm.receiveShadow = true; planG.add(wm);
-    planG.add(new THREE.LineSegments(new THREE.EdgesGeometry(w), new THREE.LineBasicMaterial({ color: 0xf7890a })));
-    const r = prism(b.p, 1); r.translate(0, y0 + eave, 0); const rm = new THREE.Mesh(r, new THREE.MeshStandardMaterial({ color: 0x4a4f57, roughness: .55 })); rm.castShadow = rm.receiveShadow = true; planG.add(rm);
-  });
   const st = DRAWN.win || S.autoWindow(drawnBldgs(), plan.angle);
-  if (st) { const m = new THREE.Mesh(new THREE.SphereGeometry(.35, 16, 8), new THREE.MeshBasicMaterial({ color: 0xf7890a, toneMapped: false })); m.position.set(st[0], S.lotGround(st[0], st[1]) + 1.2, st[1]); planG.add(m); label(planG, 'LDK', st[0], st[1], 2.2, 3); }
+  drawnBldgs().forEach((b, bi) => {
+    const eave = b.h - 1, y0 = S.planBase(b.p);
+    const near = st && b.p.some((p, k) => { const q = b.p[(k + 1) % b.p.length]; const dx = q[0] - p[0], dz = q[1] - p[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((st[0] - p[0]) * dx + (st[1] - p[1]) * dz) / L2)); return Math.hypot(p[0] + dx * t - st[0], p[1] + dz * t - st[1]) < .8; });
+    const h = houseBody(b.p, eave, y0, b.f, near ? st : null); planG.add(h.G);
+    const r = prism(grow(b.p, .45), .3); r.translate(0, y0 + eave, 0); const rm = new THREE.Mesh(r, h.M.roof); rm.castShadow = rm.receiveShadow = true; rm.userData.plan = true; planG.add(rm);
+    const r2 = prism(grow(b.p, -.6), .7); r2.translate(0, y0 + eave + .3, 0); const rm2 = new THREE.Mesh(r2, h.M.roof); rm2.castShadow = true; planG.add(rm2);
+    planG.add(new THREE.LineSegments(new THREE.EdgesGeometry(r, 20), new THREE.LineBasicMaterial({ color: 0x1f2328 })));
+  });
+  if (st) { label(planG, 'LDK', st[0], st[1], 1.6, .6); }
 }
 // 置いた建物の大きさ（計画の建物のカードの下）
 function updateSize() {
@@ -543,7 +651,7 @@ function setRay(e) { const r = rnd.domElement.getBoundingClientRect(); ndc.set((
 rnd.domElement.addEventListener('pointerdown', e => {
   down = { x: e.clientX, y: e.clientY, t: performance.now() };
   if (!planG || plan.f === 3) return;
-  setRay(e); const hit = ray.intersectObjects(planG.children.filter(c => c.userData.plan))[0];
+  setRay(e); const hit = ray.intersectObjects(planG.children, true).find(h => h.object.userData.plan);
   if (hit && ray.ray.intersectPlane(gplane, hitP)) { const [u, v] = toUV(hitP.x, hitP.z); drag = { du: plan.u - u, dn: plan.n - v }; orbit.enabled = false; rnd.domElement.setPointerCapture(e.pointerId); }
 });
 rnd.domElement.addEventListener('pointermove', e => {
@@ -596,8 +704,10 @@ addEventListener('pageshow', drawnChanged);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) drawnChanged(); });
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function loop(t) { requestAnimationFrame(loop); if (playing && t - last > (reduce ? 200 : 40)) { last = t; let m = +$('time').value + 5; if (m > 1260) m = 300; $('time').value = m; update(); } orbit.update(); sky.position.copy(cam.position); rnd.render(scene, cam); }
+function loop(t) { requestAnimationFrame(loop); if (playing && t - last > (reduce ? 200 : 40)) { last = t; let m = +$('time').value + 5; if (m > 1260) m = 300; $('time').value = m; update(); } orbit.update(); fitShadow(); sky.position.copy(cam.position); rnd.render(scene, cam); }
 size(); update(); requestAnimationFrame(loop);
+// 画質の切り替え（読み込み直して反映）
+document.querySelectorAll('[data-q]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.q === QUAL); b.addEventListener('click', () => { if (b.dataset.q === QUAL) return; try { localStorage.setItem('gos-sun-q', JSON.stringify(b.dataset.q)); } catch (e) {} location.reload(); }); });
 // 確認用（画面の操作には使わない）
-window.__sun3d = { select, setHeight, plan, planChanged, comparePlans, get B() { return B; }, get H() { return H; } };
+window.__sun3d = { cam, orbit, planArgs: () => planArgs(), select, setHeight, plan, planChanged, comparePlans, get B() { return B; }, get H() { return H; } };
 })();
