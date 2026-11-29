@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工程フローチャート（デモ版）</title>
+  <!-- タブのアイコンはグランハウスのロゴ（granhouse.co.jp のシンボルマーク）。SVGが使えない環境用にPNGも置く -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Cg fill='%23F6AB00'%3E%3Crect width='192' height='44' rx='6'/%3E%3Crect width='44' height='192' rx='6'/%3E%3Crect x='70' y='74' width='122' height='44' rx='6'/%3E%3Crect x='70' y='148' width='122' height='44' rx='6'/%3E%3Crect x='70' y='74' width='46' height='118'/%3E%3C/g%3E%3C/svg%3E">
+  <meta name="theme-color" content="#F6AB00">
+  <!-- iPhoneで「ホーム画面に追加」したとき、アドレスバーなしのアプリとして開く -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="工程フロー">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Poppins:wght@500;600;700&display=swap">
+  <!-- ?v= は直したCSSが携帯やブラウザの控えに残らないようにするための印。見た目を直したら数字を上げる -->
+  <style>
+/* 工程フローチャート
+   配色・書体・角丸・影は granhouse.co.jp/recruit の実際のCSSから取った値に合わせている。
+   もとは工程管理ダッシュボードのCSSを写したもので、このアプリで使わない部品は落としてある。 */
+:root {
+  --orange: #f7890a;
+  --grad-orange: linear-gradient(135deg, #f7890a 0%, #f9c13c 100%);
+  --grad-green: linear-gradient(135deg, #08cc00 0%, #a5cc00 100%);
+  --ink: #272727;
+  --ink-2: #333333;
+  --muted: #8a8a8a;
+  --muted-2: #9a9a9a;
+  --line: #e6e6e6;
+  --line-2: #f2f2f2;
+  --bg: #f0f0f0;
+  --card: #ffffff;
+  --red: #c8372d;
+  --green: #2f9e44;
+  --green-soft: #e8f5ec;
+  --amber-soft: #fdf0dd;
+  --amber-ink: #b06a00;
+  --radius: 20px;
+  --pill: 80px;
+  --shadow: 0 3px 10px rgba(0, 0, 0, .1);
+  font-family: "Zen Kaku Gothic New", "Yu Gothic UI", "Hiragino Sans", Meiryo, system-ui, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); font-size: 14px; line-height: 1.7; }
+/* 画面の角から広がるオレンジのグロー（採用サイトのヒーローと同じ） */
+body::before {
+  content: ""; position: fixed; left: -280px; top: -320px; width: 1100px; height: 900px; z-index: 0;
+  background: radial-gradient(closest-side, rgba(247,137,10,.45) 0%, rgba(249,193,60,.2) 45%, rgba(240,240,240,0) 78%);
+  pointer-events: none;
+}
+a { color: var(--orange); text-decoration: none; }
+a:hover { color: #d97406; }
+button { font: inherit; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+h1 { font-size: 26px; font-weight: 700; letter-spacing: .08em; margin: 0; }
+
+/* 数字・日付は Poppins */
+.num, .stat .n { font-family: Poppins, "Zen Kaku Gothic New", sans-serif; font-weight: 700; letter-spacing: .04em; }
+.en { font-family: Poppins, sans-serif; font-weight: 600; letter-spacing: .02em; }
+
+/* ---------- 上部バー ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 34px;
+  padding: 0 40px; height: 76px;
+  background: linear-gradient(#f1f1f1 0%, rgba(241,241,241,.92) 62%, rgba(240,240,240,.75) 100%);
+  backdrop-filter: blur(6px);
+}
+.brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.brand:hover { color: var(--ink); }
+.brand .mark { width: 30px; height: 30px; flex: none; }
+.brand .en { font-size: 9px; letter-spacing: .26em; color: var(--muted-2); display: block; }
+.brand .jp { font-size: 15px; font-weight: 700; letter-spacing: .06em; }
+.nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.nav::-webkit-scrollbar { display: none; }
+.nav a { color: var(--ink-2); font-size: 13px; font-weight: 700; text-decoration: none; padding: 6px 11px 5px; white-space: nowrap; }
+.nav a:hover { color: var(--ink); }
+.nav a.active { color: var(--ink); box-shadow: inset 0 -3px 0 var(--orange); }
+.sync { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 12px; color: #7c7c7c; white-space: nowrap; }
+.sync .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--grad-green); margin-right: 6px; }
+.sync .dot.warn { background: var(--grad-orange); }
+.btn-ghost {
+  border: 0; border-radius: var(--pill); padding: 10px 22px; font-size: 12px; font-weight: 700; letter-spacing: .06em;
+  background: var(--grad-orange); color: #fff; box-shadow: 0 3px 10px rgba(247,137,10,.35);
+}
+.btn-ghost:hover { filter: brightness(1.05); }
+
+.app { position: relative; z-index: 1; max-width: 1560px; margin: 0 auto; padding: 14px 40px 60px; }
+.loading { color: var(--muted); }
+
+/* ---------- 共通の部品 ---------- */
+.card { background: var(--card); border: 0; border-radius: var(--radius); box-shadow: var(--shadow); }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: var(--pill); padding: 9px 20px; color: var(--ink-2); font-weight: 700; font-size: 12px; }
+.btn:hover { border-color: #cfcfcf; }
+.btn-sm { padding: 7px 16px; font-size: 12px; }
+.chip { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 12px; border-radius: var(--pill); color: #fff; background: #b4b4b4; white-space: nowrap; }
+.chip-vendor { background: var(--grad-orange); }
+.chip-agency { background: linear-gradient(135deg, #446beb 0%, #04bbfe 100%); }
+.chip-customer { background: linear-gradient(135deg, #7b5cd6, #b98ff0); }
+.chip-internal { background: #dcdcdc; color: #5f5f5f; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.nowrap { white-space: nowrap; }
+.pad { padding: 18px 24px; }
+.back { display: inline-block; margin-bottom: 12px; font-size: 12px; color: var(--muted); }
+.back:hover { color: var(--orange); }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff;
+  padding: 12px 24px; border-radius: var(--pill); font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.25); z-index: 60; }
+
+/* ページ見出し：大きな英字＋日本語 */
+.phead { display: flex; align-items: flex-end; gap: 20px; margin: 8px 0 20px; flex-wrap: wrap; }
+.phead .title { display: flex; align-items: baseline; gap: 15px; }
+.phead .title .big { font-family: Poppins, sans-serif; font-weight: 700; font-size: 46px; line-height: 1; color: var(--ink); }
+.phead .title h1 { font-size: 19px; }
+.phead .kicker { font-family: Poppins, sans-serif; font-weight: 600; font-size: 12px; color: var(--orange); margin-bottom: 3px; }
+.phead .sub { color: #6f6f6f; font-size: 12px; padding-bottom: 8px; }
+
+/* ---------- 案件一覧 ---------- */
+.summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat { padding: 12px 18px; }   /* 案件を1枚でも多く見せたいので、集計は低くしてある */
+.stat .n { font-size: 26px; color: var(--ink); line-height: 1.15; }
+.stat .u { font-size: 16px; margin-left: 2px; font-weight: 700; }
+.stat .l { font-size: 12px; color: #6f6f6f; margin-top: 4px; line-height: 1.5; }
+.stat.alert { background: var(--grad-orange); }
+.stat.alert .n { color: #fff; }
+.stat.alert .l { color: rgba(255,255,255,.92); }
+
+/* 忙しさ：今月の予定3項目＋現在抱えている案件2項目 */
+.busy-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.busy-summary .stat { position: relative; overflow: hidden; }
+.busy-summary .stat::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--grad-orange); }
+.busy-summary .stat-current::before { background: var(--ink); }
+.stat .k { font-family: Poppins, "Zen Kaku Gothic New", sans-serif; font-size: 12px; font-weight: 700;
+  letter-spacing: .12em; color: var(--orange); }
+.stat-current .k { color: var(--ink-2); }
+.busy-summary .stat .n { margin-top: 2px; }
+
+.toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.seg { display: inline-flex; gap: 8px; }
+.seg button { border: 0; background: #fff; border-radius: var(--pill); padding: 9px 22px; color: #555; font-size: 12px; font-weight: 700; }
+.seg button.on { background: var(--ink); color: #fff; }
+.toolbar .pick { padding: 10px 20px; border: 0; border-radius: var(--pill); background: #fff; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.toolbar .search { margin-left: auto; padding: 10px 20px; border: 0; border-radius: var(--pill); width: 260px; background: #fff; font-size: 12px; }
+.toolbar .search::placeholder { color: #a0a0a0; }
+
+.plist { overflow-x: auto; background: transparent; box-shadow: none; }
+.plist table { width: 100%; border-collapse: separate; border-spacing: 0 12px; min-width: 1100px; }
+.plist th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); padding: 0 24px 2px; background: transparent; }
+.plist td { padding: 16px 24px; background: #fff; vertical-align: middle; box-shadow: var(--shadow); }
+.plist td:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.plist td:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.plist tr.row { cursor: pointer; }
+.plist tr.row:hover td { background: #fffdf9; }
+.pname { font-size: 16px; font-weight: 700; letter-spacing: .04em; }
+.pname a { color: var(--ink); }
+.paddr { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.ext { min-width: 150px; }
+/* 引渡し列。工程表シートに日程が無い案件は「目安」と断る */
+.plist td.hand-c { color: var(--amber-ink); }
+.plist .est { font-size: 12px; color: var(--muted-2); margin-left: 4px; font-family: "Zen Kaku Gothic New", sans-serif; }
+
+/* ---------- 案件一覧：カード（1件1枚） ----------
+   表と同じ中身を、案件を開いたときと同じ見せ方で並べる。テキスト（表）とは上のボタンで切り替える */
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 10px; }
+.pcard { display: block; padding: 12px 14px; color: var(--ink); }
+.pcard:hover { color: var(--ink); box-shadow: 0 6px 18px rgba(0,0,0,.13); }
+.pcard .row1 { display: flex; align-items: center; gap: 10px; }
+.pcard .who { min-width: 0; }
+.pcard .pname { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard .paddr { margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 着工・上棟・引渡を1行に畳む（枚数を稼ぐため） */
+.pcard .cdates { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0 6px; font-size: 12px; color: var(--muted); }
+.pcard .cdates b { font-size: 13px; color: var(--ink-2); }
+.pcard .cdates .hand-c b { color: var(--amber-ink); }
+.pcard .cdates .est { font-style: normal; font-size: 12px; margin-left: 3px; color: var(--muted-2); }
+.pcard .nowph { margin-top: 7px; font-size: 13px; color: var(--muted); }
+.pcard .nowph b { color: var(--ink); letter-spacing: .04em; }
+.seg-view button { padding: 9px 16px; }
+/* 進み具合：一覧はバー、案件の見出しはリング */
+.meter2 { height: 8px; background: #e7e7e7; border-radius: var(--pill); overflow: hidden; }
+.meter2 i { display: block; height: 100%; background: var(--grad-orange); transition: width .2s; }
+.ring { position: relative; flex: none; margin-left: auto; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+/* 数字と % は必ず横に並べる（grid にすると2行に割れてしまう） */
+.ring .v { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: Poppins, sans-serif; font-weight: 700; font-size: 15px; color: var(--ink); line-height: 1; }
+.ring .v i { font-size: 12px; font-style: normal; margin-left: 1px; }
+
+/* ---------- 案件を開いたときの頭 ----------
+   お客様名＋建築地＋リング、その下に着工・上棟・引渡。
+   小さく畳んでも「小さいラベル＋Poppinsの数字」「オレンジが主役」という採用サイトの流儀を残す */
+.flowhead { padding: 14px 20px; margin-bottom: 10px; }
+.flowhead .row1 { display: flex; align-items: center; gap: 12px; }
+.flowhead .who { min-width: 0; }
+.flowhead h1 { font-size: 21px; letter-spacing: .06em; }
+.flowhead .who .small { margin-top: 2px; }
+.dates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.dates .d { background: #fafafa; border-radius: 14px; padding: 8px 12px; }
+.dates .k { display: block; font-size: 12px; color: var(--muted-2); letter-spacing: .04em; }
+.dates b { font-family: Poppins, "Zen Kaku Gothic New", sans-serif; font-size: 15px; letter-spacing: .02em; }
+.dates .hand { background: var(--grad-orange); }
+.dates .hand .k { color: rgba(255,255,255,.88); }
+.dates .hand b { color: #fff; }
+
+/* ---------- 工程フロー（フェーズとタスク） ---------- */
+.phase { margin-bottom: 14px; overflow: hidden; }
+.phase-h { display: flex; align-items: center; gap: 12px; padding: 15px 24px; background: #fafafa; }
+.phase-h .t { font-weight: 700; font-size: 15px; letter-spacing: .06em; }
+.phase-h .btn { margin-left: 4px; }
+.phase-h .prog { margin-left: auto; font-size: 12px; color: var(--muted); font-family: Poppins, sans-serif; font-weight: 700; }
+.phase.alldone .phase-h .t::after { content: " ✓"; color: var(--green); }
+.tasks { list-style: none; margin: 0; padding: 0; }
+.task { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px 24px; border-top: 1px solid var(--line-2); }
+.task input[type=checkbox] { width: 19px; height: 19px; margin-top: 2px; accent-color: var(--orange); }
+.task .nm { font-weight: 500; }
+.task.done .nm { color: var(--muted); text-decoration: line-through; }
+.task .meta { font-size: 12px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 5px; }
+.task .note { font-size: 12px; color: var(--ink-2); background: #f6f6f6; border-radius: var(--pill); padding: 2px 10px; }
+.task .acts { display: flex; gap: 6px; }
+.note-edit { width: 100%; margin-top: 6px; padding: 7px 14px; border: 1px solid var(--line); border-radius: var(--pill); }
+
+/* ---------- 全体（案件 × フェーズの表） ---------- */
+.sheetwrap { overflow: auto; max-height: calc(100vh - 210px); border-radius: var(--radius); }
+.sheet { border-collapse: separate; border-spacing: 0; font-size: 12px; min-width: 100%; }
+.sheet th, .sheet td { padding: 8px 10px; border-bottom: 1px solid var(--line-2); border-right: 1px solid #f6f6f6; white-space: nowrap; background: #fff; }
+.sheet thead th { position: sticky; top: 0; z-index: 2; background: #fafafa; color: var(--ink-2); font-weight: 700; text-align: left; font-size: 12px; }
+.sheet .stick { position: sticky; left: 0; z-index: 1; box-shadow: 1px 0 0 var(--line); }
+.sheet thead .stick { z-index: 3; }
+.sheet tr:hover td { background: #fffdf9; }
+.sheet th.vert { writing-mode: vertical-rl; text-orientation: mixed; white-space: nowrap; padding: 8px 4px; vertical-align: bottom; height: 120px; }
+.sheet td.c { text-align: center; min-width: 52px; }
+.sheet td.v-ok { background: var(--green-soft); color: var(--green); font-weight: 700; }
+.sheet td.v-no { color: #c3c8d2; }
+.sheet td.v-todo { background: var(--amber-soft); color: var(--amber-ink); font-weight: 700; }
+.sheet td.v-date { color: var(--ink-2); font-family: Poppins, sans-serif; font-weight: 600; letter-spacing: .02em; }
+.sheet td.hand-c { color: var(--amber-ink); }
+.sheet b { font-family: Poppins, sans-serif; letter-spacing: .02em; }
+
+/* 携帯の横向き・タブレットは3列（縦向きで3列にすると、お客様名がほぼ全部切れてしまう） */
+@media (min-width: 761px) and (max-width: 1099px) {
+  .pgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .pcard { padding: 11px 13px; }
+  .pcard .pname { font-size: 14px; }
+}
+@media (max-width: 1100px) {
+  .app { padding: 12px 16px 40px; }
+  .topbar { padding: 0 16px; gap: 16px; }
+}
+
+/* ---------- 携帯（ホーム画面アプリ） ----------
+   PCの画面をそのまま縮めると横の表が読めないので、幅の狭い画面では表をカードに積み替える */
+@media (max-width: 760px) {
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .app { padding: 10px 14px 60px; }
+
+  /* 上部バー：1段目にロゴと再読込、2段目に横スクロールのメニュー */
+  .topbar { height: auto; padding: 8px 14px 0; gap: 8px 12px; flex-wrap: wrap; }
+  .sync { font-size: 12px; gap: 8px; }
+  .sync span { display: none; }           /* 取得時刻はPCで見る。携帯は再読込だけ出す */
+  .btn-ghost { padding: 9px 18px; }
+  .nav { order: 3; width: calc(100% + 28px); margin: 0 -14px; padding: 2px 14px 6px; justify-content: space-between; -webkit-overflow-scrolling: touch; }
+  .nav a { font-size: 13px; padding: 7px 6px 6px; }
+
+  /* 見出し：大きな英字はPC用。携帯は日本語の見出しだけにする */
+  .phead { gap: 8px; margin: 4px 0 14px; }
+  .phead .title .big { display: none; }
+  .phead .title h1 { font-size: 21px; letter-spacing: .04em; }
+  .phead .kicker { font-size: 12px; margin-bottom: 1px; }
+  .phead .sub { font-size: 12px; line-height: 1.6; padding-bottom: 0; }
+
+  /* ボタン・入力は指で押せる大きさに */
+  .btn { padding: 10px 18px; font-size: 13px; }
+  .btn-sm { padding: 9px 16px; font-size: 12px; }
+  .toolbar { gap: 6px; margin-bottom: 10px; }
+  .toolbar .search { margin-left: 0; width: 100%; padding: 12px 18px; font-size: 14px; }
+  .toolbar .pick { width: 100%; padding: 12px 18px; font-size: 14px; }
+  .seg { flex-wrap: wrap; gap: 6px; }
+  .seg button { padding: 9px 16px; font-size: 12px; }
+  .back { margin-bottom: 6px; }
+
+  /* 集計カードは横並びのまま小さく畳む */
+  .summary { gap: 6px; margin-bottom: 14px; }
+  .busy-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .busy-summary .stat { grid-column: auto; }
+  .stat { padding: 10px 7px; border-radius: 14px; text-align: center; }
+  .stat .n { font-size: 19px; letter-spacing: 0; }
+  .stat .u { font-size: 12px; margin-left: 1px; }
+  .stat .l { font-size: 12px; line-height: 1.35; margin-top: 3px; }
+
+  /* 案件一覧：1行＝1枚のカードに積み替え、項目名を左に出す */
+  .plist table { min-width: 0; border-spacing: 0 10px; }
+  .plist thead { display: none; }
+  .plist tr.row { display: block; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 10px; }
+  .plist td { display: block; padding: 0; background: transparent; box-shadow: none; border-radius: 0 !important; }
+  .plist td[data-l] { display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 10px; align-items: baseline; }
+  .plist td[data-l]::before { content: attr(data-l); grid-column: 1; font-size: 12px; font-weight: 700;
+    color: var(--muted); font-family: "Zen Kaku Gothic New", sans-serif; letter-spacing: 0; }
+  .plist td[data-l] > * { grid-column: 2; min-width: 0; }
+  .plist td:not(:first-child) { margin-top: 5px; }
+
+  /* カードは2列に。1枚が狭くなるので、文字と余白を一段小さくする */
+  .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pcard { padding: 10px 11px; }
+  .pcard .pname { font-size: 13.5px; letter-spacing: 0; }
+  .pcard .paddr { font-size: 12px; }
+  .pcard .row1 { gap: 6px; }
+  .pcard .cdates { gap: 4px 8px; font-size: 12px; margin: 6px 0 5px; }
+  .pcard .cdates b { font-size: 12px; }
+  .pcard .nowph { margin-top: 6px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ring .v { font-size: 13px; }
+  .ring .v i { font-size: 12px; }
+  /* 案件の見出し */
+  .flowhead { padding: 12px 16px; margin-bottom: 8px; }
+  .flowhead h1 { font-size: 18px; }
+  .dates { gap: 6px; margin-top: 10px; }
+  .dates .d { padding: 7px 9px; border-radius: 12px; }
+  .dates b { font-size: 13px; }
+  .dates .k { font-size: 12px; }
+
+  /* フェーズとタスク */
+  .phase-h { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+  .phase-h .btn { margin-left: auto; }
+  .phase-h .prog { margin-left: 0; }
+  .task { padding: 12px 16px; gap: 10px; }
+  .task .acts { flex-wrap: wrap; }
+
+  /* 全体の表は横スクロールで見る */
+  .sheetwrap { -webkit-overflow-scrolling: touch; }
+}
+
+/* 案件一覧の操作は右上から開くサイドメニューにまとめる */
+.list-menu-button { display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: var(--pill);
+  padding: 11px 18px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.list-menu-button:hover { background: #414650; }
+.topbar .top-list-menu { margin-left: auto; padding: 10px; border-radius: 8px; background: transparent;
+  color: var(--ink-2); box-shadow: none; }
+.topbar .top-list-menu:hover { background: rgba(0,0,0,.045); color: var(--ink); }
+.topbar .top-list-menu:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.topbar .sync:empty { display: none; }
+.menu-lines { display: grid; gap: 4px; width: 18px; }
+.menu-lines i { display: block; width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
+.list-drawer-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(20,20,20,.38); }
+.list-drawer { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(380px, 100vw);
+  padding: max(22px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  background: #fff; box-shadow: -12px 0 34px rgba(0,0,0,.15); overflow-y: auto;
+  transform: translateX(105%); transition: transform .24s ease; visibility: hidden; }
+.list-drawer.open { transform: translateX(0); visibility: visible; }
+.list-drawer-open { overflow: hidden; }
+.list-drawer-open .app { z-index: 20; }
+.list-drawer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+.list-drawer-head strong { font-size: 20px; letter-spacing: .04em; }
+.list-drawer-close { border: 0; border-radius: 50%; width: 38px; height: 38px; background: #f4f4f4;
+  font-size: 25px; line-height: 1; color: var(--ink); }
+.drawer-controls { display: grid; gap: 22px; margin: 0 0 24px; }
+.drawer-field { display: grid; gap: 9px; min-width: 0; }
+.drawer-field label, .drawer-label { font-size: 12px; font-weight: 700; color: var(--muted); }
+.drawer-controls .pick, .drawer-controls .search { width: 100%; margin: 0; padding: 13px 15px;
+  border: 1px solid var(--line); border-radius: 12px; background: #fafafa; font-size: 14px; }
+.drawer-controls .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.drawer-controls .seg-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.drawer-controls .seg button { border: 1px solid var(--line); padding: 12px 6px; }
+.drawer-controls .seg button.on { border-color: var(--ink); }
+.list-drawer-refresh { width: 100%; border: 0; border-radius: 12px; padding: 14px 18px;
+  background: var(--grad-orange); color: #fff; font-weight: 700; }
+.list-drawer-refresh:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 760px) {
+  .phead { align-items: center; }
+  .phead > div:last-child { padding-bottom: 0 !important; }
+  .list-menu-button { padding: 10px 12px; min-height: 42px; }
+  .list-menu-button > span:last-child { display: none; }
+  .topbar .top-list-menu { order: 2; margin-left: auto; }
+  .topbar .sync { order: 2; margin-left: 0; }
+  .list-drawer { width: min(360px, 92vw); }
+  .drawer-controls .search, .drawer-controls .pick { width: 100%; padding: 13px 15px; }
+  .drawer-controls .seg { display: grid; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .list-drawer { transition: none; }
+}
+/* ---------- 月別予定 ---------- */
+.month-tools { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.year-nav { display: inline-flex; align-items: center; gap: 5px; padding: 5px; border-radius: var(--pill); background: #fff; box-shadow: var(--shadow); }
+.year-nav button { border: 0; border-radius: var(--pill); min-width: 38px; height: 38px; background: transparent; font-weight: 700; color: var(--ink-2); }
+.year-nav button:hover { background: #f2f2f2; }
+.year-nav strong { padding: 0 12px; font-size: 18px; }
+.year-nav .today-year { padding: 0 14px; color: var(--orange); }
+.month-tools .pick { margin-left: auto; min-width: 180px; padding: 11px 18px; border: 0; border-radius: var(--pill);
+  background: #fff; box-shadow: var(--shadow); font-size: 12px; font-weight: 700; }
+.month-legend { display: flex; gap: 16px; margin: 0 4px 14px; color: var(--muted); font-size: 12px; }
+.month-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
+.month-legend .start::before { background: #446beb; }
+.month-legend .frame::before { background: var(--orange); }
+.month-legend .handover::before { background: var(--green); }
+.month-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.month-card { overflow: hidden; }
+.month-card.current { outline: 3px solid rgba(247,137,10,.55); outline-offset: 0; }
+.month-card > header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px;
+  border-bottom: 1px solid var(--line-2); background: #fafafa; }
+.month-card.current > header { background: linear-gradient(135deg, rgba(247,137,10,.13), rgba(249,193,60,.07)); }
+.month-year { display: block; color: var(--muted-2); font-family: Poppins, sans-serif; font-size: 12px; line-height: 1; }
+.month-card header b { font-size: 27px; line-height: 1.15; }
+.month-card header b i { margin-left: 2px; font-size: 12px; font-style: normal; }
+.month-total { padding: 4px 10px; border-radius: var(--pill); background: #eee; color: var(--ink-2); font-size: 12px; }
+.month-groups { display: grid; gap: 0; }
+.month-group { padding: 12px 18px 13px; border-top: 1px solid var(--line-2); }
+.month-group:first-child { border-top: 0; }
+.month-group h2 { display: flex; align-items: center; gap: 7px; margin: 0 0 7px; font-size: 12px; }
+.month-group h2::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+.month-group.start h2::before { background: #446beb; }
+.month-group.frame h2::before { background: var(--orange); }
+.month-group.handover h2::before { background: var(--green); }
+.month-group h2 b { margin-left: auto; font-size: 14px; }
+.month-group ul { list-style: none; margin: 0; padding: 0; }
+.month-group li { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: baseline; gap: 7px;
+  padding: 3px 0; font-size: 12px; }
+.month-group li .day { color: var(--muted); font-size: 12px; }
+.month-group li a { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.month-group li a:hover { color: var(--orange); }
+.month-group li small { color: var(--muted-2); font-size: 12px; }
+.month-none { margin: 0; color: #ccc; font-size: 12px; }
+.month-group details { margin-top: 5px; }
+.month-group summary { color: var(--orange); font-size: 12px; font-weight: 700; cursor: pointer; }
+.month-group details ul { margin-top: 4px; }
+@media (max-width: 1100px) {
+  .month-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .month-tools { align-items: stretch; flex-direction: column; gap: 8px; }
+  .year-nav { width: 100%; justify-content: space-between; }
+  .month-tools .pick { width: 100%; margin-left: 0; padding: 12px 16px; }
+  .month-grid { grid-template-columns: 1fr; gap: 10px; }
+  .month-card > header { padding: 11px 16px; }
+  .month-group { padding: 10px 16px 11px; }
+}
+/* 月別予定: スマートフォンでの読みやすさ */
+@media (max-width: 760px) {
+  .month-tools {
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .month-tools .pick {
+    font-size: 14px;
+  }
+
+  .month-range-nav strong {
+    padding: 0 3px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .year-nav button {
+    min-width: 34px;
+    height: 40px;
+  }
+
+  .year-nav .today-year {
+    padding: 0 8px;
+  }
+
+  .month-legend {
+    margin-bottom: 12px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .month-grid {
+    gap: 12px;
+  }
+
+  .month-card > header {
+    padding: 14px 18px;
+  }
+
+  .month-year {
+    font-size: 12px;
+  }
+
+  .month-card header b {
+    font-size: 31px;
+  }
+
+  .month-total {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+
+  .month-group {
+    padding: 13px 18px 14px;
+  }
+
+  .month-group h2 {
+    margin-bottom: 9px;
+    font-size: 14px;
+  }
+
+  .month-group h2 b {
+    font-size: 17px;
+  }
+
+  .month-group li {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 6px 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .month-group li .day {
+    font-size: 12px;
+  }
+
+  .month-group li small {
+    font-size: 12px;
+  }
+
+  .month-none {
+    font-size: 14px;
+  }
+
+  .month-group summary {
+    padding: 4px 0;
+    font-size: 12px;
+  }
+}
+
+/* 月別予定: 着工・上棟・引渡しを横3列で比較 */
+.month-groups {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.month-group,
+.month-group:first-child {
+  min-width: 0;
+  border-top: 1px solid var(--line-2);
+}
+
+.month-group + .month-group {
+  border-left: 1px solid var(--line-2);
+}
+
+.month-group li {
+  display: block;
+  min-width: 0;
+  padding: 5px 0 7px;
+}
+
+.month-group li .day,
+.month-group li a,
+.month-group li small {
+  display: block;
+}
+
+.month-group li a {
+  margin-top: 1px;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+@media (max-width: 760px) {
+  .month-group,
+  .month-group:first-child {
+    padding: 11px 9px 12px;
+  }
+
+  .month-group h2 {
+    gap: 5px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  .month-group h2::before {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+  }
+
+  .month-group h2 b {
+    font-size: 15px;
+  }
+
+  .month-group li {
+    display: block;
+    padding: 6px 0 8px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .month-group li .day {
+    font-size: 12px;
+  }
+
+  .month-group li small {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .month-none {
+    font-size: 13px;
+  }
+}
+
+/* 横3列の内容を読める幅に保つため、月カードはPCで最大2列 */
+.month-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 760px) {
+  .month-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 月別予定: 着工・上棟・引渡しの件数を見やすく */
+.month-group h2 b {
+  font-size: 17px;
+  line-height: 1;
+}
+
+@media (max-width: 760px) {
+  .month-group h2 b {
+    font-size: 18px;
+  }
+}
+/* ---------- 期別棟数（完工を一番上に） ---------- */
+.year-nav strong small { margin-left: 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.ki-kpis { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.ki-kpi { display: flex; flex-direction: column; justify-content: center; padding: 12px 18px; min-height: 92px; }
+.ki-kpi-label { color: var(--muted); font-size: 12px; font-weight: 700; }
+.ki-kpi b { font-size: 30px; line-height: 1.2; }
+.ki-kpi b i { margin-left: 3px; font-size: 12px; font-style: normal; color: var(--ink-2); }
+.ki-kpi.main { background: linear-gradient(135deg, rgba(47,158,68,.12), rgba(165,204,0,.07)), #fff; }
+.ki-kpi.main b { font-size: 40px; color: var(--green); }
+.ki-kpi-sub { color: var(--muted); font-size: 12px; }
+.ki-kpi-sub.ok { color: var(--green); font-weight: 700; }
+.ki-kpi-sub.ng { color: var(--red); font-weight: 700; }
+.ki-kpi input { width: 100%; max-width: 120px; border: 0; border-bottom: 2px solid var(--line); background: transparent;
+  font-size: 28px; font-weight: 600; line-height: 1.2; padding: 0; color: var(--ink); outline: none; }
+.ki-kpi input:focus { border-bottom-color: var(--orange); }
+.ki-wrap { max-height: none; }
+.ki-sheet th, .ki-sheet td { white-space: normal; vertical-align: top; }
+.ki-sheet thead th.c { text-align: center; min-width: 66px; }
+.ki-sheet thead th.now { color: var(--orange); }
+.ki-sheet td.now { background: #fffaf2; }
+.ki-head { min-width: 64px; vertical-align: middle !important; }
+.ki-head span { display: block; font-size: 13px; font-weight: 900; }
+.ki-head small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.ki-row.handover .ki-head span { color: var(--green); }
+.ki-row.frame .ki-head span { color: var(--orange); }
+.ki-row.start .ki-head span { color: #446beb; }
+.ki-row.handover td { border-bottom: 2px solid var(--line); }
+.ki-cell { padding: 6px 5px !important; }
+.ki-n { display: block; margin-bottom: 3px; color: var(--ink-2); font-size: 12px; text-align: center; }
+.ki-chip { display: flex; justify-content: space-between; gap: 4px; margin: 2px 0; padding: 1px 6px; border-radius: 6px;
+  font-size: 12px; line-height: 1.6; color: var(--ink-2); text-decoration: none; white-space: nowrap; }
+.ki-chip .num { font-size: 12px; color: var(--muted); }
+.ki-row.handover .ki-chip.done { background: var(--green-soft); }
+.ki-row.frame .ki-chip.done { background: var(--amber-soft); }
+.ki-row.start .ki-chip.done { background: #e9eefc; }
+.ki-chip.todo { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.ki-chip.guess { font-style: italic; color: var(--muted); }
+.ki-chip.plan { box-shadow: inset 0 0 0 1px var(--muted-2); border: 0; background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(0,0,0,.035) 4px 6px); }
+a.ki-chip:hover { color: var(--orange); }
+.ki-total { vertical-align: middle !important; font-size: 18px; font-weight: 700; }
+.ki-row.handover .ki-total { color: var(--green); font-size: 22px; }
+.ki-legend { margin-top: 12px; flex-wrap: wrap; }
+.ki-legend .done-l::before { background: var(--green-soft); border-radius: 3px; box-shadow: inset 0 0 0 1px var(--green); }
+.ki-legend .todo-l::before { background: #fff; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line); }
+.ki-legend .guess-l { font-style: italic; }
+.ki-legend .guess-l::before { background: #ddd; }
+.ki-legend .plan-l::before { background: repeating-linear-gradient(135deg, #fff 0 2px, #ccc 2px 3px); border-radius: 3px; }
+@media (max-width: 760px) {
+  .ki-kpis { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ki-kpi { min-height: 76px; padding: 10px 14px; }
+  .ki-kpi b { font-size: 24px; }
+  .ki-kpi.main b { font-size: 32px; }
+  .ki-kpi input { font-size: 22px; }
+  .year-nav strong small { display: block; margin-left: 0; }
+}
+.ki-chip.odd { color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+
+/* ---------- 2026-11-09 見直し（色・ボタン・ヘッダーの値は変えていない） ---------- */
+/* 狭いカードのリングは数字だけにする（%まで入れると線に重なる） */
+.ring.sm .v { font-size: 12px; }
+.ring.sm .v i { display: none; }
+
+/* 全体の表：オレンジは操作と引渡に使うので、お客様名は通常の文字色にする */
+.sheet .stick a { color: var(--ink); font-weight: 700; }
+.sheet .stick a:hover { color: var(--orange); }
+
+/* 各タスクのメモは141行に並ぶので、ボタンの形にしない */
+.note-btn { border: 0; border-radius: 8px; padding: 6px 8px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; }
+.note-btn:hover { background: #f4f4f4; color: var(--ink); }
+.note-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+/* 工程へ飛ぶ帯。上部バーの直下に貼り付ける */
+.phase-jump { position: sticky; top: var(--topbar-h, 76px); z-index: 5; display: flex; gap: 6px; overflow-x: auto;
+  margin: 0 0 10px; padding: 6px 0; background: rgba(241,241,241,.92); backdrop-filter: blur(6px); scrollbar-width: none; }
+.phase-jump::-webkit-scrollbar { display: none; }
+.phase-jump button { flex: none; border: 0; border-radius: var(--pill); padding: 7px 14px; background: #fff; color: #555;
+  font-size: 12px; font-weight: 700; white-space: nowrap; }
+.phase-jump button.on { background: var(--ink); color: #fff; }
+.phase-jump .p { margin-left: 6px; color: var(--muted); font-family: Poppins, sans-serif; }
+.phase-jump button.on .p { color: rgba(255,255,255,.75); }
+.phase { scroll-margin-top: calc(var(--topbar-h, 76px) + 58px); }
+
+@media (max-width: 760px) {
+  .note-btn { min-height: 40px; padding: 8px; }
+  /* 設定ボタンが無い画面では、再読込を右端に寄せる */
+  .topbar .top-list-menu[hidden] + .sync { margin-left: auto; }
+}
+
+/* ---------- 2026-11-29 仕組み化（自動チェック・文面・資料照合） ---------- */
+.chip-auto { background: var(--grad-green); }
+.task.auto input[type=checkbox] { cursor: not-allowed; }
+.task .auto-why { color: var(--green); }
+.task .acts { align-items: flex-start; }
+.act-tpl { color: var(--orange); }
+a.act-shogo { display: inline-block; color: #446beb; line-height: 1.7; }
+a.act-shogo:hover { color: #2c4fc4; }
+.tpl-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(20,20,20,.38); }
+.tpl { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow-y: auto; padding: 18px 20px; }
+.tpl-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tpl-h strong { font-size: 16px; letter-spacing: .04em; }
+.tpl-text { width: 100%; margin: 8px 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px;
+  background: #fafafa; font-size: 14px; line-height: 1.7; resize: vertical; }
+.tpl-acts { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 760px) {
+  .task .acts { flex-direction: column; align-items: flex-end; gap: 0; }
+  .tpl { padding: 14px 16px; }
+  .tpl-acts .btn, .tpl-acts .btn-ghost { flex: 1; min-height: 44px; }
+}
+
+/* デモ版の帯 */
+.demo-banner{margin:10px auto 0;max-width:1180px;padding:9px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f9c13c;color:#6b4a00;font-size:12px;line-height:1.6}
+.demo-banner button{margin-left:6px;border:1px solid #f7890a;background:#fff;color:#c86a00;border-radius:999px;padding:2px 10px;font:inherit;cursor:pointer}
+
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <svg class="mark" viewBox="0 0 192 192" aria-hidden="true"><g fill="#F6AB00">
+        <rect x="0" y="0" width="192" height="44" rx="6"></rect>
+        <rect x="0" y="0" width="44" height="192" rx="6"></rect>
+        <rect x="70" y="74" width="122" height="44" rx="6"></rect>
+        <rect x="70" y="148" width="122" height="44" rx="6"></rect>
+        <rect x="70" y="74" width="46" height="118"></rect>
+      </g></svg>
+      <span>
+        <span class="en">GRANHOUSE</span>
+        <span class="jp">工程フローチャート</span>
+      </span>
+    </a>
+    <nav class="nav">
+      <a href="#/" data-nav="list" aria-label="案件一覧">PROJECTS</a>
+      <a href="#/all" data-nav="all" aria-label="全体">OVERVIEW</a>
+      <a href="#/months" data-nav="months" aria-label="月別予定">CALENDAR</a>
+      <a href="#/ki" data-nav="ki" aria-label="期別棟数">COUNT</a>
+    </nav>
+    <button class="list-menu-button top-list-menu" id="list-menu-button" type="button" aria-label="表示設定を開く" aria-controls="list-drawer" aria-expanded="false" hidden>
+      <span class="menu-lines" aria-hidden="true"><i></i><i></i><i></i></span><span>表示設定</span>
+    </button>
+    <div class="sync" id="sync"></div>
+  </header>
+  <main id="app" class="app"><p class="loading">読み込み中…</p></main>
+  <div id="toast" class="toast" hidden></div>
+  <script>
+(() => {
+  // tasks.json
+  var tasks_default = { phases: [{ name: "現地調査", offset: -61, anchors: [{ ref: "着工", shift: -61 }] }, { name: "MO", offset: -60, anchors: [{ ref: "着工", shift: -60 }] }, { name: "初回①②", offset: -58, anchors: [{ ref: "着工", shift: -58 }] }, { name: "着工準備", offset: -10, anchors: [{ ref: "着工", shift: -10 }] }, { name: "着工～基礎完成", offset: 0, anchors: [{ ref: "着工", shift: 0 }] }, { name: "土台伏せ", offset: 40, anchors: [{ ref: "上棟", shift: -5 }] }, { name: "上棟", offset: 45, anchors: [{ ref: "上棟", shift: 0 }] }, { name: "躯体検査", offset: 50, anchors: [{ ref: "躯体検査", shift: 0 }, { ref: "上棟", shift: 5 }] }, { name: "コンセント打合せ", offset: 52, anchors: [{ ref: "コンセント打ち合わせ", shift: 0 }] }, { name: "防水検査", offset: 59, anchors: [{ ref: "防水検査", shift: 0 }, { ref: "登記・火災保険", shift: 0 }] }, { name: "木完", offset: 90, anchors: [{ ref: "木完案内", shift: 0 }] }, { name: "最終金打合せ", offset: 90, anchors: [{ ref: "最終清算書", shift: 0 }] }, { name: "クリーニング", offset: 120, anchors: [{ ref: "施主検査", shift: -16 }, { ref: "引き渡し", shift: -30 }] }, { name: "施主検査", offset: 136, anchors: [{ ref: "施主検査", shift: 0 }] }, { name: "引渡し", offset: 150, anchors: [{ ref: "引き渡し", shift: 0 }] }], tasks: [{ id: "t001", phase: "現地調査", name: "電柱・電線カバー有無", kind: "vendor", to: "電力会社（電線防護管）" }, { id: "t002", phase: "現地調査", name: "設計GL確認", kind: "internal", to: "" }, { id: "t003", phase: "現地調査", name: "道路使用・専用許可の有無", kind: "agency", to: "警察署・道路管理者" }, { id: "t004", phase: "現地調査", name: "駐車場探し（常時4台駐車が理想）", kind: "internal", to: "" }, { id: "t005", phase: "現地調査", name: "MOチェックリスト確認", kind: "internal", to: "" }, { id: "t006", phase: "現地調査", name: "MO図面確認", kind: "internal", to: "" }, { id: "t007", phase: "現地調査", name: "解体前業者打合せ（解体・水道・電気）", kind: "vendor", to: "解体・水道・電気" }, { id: "t008", phase: "MO", name: "現調写真ANDPADにUP", kind: "internal", to: "" }, { id: "t009", phase: "MO", name: "業者選定", kind: "vendor", to: "全工種（発注表）" }, { id: "t010", phase: "MO", name: "工程表作成（本来はここで公開したい）", kind: "internal", to: "" }, { id: "t011", phase: "MO", name: "ANDPAD作成（検査ver. 入れる）", kind: "internal", to: "" }, { id: "t012", phase: "MO", name: "※【特別仕様】を邸名に記載", kind: "internal", to: "" }, { id: "t013", phase: "MO", name: "浄化槽補助金確認→業者へ枠の確保", kind: "vendor", to: "浄化槽" }, { id: "t014", phase: "MO", name: "地盤改良依頼", kind: "vendor", to: "地盤改良" }, { id: "t015", phase: "MO", name: "※擁壁底盤の偏心対応・改良屋さんへ通達", kind: "vendor", to: "地盤改良" }, { id: "t016", phase: "MO", name: "PC修正図期日確認", kind: "vendor", to: "プレカット" }, { id: "t017", phase: "MO", name: "全体工程表更新（隔週で更新）", kind: "internal", to: "" }, { id: "t018", phase: "初回①②", name: "仕様確定(変更事項なし)", kind: "customer", to: "" }, { id: "t019", phase: "初回①②", name: "初回図面訂正依頼→CADへ", kind: "internal", to: "CAD" }, { id: "t020", phase: "初回①②", name: "地鎮祭の案内・日付確定", kind: "customer", to: "" }, { id: "t021", phase: "初回①②", name: "地縄張り", kind: "internal", to: "" }, { id: "t022", phase: "初回①②", name: "仮設計画図作成・ANDPAD仮設依頼", kind: "vendor", to: "トイレ・仮設囲い" }, { id: "t023", phase: "初回①②", name: "追加契約書を交わす", kind: "customer", to: "" }, { id: "t024", phase: "初回①②", name: "PC依頼（手書き修正図可）", kind: "vendor", to: "プレカット" }, { id: "t025", phase: "初回①②", name: "業者見積依頼（手書き修正図可）", kind: "vendor", to: "各業者" }, { id: "t026", phase: "初回①②", name: "初回訂正確認：確定したら見積依頼", kind: "vendor", to: "各業者" }, { id: "t027", phase: "初回①②", name: "追加変更契約交わす", kind: "customer", to: "" }, { id: "t028", phase: "初回①②", name: "外構ヒアリング（アテンド同席必須）", kind: "customer", to: "" }, { id: "t029", phase: "初回①②", name: "カーテン紹介（専用パンフ渡す）", kind: "customer", to: "" }, { id: "t030", phase: "初回①②", name: "インターネット紹介（コミュファ光orCCN）", kind: "customer", to: "" }, { id: "t031", phase: "初回①②", name: "追加契約書2回目から設計確認の上現場対応", kind: "internal", to: "" }, { id: "t032", phase: "着工準備", name: "全業者ANDPAD招待済みか", kind: "vendor", to: "全業者" }, { id: "t033", phase: "着工準備", name: "敷地境界図にサインをもらう", kind: "customer", to: "" }, { id: "t034", phase: "着工準備", name: "近隣挨拶", kind: "customer", to: "近隣" }, { id: "t035", phase: "着工準備", name: "上棟用駐車場確保", kind: "internal", to: "" }, { id: "t036", phase: "着工準備", name: "実行予算完成", kind: "internal", to: "" }, { id: "t037", phase: "着工準備", name: "プレカット打合せ", kind: "vendor", to: "プレカット" }, { id: "t038", phase: "着工準備", name: "サッシ打合せ", kind: "vendor", to: "サッシ" }, { id: "t039", phase: "着工準備", name: "ANDPAD工程報告①(着工)+工程公開", kind: "customer", to: "" }, { id: "t040", phase: "着工準備", name: "最終図面完成", kind: "internal", to: "" }, { id: "t041", phase: "着工準備", name: "JIO申込確認", kind: "agency", to: "JIO" }, { id: "t042", phase: "着工準備", name: "製本資料作成", kind: "internal", to: "" }, { id: "t043", phase: "着工準備", name: "建材リスト確認", kind: "internal", to: "" }, { id: "t044", phase: "着工準備", name: "室内建具承認図確認", kind: "vendor", to: "既製品建具" }, { id: "t045", phase: "着工準備", name: "大工さん上棟日確保", kind: "vendor", to: "大工" }, { id: "t046", phase: "着工準備", name: "上棟レッカー手配", kind: "vendor", to: "レッカー" }, { id: "t047", phase: "着工準備", name: "最終基礎図を基礎屋さんへ渡す ※注意！", kind: "vendor", to: "基礎" }, { id: "t048", phase: "着工準備", name: "メラミン材建具屋さん", kind: "vendor", to: "造作建具（メラミン材）" }, { id: "t049", phase: "着工準備", name: "確認申請書・確認済証 ANDPAD格納", kind: "internal", to: "" }, { id: "t050", phase: "着工～基礎完成", name: "JIO配筋検査日決定", kind: "agency", to: "JIO" }, { id: "t051", phase: "着工～基礎完成", name: "水道・ガス配筋検査日伝える", kind: "vendor", to: "水道・ガス" }, { id: "t052", phase: "着工～基礎完成", name: "プレカット図確定", kind: "vendor", to: "プレカット" }, { id: "t053", phase: "着工～基礎完成", name: "足場手配(ANDPAD招待)", kind: "vendor", to: "足場" }, { id: "t054", phase: "着工～基礎完成", name: "お客様連絡①(着工報告、上棟日について)", kind: "customer", to: "" }, { id: "t055", phase: "着工～基礎完成", name: "発注書 発行(大工＆電気)", kind: "vendor", to: "大工・電気" }, { id: "t056", phase: "着工～基礎完成", name: "製本発注", kind: "vendor", to: "製本" }, { id: "t057", phase: "着工～基礎完成", name: "砕石敷き依頼(必要であれば基礎屋に)", kind: "vendor", to: "基礎" }, { id: "t058", phase: "着工～基礎完成", name: "建具業者に打合せ日程連絡", kind: "vendor", to: "造作建具" }, { id: "t059", phase: "着工～基礎完成", name: "敷地境界確認書格納確認", kind: "internal", to: "" }, { id: "t060", phase: "着工～基礎完成", name: "JIO配筋検査", kind: "agency", to: "JIO" }, { id: "t061", phase: "着工～基礎完成", name: "中間検査手配", kind: "agency", to: "検査機関（中間検査）" }, { id: "t062", phase: "着工～基礎完成", name: "上棟日のご案内", kind: "customer", to: "" }, { id: "t063", phase: "着工～基礎完成", name: "上棟大工さん人数お伝え", kind: "customer", to: "" }, { id: "t064", phase: "土台伏せ", name: "断熱・養生写真(大工)", kind: "vendor", to: "大工" }, { id: "t065", phase: "土台伏せ", name: "近隣挨拶", kind: "customer", to: "近隣" }, { id: "t066", phase: "土台伏せ", name: "駐車場確保", kind: "internal", to: "" }, { id: "t067", phase: "土台伏せ", name: "お客様連絡②(上棟有無の最終報告)", kind: "customer", to: "" }, { id: "t068", phase: "土台伏せ", name: "上棟時注意点事前確認", kind: "internal", to: "" }, { id: "t069", phase: "土台伏せ", name: "紙コップ準備", kind: "internal", to: "" }, { id: "t070", phase: "土台伏せ", name: "JIO躯体+追加外装下地(防水)検査予約", kind: "agency", to: "JIO" }, { id: "t071", phase: "土台伏せ", name: "クレーン業者 上棟有無連絡", kind: "vendor", to: "レッカー" }, { id: "t072", phase: "上棟", name: "下げ振り写真4枚以上", kind: "internal", to: "" }, { id: "t073", phase: "上棟", name: "タルキック写真・耐力壁ビスピッチ", kind: "internal", to: "" }, { id: "t074", phase: "上棟", name: "取合い防水処理", kind: "internal", to: "" }, { id: "t075", phase: "上棟", name: "コンテナ手配", kind: "vendor", to: "トイレ・仮設囲い（コンテナ）" }, { id: "t076", phase: "上棟", name: "隠れるホールダウン、その他金物写真", kind: "internal", to: "" }, { id: "t077", phase: "上棟", name: "上棟幣奉る", kind: "internal", to: "" }, { id: "t078", phase: "上棟", name: "ルーフィング重ね・立上り写真", kind: "internal", to: "" }, { id: "t079", phase: "上棟", name: "足場壁当・養生", kind: "vendor", to: "足場" }, { id: "t080", phase: "上棟", name: "製本お渡し", kind: "vendor", to: "大工" }, { id: "t081", phase: "上棟", name: "JIO構造・防水検査日確定", kind: "agency", to: "JIO" }, { id: "t082", phase: "上棟", name: "お客様連絡③(コンセント打合日決定)", kind: "customer", to: "" }, { id: "t083", phase: "上棟", name: "工事キーボックス設置", kind: "internal", to: "" }, { id: "t084", phase: "躯体検査", name: "ANDPAD検査", kind: "internal", to: "" }, { id: "t085", phase: "躯体検査", name: "JIO構造検査(大工さん同席必須)", kind: "agency", to: "JIO（大工同席）" }, { id: "t086", phase: "躯体検査", name: "大工さん・建材屋と打合せ(納まり注意点等)", kind: "vendor", to: "大工・建材屋" }, { id: "t087", phase: "躯体検査", name: "下地位置指示・確認", kind: "vendor", to: "大工" }, { id: "t088", phase: "躯体検査", name: "バルコニー樋の逃げを伝える", kind: "vendor", to: "樋・板金" }, { id: "t089", phase: "躯体検査", name: "鉄骨階段・バルコニー手摺採寸依頼", kind: "vendor", to: "鉄鋼（i-tec）" }, { id: "t090", phase: "躯体検査", name: "お客様 現場報告を行う", kind: "customer", to: "" }, { id: "t091", phase: "コンセント打合せ", name: "電気・照明確認", kind: "customer", to: "" }, { id: "t092", phase: "コンセント打合せ", name: "火災保険の確認/手配", kind: "agency", to: "保険代理店" }, { id: "t093", phase: "コンセント打合せ", name: "登記依頼", kind: "vendor", to: "登記業者（土地家屋調査士・司法書士）" }, { id: "t094", phase: "コンセント打合せ", name: "ネット回線の確認/手配", kind: "customer", to: "" }, { id: "t095", phase: "コンセント打合せ", name: "未対応であれば大工に発注書送る", kind: "vendor", to: "大工" }, { id: "t096", phase: "防水検査", name: "ANDPAD検査(防水)", kind: "internal", to: "" }, { id: "t097", phase: "防水検査", name: "JIO防水検査", kind: "agency", to: "JIO" }, { id: "t098", phase: "防水検査", name: "外周下地位置指示", kind: "vendor", to: "大工" }, { id: "t099", phase: "防水検査", name: "断熱の厚み・欠損確認", kind: "internal", to: "" }, { id: "t100", phase: "防水検査", name: "お客様 現場報告を行う", kind: "customer", to: "" }, { id: "t101", phase: "防水検査", name: "外構打合せ", kind: "customer", to: "" }, { id: "t102", phase: "防水検査", name: "火災保険打合せ", kind: "customer", to: "" }, { id: "t103", phase: "防水検査", name: "ネット回線紹介", kind: "customer", to: "" }, { id: "t104", phase: "防水検査", name: "ANDPAD工程報告③(木完後)", kind: "customer", to: "" }, { id: "t105", phase: "防水検査", name: "木完後の工程手配", kind: "vendor", to: "仕上げ各業者" }, { id: "t106", phase: "木完", name: "廃材引き上げ指示", kind: "vendor", to: "廃材" }, { id: "t107", phase: "木完", name: "最終工程作成", kind: "internal", to: "" }, { id: "t108", phase: "木完", name: "外部仕上げ検査手配", kind: "agency", to: "検査機関" }, { id: "t109", phase: "木完", name: "浄化槽手配", kind: "vendor", to: "浄化槽" }, { id: "t110", phase: "木完", name: "瑕疵保証証券発行依頼", kind: "agency", to: "JIO" }, { id: "t111", phase: "木完", name: "お客様連絡④(最終金打合せ日)", kind: "customer", to: "" }, { id: "t112", phase: "木完", name: "JOTOしろあり保証発行依頼", kind: "vendor", to: "防水・防蟻（JOTO）" }, { id: "t113", phase: "木完", name: "仕上げ検査予約", kind: "agency", to: "検査機関" }, { id: "t114", phase: "木完", name: "行政検査日連絡", kind: "agency", to: "行政・検査機関" }, { id: "t115", phase: "最終金打合せ", name: "最終工程お伝え(引渡し日確定)", kind: "customer", to: "" }, { id: "t116", phase: "最終金打合せ", name: "追加変更契約交わす", kind: "customer", to: "" }, { id: "t117", phase: "最終金打合せ", name: "最終清算書渡す", kind: "customer", to: "" }, { id: "t118", phase: "最終金打合せ", name: "登記アナウンス", kind: "customer", to: "" }, { id: "t119", phase: "最終金打合せ", name: "※帳票：銀行融資の流れを渡す", kind: "customer", to: "" }, { id: "t120", phase: "最終金打合せ", name: "火災保険確認", kind: "customer", to: "" }, { id: "t121", phase: "最終金打合せ", name: "施主検査日確定", kind: "customer", to: "" }, { id: "t122", phase: "最終金打合せ", name: "銀行に最終清算書FAX", kind: "agency", to: "銀行" }, { id: "t123", phase: "最終金打合せ", name: "仮設・コンテナ撤去依頼", kind: "vendor", to: "トイレ・仮設囲い" }, { id: "t124", phase: "最終金打合せ", name: "引渡し機器説明依頼（浄化槽注意）", kind: "vendor", to: "機器説明手配（住設・浄化槽）" }, { id: "t125", phase: "最終金打合せ", name: "引渡日アナウンス＆ライフライン切替依頼", kind: "vendor", to: "電気・水道・ガス" }, { id: "t126", phase: "クリーニング", name: "補修箇所確認・手配", kind: "vendor", to: "リペア" }, { id: "t127", phase: "クリーニング", name: "内装コーキング依頼", kind: "vendor", to: "内装コーキング" }, { id: "t128", phase: "クリーニング", name: "通水・通電日確認", kind: "vendor", to: "水道・電気" }, { id: "t129", phase: "クリーニング", name: "自社検査 完了確認（施主検査前）", kind: "internal", to: "" }, { id: "t130", phase: "施主検査", name: "ANDPAD検査", kind: "internal", to: "" }, { id: "t131", phase: "施主検査", name: "引渡しファイル作成", kind: "internal", to: "" }, { id: "t132", phase: "施主検査", name: "最終補修手配", kind: "vendor", to: "リペア" }, { id: "t133", phase: "施主検査", name: "最終入金日確認", kind: "customer", to: "" }, { id: "t134", phase: "施主検査", name: "アフターメンテナンス基準サイン", kind: "customer", to: "" }, { id: "t135", phase: "施主検査", name: "引渡し合意書サイン", kind: "customer", to: "" }, { id: "t136", phase: "引渡し", name: "2か月点検日確定", kind: "customer", to: "" }, { id: "t137", phase: "引渡し", name: "引渡しファイル渡す", kind: "customer", to: "" }, { id: "t138", phase: "引渡し", name: "鍵受領書・最終清算書 サイン", kind: "customer", to: "" }, { id: "t139", phase: "引渡し", name: "ANDPAD案件フロー更新", kind: "internal", to: "" }, { id: "t140", phase: "引渡し", name: "集合写真撮る", kind: "customer", to: "" }, { id: "t141", phase: "引渡し", name: "ANDPADチャット送信", kind: "customer", to: "" }] };
+
+  // 中身が重なっていた項目を「何回目か」で呼び分ける。チェックの保存は id に結びついているので、id は変えず名前だけ直す
+  var RENAME = {
+    t034: "近隣挨拶（着工前）",
+    t065: "近隣挨拶（上棟前）",
+    t023: "追加契約書を交わす（1回目）",
+    t027: "追加変更契約を交わす（2回目）",
+    t116: "追加変更契約を交わす（最終）",
+    t030: "インターネット紹介（コミュファ光orCCN）（1回目）",
+    t094: "ネット回線の確認/手配（2回目）",
+    t103: "ネット回線紹介（3回目・未手配のとき）",
+    t092: "火災保険の確認/手配（1回目）",
+    t102: "火災保険打合せ（2回目）",
+    t120: "火災保険確認（最終）",
+    t090: "お客様 現場報告を行う（躯体検査のあと）",
+    t100: "お客様 現場報告を行う（防水検査のあと）"
+  };
+  tasks_default.tasks.forEach((t) => RENAME[t.id] && (t.name = RENAME[t.id]));
+
+  // public/js/demo-api.js
+  var DAY = 864e5, todayJst = () => new Date(Date.now() + 9 * 3600 * 1e3).toISOString().slice(0, 10), addDays = (iso, n) => new Date(Date.parse(iso) + n * DAY).toISOString().slice(0, 10), PHASES = tasks_default.phases.map((p) => p.name), TASKS = tasks_default.tasks, KIND_LABELS = { vendor: "業者依頼", agency: "外部機関", customer: "お客様", internal: "社内" }, PHASE_LIST = PHASES.map((name) => {
+    let items = TASKS.filter((t) => t.phase === name);
+    return { name, total: items.length, items };
+  }), TOTAL = TASKS.length, CUSTOMERS = [
+    "青空 太郎",
+    "若葉 花子",
+    "星野 一郎",
+    "森下 さくら",
+    "川辺 健太",
+    "朝日 美咲",
+    "虹川 大輔",
+    "風間 結衣",
+    "月島 翔",
+    "花園 真央",
+    "岬 拓海",
+    "小春 陽菜",
+    "雪村 蓮",
+    "白樺 葵",
+    "木漏 悠真",
+    "空野 凛",
+    "春日 颯太",
+    "夏目野 栞",
+    "秋葉原 湊",
+    "冬木 心春",
+    "海原 陸",
+    "山吹 紬",
+    "桜庭 樹",
+    "水城 芽衣",
+    "日向 奏",
+    "緑川 晴",
+    "鈴音 杏",
+    "光野 律"
+  ], TOWNS = ["みどり台", "ひかり町", "さくら坂", "あおば野", "つばさ台", "ほしの丘", "かぜの森", "はなみずき"], KANTOKU = ["東", "西", "南", "北", "中"];
+  function rand(seed) {
+    let s = seed;
+    return () => (s = s * 1103515245 + 12345 & 2147483647) / 2147483647;
+  }
+  function build(today) {
+    let r = rand(20261128), projects = CUSTOMERS.map((customer, i) => {
+      let offset = Math.round(-300 + i * 15 + r() * 10), chakkou = addDays(today, offset), k = KANTOKU[i % KANTOKU.length], sub = i % 4 === 0 ? KANTOKU[(i + 2) % KANTOKU.length] : "", beforeSheet = i >= CUSTOMERS.length - 3;
+      return {
+        kouban: `S${2601 + i}`,
+        customer,
+        address: `サンプル市${TOWNS[i % TOWNS.length]}${1 + i % 5}丁目`,
+        chakkou: beforeSheet ? null : chakkou,
+        joutou: beforeSheet ? null : addDays(chakkou, 35 + Math.round(r() * 10)),
+        hikiwatashi: beforeSheet ? null : addDays(chakkou, 140 + Math.round(r() * 30)),
+        hikiwatashiGuess: !beforeSheet && i % 6 === 5,
+        moDate: beforeSheet ? null : addDays(chakkou, -30),
+        kantoku: k,
+        sub,
+        people: [k, sub].filter(Boolean),
+        area: "",
+        tsubo: String(28 + i % 9),
+        sales: "営業" + "ABC"[i % 3],
+        assistant: ""
+      };
+    }), plans = [0, 1, 2, 3, 4, 5].map((i) => {
+      let chakkou = addDays(today, 140 + i * 25), k = KANTOKU[(i + 1) % KANTOKU.length];
+      return {
+        customer: ["未来 一樹", "遥 ひなた", "新芽 蒼", "暁 千尋", "彩 まどか", "翠 悠"][i],
+        address: `サンプル市${TOWNS[(i + 3) % TOWNS.length]}`,
+        sales: "営業A",
+        kantoku: k,
+        sub: "",
+        people: [k],
+        chakkou,
+        status: "有効",
+        kouban: "",
+        plan: !0,
+        joutou: addDays(chakkou, 40),
+        joutouGuess: !0,
+        hikiwatashi: addDays(chakkou, 150),
+        hikiwatashiGuess: !0
+      };
+    });
+    return { projects, plans };
+  }
+  function seedState(projects, today) {
+    let tasks = {};
+    for (let p of projects) {
+      let t = tasks[p.kouban] = {}, frac = 0;
+      if (p.chakkou) {
+        let start2 = Date.parse(p.chakkou) - 60 * DAY, end = Date.parse(p.hikiwatashi);
+        frac = Math.max(0, Math.min(1, (Date.parse(today) - start2) / (end - start2)));
+      }
+      let n = Math.round(TOTAL * frac);
+      TASKS.slice(0, n).forEach((x, j) => {
+        frac < 1 && j > n - 12 && (j + p.kouban.length * 3 + n) % 5 === 0 || (t[x.id] = { done: !0, doneAt: today, by: p.kantoku, note: "" });
+      });
+    }
+    return { tasks };
+  }
+  // 工程表シートにある予定。デモでは着工・上棟・引渡しの日から作り、今日から30日より先はまだ決まっていない扱いにする
+  var EVENT_RULES = [
+    ["地鎮祭", "chakkou", -20],
+    ["配筋検査", "chakkou", 14],
+    ["躯体検査", "joutou", 5],
+    ["コンセント打ち合わせ", "joutou", 7],
+    ["防水検査", "joutou", 14],
+    ["最終金打合せ", "hikiwatashi", -45],
+    ["施主検査", "hikiwatashi", -14],
+    ["引き渡し", "hikiwatashi", 0]
+  ];
+  function eventsOf(p, today) {
+    let ev = {}, horizon = addDays(today, 30);
+    for (let [name, base, shift] of EVENT_RULES) {
+      if (!p[base] || base === "hikiwatashi" && p.hikiwatashiGuess) continue;
+      let date = addDays(p[base], shift);
+      date <= horizon && (ev[name] = date);
+    }
+    return ev["引き渡し"] && ev["引き渡し"] <= today && (ev["2か月点検"] = addDays(ev["引き渡し"], 60)), ev;
+  }
+  // 工程表に日付が入っていれば「済み」とみなす項目。監督が手でチェックしなくてよい
+  var AUTO_RULES = {
+    t020: ["地鎮祭"],
+    t050: ["配筋検査"],
+    t081: ["躯体検査", "防水検査"],
+    t082: ["コンセント打ち合わせ"],
+    t111: ["最終金打合せ"],
+    t115: ["引き渡し"],
+    t121: ["施主検査"],
+    t136: ["2か月点検"]
+  };
+  function autoOf(p, today) {
+    let ev = eventsOf(p, today), md = (iso) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`, out = {};
+    for (let [id, names] of Object.entries(AUTO_RULES))
+      names.every((n) => ev[n]) && (out[id] = names.map((n) => `${n} ${md(ev[n])}`).join("・"));
+    return out;
+  }
+  var KEY = "kf.demoState.v1", mem = null;
+  function load(projects, today) {
+    if (mem) return mem;
+    try {
+      mem = JSON.parse(localStorage.getItem(KEY));
+    } catch {
+      mem = null;
+    }
+    return (!mem || !mem.tasks) && (mem = seedState(projects, today)), mem;
+  }
+  function persist() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(mem));
+    } catch {
+    }
+  }
+  function progress(state, p, today) {
+    let t = state.tasks[p.kouban] || {}, auto = autoOf(p, today), phases = {}, done = 0;
+    for (let ph of PHASE_LIST) {
+      let n = ph.items.filter((x) => t[x.id]?.done || auto[x.id]).length;
+      phases[ph.name] = n, done += n;
+    }
+    return { done, total: TOTAL, phases };
+  }
+  var fetchedAt = (/* @__PURE__ */ new Date()).toISOString();
+  function handle(method, path, body) {
+    let today = todayJst(), { projects, plans } = build(today), state = load(projects, today), moDone = (p) => !!(p.moDate && p.moDate < today), source = { fetchedAt, stale: !1, error: null };
+    if (path === "/api/me") return { mode: "passcode" };
+    if (path === "/api/projects") {
+      let kantokus = [...new Set(projects.flatMap((p) => p.people))].sort((a, b) => a.localeCompare(b, "ja"));
+      return {
+        today,
+        source,
+        kantokus,
+        myName: "",
+        phases: PHASE_LIST.map((p) => ({ name: p.name, total: p.total })),
+        total: TOTAL,
+        projects: projects.map((p) => ({ ...p, moDone: moDone(p), ...progress(state, p, today) })),
+        plans,
+        wakuError: null
+      };
+    }
+    let m = path.match(/^\/api\/projects\/([A-Z]\d{3,})(\/tasks)?$/);
+    if (m) {
+      let project = projects.find((p) => p.kouban === m[1]);
+      if (!project) throw Object.assign(new Error("案件が見つかりません"), { status: 404 });
+      if (m[2] && method === "POST") {
+        let by = "デモ利用者", auto = autoOf(project, today), valid = (body.ids || []).filter((id) => TASKS.some((t3) => t3.id === id) && !(typeof body.done == "boolean" && auto[id])), t2 = state.tasks[m[1]] ||= {};
+        for (let id of valid) {
+          let cur = t2[id] ||= {};
+          typeof body.done == "boolean" && (cur.done = body.done, cur.doneAt = body.done ? cur.doneAt || today : null, cur.by = body.done ? by : ""), typeof body.note == "string" && (cur.note = body.note.slice(0, 200), cur.by = by);
+        }
+        return persist(), { ok: !0, by, changed: valid.length };
+      }
+      let t = state.tasks[m[1]] || {}, auto = autoOf(project, today), phases = PHASE_LIST.map((ph) => {
+        let items = ph.items.map((x) => ({
+          id: x.id,
+          name: x.name,
+          kind: x.kind,
+          to: x.to,
+          done: !!(t[x.id]?.done || auto[x.id]),
+          auto: auto[x.id] || "",
+          doneAt: auto[x.id] ? null : t[x.id]?.doneAt || null,
+          by: auto[x.id] ? "" : t[x.id]?.by || "",
+          note: t[x.id]?.note || ""
+        }));
+        return { name: ph.name, total: ph.total, done: items.filter((x) => x.done).length, items };
+      });
+      return { today, project: { ...project, events: eventsOf(project, today), moDone: moDone(project), ...progress(state, project, today) }, phases, kindLabels: KIND_LABELS };
+    }
+    throw Object.assign(new Error("not found"), { status: 404 });
+  }
+  var realFetch = window.fetch.bind(window);
+  window.fetch = async (input, init = {}) => {
+    let url = new URL(typeof input == "string" ? input : input.url, location.href);
+    if (!url.pathname.startsWith("/api/")) return realFetch(input, init);
+    let method = (init.method || "GET").toUpperCase(), status = 200, data5;
+    try {
+      data5 = handle(method, url.pathname, init.body ? JSON.parse(init.body) : {});
+    } catch (e) {
+      status = e.status || 500, data5 = { error: e.message };
+    }
+    return new Response(JSON.stringify(data5), { status, headers: { "Content-Type": "application/json" } });
+  };
+  function demoBanner() {
+    let b = document.createElement("div");
+    b.className = "demo-banner", b.innerHTML = 'デモ版：お客様名・建築地・監督名・工番はすべて架空のデータです。チェックはこの端末にだけ保存されます。 <button type="button" id="demo-reset">はじめの状態に戻す</button>', document.body.insertBefore(b, document.getElementById("app")), b.querySelector("#demo-reset").onclick = () => {
+      try {
+        localStorage.removeItem(KEY);
+      } catch {
+      }
+      mem = null, location.hash = "#/", location.reload();
+    };
+  }
+
+  // public/js/core.js
+  var $app = document.getElementById("app"), $sync = document.getElementById("sync");
+  function localGet(k, d2) {
+    try {
+      return localStorage.getItem("kf." + k) ?? d2;
+    } catch {
+      return d2;
+    }
+  }
+  function localSet(k, v) {
+    try {
+      localStorage.setItem("kf." + k, v);
+    } catch {
+    }
+  }
+  var ui = {
+    kantoku: localGet("kantoku", ""),
+    filter: localGet("filter", "active"),
+    q: "",
+    // 案件を開いたときは「残りだけ」。いまどこで止まっているかが、一番上に来るようにするため
+    hideDone: localGet("hideDone", "true") === "true",
+    view: localGet("view", "card"),
+    // 案件一覧の見せ方：card（1件1枚）か text（表）か
+    sort: localGet("sort", "default")
+    // 案件一覧の並び順
+  };
+  async function api(path, body) {
+    let res = await fetch(path, body === void 0 ? {} : {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    if (res.status === 401 || res.status === 403)
+      throw location.reload(), new Error("ログインしてください");
+    let data5 = await res.json();
+    if (!res.ok) throw new Error(data5.error || res.statusText);
+    return data5;
+  }
+  var esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]), WD = "日月火水木金土", fmtMD = (iso) => iso ? `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}` : "—";
+  function fmt(iso, withYear = !1) {
+    if (!iso) return "—";
+    let d2 = /* @__PURE__ */ new Date(iso + "T00:00:00");
+    return `${withYear ? `${String(d2.getFullYear()).slice(2)}/` : ""}${d2.getMonth() + 1}/${d2.getDate()}(${WD[d2.getDay()]})`;
+  }
+  function toast(msg) {
+    let t = document.getElementById("toast");
+    t.textContent = msg, t.hidden = !1, clearTimeout(toast.timer), toast.timer = setTimeout(() => t.hidden = !0, 2200);
+  }
+  function pageHead(en, jp, sub, right = "") {
+    return `<div class="phead">
+    <div>
+      <div class="kicker">${esc(en)}</div>
+      <div class="title"><span class="big">${esc(en)}</span><h1>${esc(jp)}</h1></div>
+    </div>
+    ${sub ? `<div class="sub">${sub}</div>` : ""}
+    ${right ? `<div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding-bottom:6px">${right}</div>` : ""}
+  </div>`;
+  }
+  var meter = (done, total) => `<div class="meter2"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></div>`;
+  function ring(done, total, size = 58) {
+    let pct = total ? Math.round(done / total * 100) : 0, r = size / 2 - 5, c = 2 * Math.PI * r;
+    return `<div class="ring${size < 40 ? " sm" : ""}" style="width:${size}px;height:${size}px">
+    <svg viewBox="0 0 ${size} ${size}" aria-hidden="true">
+      <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f7890a"></stop><stop offset="100%" stop-color="#f9c13c"></stop>
+      </linearGradient></defs>
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#ececec" stroke-width="6"></circle>
+      <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="url(#rg)" stroke-width="6"
+        stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct / 100)}"></circle>
+    </svg>
+    <span class="v">${pct}<i>%</i></span>
+  </div>`;
+  }
+  function setNav(name, { settings = !0 } = {}) {
+    document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === name));
+    let listMenu = document.getElementById("list-menu-button");
+    listMenu && (listMenu.hidden = !settings || !["list", "months", "all", "ki"].includes(name), listMenu.onclick = null, listMenu.setAttribute("aria-expanded", "false"));
+  }
+  function matchFilter(p, today, filter) {
+    if (filter === "all") return !0;
+    let started = !!(p.chakkou && p.chakkou <= today);
+    return filter === "before" ? !started : started && (!p.hikiwatashi || p.hikiwatashi >= today);
+  }
+  var defaultsDone = !1;
+  function applyDefaults(data5) {
+    defaultsDone || (defaultsDone = !0, localGet("kantoku", null) === null && data5.myName && data5.kantokus.includes(data5.myName) && (ui.kantoku = data5.myName));
+  }
+  function filterProjects(data5) {
+    let q = ui.q.trim();
+    return data5.projects.filter((p) => !(ui.kantoku && !(p.people || []).includes(ui.kantoku) || !matchFilter(p, data5.today, ui.filter) || q && !`${p.kouban} ${p.customer} ${p.address} ${p.kantoku}`.includes(q)));
+  }
+  function toolbar(data5, { search = !0, views = !1, drawer = !1 } = {}) {
+    let opt = (v, label) => `<option value="${esc(v)}"${ui.kantoku === v ? " selected" : ""}>${esc(label)}</option>`, seg = (v, label) => `<button type="button" data-f="${v}" class="${ui.filter === v ? "on" : ""}" aria-pressed="${ui.filter === v}">${label}</button>`, vseg = (v, label) => `<button type="button" data-v="${v}" class="${ui.view === v ? "on" : ""}" aria-pressed="${ui.view === v}">${label}</button>`;
+    return views || drawer ? `<div class="toolbar drawer-controls">
+    <div class="drawer-field"><label for="q">案件を検索</label><input class="search" id="q" type="search" placeholder="お客様名・建築地で探す" value="${esc(ui.q)}"></div>
+    <div class="drawer-field"><label for="kantoku">監督</label><select class="pick" id="kantoku">
+      ${opt("", "全員")}${data5.kantokus.map((k) => opt(k, k)).join("")}
+    </select></div>
+    <div class="drawer-field"><span class="drawer-label">案件の状態</span><div class="seg" role="group" aria-label="案件の状態">${seg("active", "進行中")}${seg("before", "着工前")}${seg("all", "すべて")}</div></div>
+    ${views ? `<div class="drawer-field"><label for="sort">並び順</label><select class="pick" id="sort">
+      <option value="default"${ui.sort === "default" ? " selected" : ""}>標準の並び</option>
+      <option value="chakkou"${ui.sort === "chakkou" ? " selected" : ""}>着工日が近い順</option>
+      <option value="joutou"${ui.sort === "joutou" ? " selected" : ""}>上棟日が近い順</option>
+      <option value="handover"${ui.sort === "handover" ? " selected" : ""}>引渡日が近い順</option>
+      <option value="progress"${ui.sort === "progress" ? " selected" : ""}>進捗が少ない順</option>
+      <option value="customer"${ui.sort === "customer" ? " selected" : ""}>お客様名順</option>
+    </select></div>
+    <div class="drawer-field"><span class="drawer-label">表示方法</span><div class="seg seg-view" role="group" aria-label="表示方法">${vseg("card", "カード")}${vseg("text", "テキスト")}</div></div>` : ""}
+  </div>` : `<div class="toolbar">
+    <select class="pick" id="kantoku" aria-label="監督">
+      ${opt("", "監督：全員")}${data5.kantokus.map((k) => opt(k, `監督：${k}`)).join("")}
+    </select>
+    <div class="seg">${seg("active", "進行中")}${seg("before", "着工前")}${seg("all", "すべて")}</div>
+    ${search ? `<input class="search" id="q" placeholder="お客様名・建築地で探す" value="${esc(ui.q)}">` : ""}
+  </div>`;
+  }
+  function bindToolbar(rerender) {
+    let redraw = (selector) => {
+      let previous = document.querySelector(selector), selection = previous?.id === "q" ? [previous.selectionStart, previous.selectionEnd] : null;
+      rerender();
+      let next = document.querySelector(selector);
+      next && !next.closest("[inert]") && (next.focus({ preventScroll: !0 }), selection && selection[0] !== null && next.setSelectionRange(...selection));
+    }, k = document.getElementById("kantoku");
+    k && (k.onchange = () => {
+      ui.kantoku = k.value, localSet("kantoku", ui.kantoku), redraw("#kantoku");
+    }), document.querySelectorAll(".seg button[data-f]").forEach((b) => {
+      b.onclick = () => {
+        ui.filter = b.dataset.f, localSet("filter", ui.filter), redraw('[data-f="' + ui.filter + '"]');
+      };
+    }), document.querySelectorAll(".seg button[data-v]").forEach((b) => {
+      b.onclick = () => {
+        ui.view = b.dataset.v, localSet("view", ui.view), redraw('[data-v="' + ui.view + '"]');
+      };
+    });
+    let sort = document.getElementById("sort");
+    sort && (sort.onchange = () => {
+      ui.sort = sort.value, localSet("sort", ui.sort), redraw("#sort");
+    });
+    let q = document.getElementById("q");
+    if (q) {
+      let composing = !1;
+      q.oncompositionstart = () => {
+        composing = !0;
+      }, q.oncompositionend = () => {
+        composing = !1, ui.q = q.value, redraw("#q");
+      }, q.oninput = () => {
+        composing || (ui.q = q.value, redraw("#q"));
+      };
+    }
+  }
+  var settingsDrawerOpen = !1;
+  function settingsDrawer(content, label = "表示設定") {
+    return `<div class="list-drawer-backdrop" id="list-drawer-backdrop" hidden></div>
+    <aside class="list-drawer" id="list-drawer" role="dialog" aria-modal="true" aria-label="${esc(label)}" aria-hidden="true" inert>
+      <div class="list-drawer-head"><strong>${esc(label)}</strong><button class="list-drawer-close" id="list-drawer-close" type="button" aria-label="表示設定を閉じる">×</button></div>
+      ${content}
+      <button class="list-drawer-refresh" id="list-drawer-refresh" type="button">再読み込み</button>
+    </aside>`;
+  }
+  function bindSettingsDrawer(onRefresh) {
+    let button = document.getElementById("list-menu-button"), drawer = document.getElementById("list-drawer"), backdrop = document.getElementById("list-drawer-backdrop"), closeButton = document.getElementById("list-drawer-close"), refresh = document.getElementById("list-drawer-refresh");
+    if (!button || !drawer || !backdrop || !closeButton) return;
+    let applyOpen = () => {
+      drawer.classList.toggle("open", settingsDrawerOpen), drawer.setAttribute("aria-hidden", String(!settingsDrawerOpen)), drawer.inert = !settingsDrawerOpen, backdrop.hidden = !settingsDrawerOpen, button.setAttribute("aria-expanded", String(settingsDrawerOpen)), document.body.classList.toggle("list-drawer-open", settingsDrawerOpen);
+    }, setOpen = (open) => {
+      settingsDrawerOpen = open, applyOpen(), open ? closeButton.focus() : button.focus();
+    };
+    applyOpen(), button.onclick = () => setOpen(!0), closeButton.onclick = () => setOpen(!1), backdrop.onclick = () => setOpen(!1), document.onkeydown = (event) => {
+      if (settingsDrawerOpen && (event.key === "Escape" && setOpen(!1), event.key === "Tab")) {
+        let controls = [...drawer.querySelectorAll("button:not(:disabled), input, select, a[href]")].filter((element) => element.getClientRects().length), first = controls[0], last = controls.at(-1);
+        event.shiftKey && document.activeElement === first ? (event.preventDefault(), last?.focus()) : !event.shiftKey && document.activeElement === last && (event.preventDefault(), first?.focus());
+      }
+    }, refresh && onRefresh && (refresh.onclick = async () => {
+      let routeHash = location.hash;
+      refresh.disabled = !0, refresh.textContent = "読み込み中…", setOpen(!1);
+      try {
+        let fresh = await api("/api/projects?refresh=1");
+        location.hash === routeHash && document.getElementById("list-drawer") === drawer && await onRefresh(fresh);
+      } catch (error) {
+        refresh.disabled = !1, refresh.textContent = "再読み込み", toast("再読み込みできませんでした：" + error.message);
+      }
+    });
+  }
+  window.addEventListener("hashchange", () => {
+    settingsDrawerOpen = !1, document.body.classList.remove("list-drawer-open");
+  });
+  function renderSync(source) {
+    if (!source) return;
+    let time = (s) => s ? new Date(s).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) : "—", note = (source.error ? `⚠ ${source.error}` : `全社シート：${time(source.fetchedAt)} 取得${source.stale ? "（前回分）" : ""}`) + (source.via === "kanri" ? `／管理スプシ経由（会社シートから写した時刻 ${source.kanriSyncedAt || "不明"}）` : "") + (source.tejunUpdated ? `／工程表シートの更新日 ${source.tejunUpdated}` : "");
+    renderSync.last = source;
+    let menuPage = !location.hash || ["#/", "#/months", "#/all", "#/ki"].includes(location.hash);
+    $sync.innerHTML = `<span title="${esc(note)}"><i class="dot ${source.error || source.stale ? "warn" : ""}"></i>${time(source.fetchedAt)} 取得</span>
+    ${menuPage ? "" : '<button class="btn btn-sm" id="refresh">再読込</button>'}`;
+    let refresh = document.getElementById("refresh");
+    refresh && (refresh.onclick = async () => {
+      toast("全社シートを読み直しています…"), await api("/api/projects?refresh=1"), reload();
+    });
+  }
+  var reload = () => location.reload(), setReload = (fn) => {
+    reload = fn;
+  };
+
+  // public/js/stage.js
+  var daysBetween = (from, to) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 864e5);
+  function stageOf(p, today) {
+    let { chakkou, joutou, hikiwatashi, hikiwatashiGuess } = p, until = (label, date, guess = !1) => {
+      let n = daysBetween(today, date);
+      return `${n === 0 ? `今日 ${label}` : `${label}まであと${n}日`}${guess ? "（目安）" : ""}`;
+    };
+    return hikiwatashi && today > hikiwatashi ? hikiwatashiGuess ? "引渡日を確認" : "引渡し済み" : chakkou && today <= chakkou ? until("着工", chakkou) : joutou && today <= joutou ? until("上棟", joutou) : hikiwatashi ? until("引渡", hikiwatashi, hikiwatashiGuess) : chakkou ? "工事中（引渡日未定）" : "日程未定";
+  }
+  function anchorPhase(p, today) {
+    return p.hikiwatashi && today > p.hikiwatashi ? null : p.joutou && today >= p.joutou ? "上棟" : p.chakkou && today >= p.chakkou ? "着工～基礎完成" : null;
+  }
+
+  // public/js/pages/projects.js
+  var narrow = () => window.innerWidth < 900, data = null;
+  async function renderProjects() {
+    setNav("list"), data = await api("/api/projects"), applyDefaults(data), renderSync(data.source), draw();
+  }
+  function draw() {
+    let restoreSearchFocus = document.activeElement?.id === "q", list = sortProjects(filterProjects(data)), workload = workloadCounts();
+    $app.innerHTML = `
+    ${pageHead("Projects", "案件一覧", "")}
+    <div class="summary busy-summary">
+      <div class="card stat stat-current"><div class="k">現在</div><div class="n">${workload.building}</div><div class="l">着工〜引渡し</div></div>
+      <div class="card stat stat-current"><div class="k">現在</div><div class="n">${workload.afterMo}</div><div class="l">MO完了〜引渡し</div></div>
+    </div>
+
+        ${settingsDrawer(toolbar(data, { views: !0 }))}
+    ${list.length ? ui.view === "text" ? table(list) : cards(list) : '<div class="card pad muted">該当する案件がありません。監督や絞り込みを変えてみてください</div>'}`, bindToolbar(draw), bindSettingsDrawer((fresh) => {
+      data = fresh, applyDefaults(data), renderSync(data.source), draw();
+    }), restoreSearchFocus && document.getElementById("q")?.focus(), $app.querySelectorAll("tr.row").forEach((tr) => {
+      tr.onclick = (e) => {
+        e.target.closest("a") || (location.hash = `#/p/${tr.dataset.k}`);
+      };
+    });
+  }
+  function sortProjects(list) {
+    if (ui.sort === "default") return list;
+    let copy = [...list], today = Date.parse(data.today), name = (a, b) => (a.customer || "").localeCompare(b.customer || "", "ja"), byNearDate = (field) => (a, b) => {
+      let aDistance = a[field] ? Math.abs(Date.parse(a[field]) - today) : Number.POSITIVE_INFINITY, bDistance = b[field] ? Math.abs(Date.parse(b[field]) - today) : Number.POSITIVE_INFINITY;
+      return aDistance - bDistance || name(a, b);
+    };
+    return ui.sort === "chakkou" ? copy.sort(byNearDate("chakkou")) : ui.sort === "joutou" ? copy.sort(byNearDate("joutou")) : ui.sort === "handover" ? copy.sort(byNearDate("hikiwatashi")) : ui.sort === "progress" ? copy.sort((a, b) => a.done / a.total - b.done / b.total || name(a, b)) : ui.sort === "customer" ? copy.sort(name) : copy;
+  }
+  function workloadCounts() {
+    let scope = data.projects.filter((p) => !ui.kantoku || (p.people || []).includes(ui.kantoku)), notHandedOver = (p) => !p.hikiwatashi || p.hikiwatashi >= data.today;
+    return {
+      building: scope.filter((p) => p.chakkou && p.chakkou <= data.today && notHandedOver(p)).length,
+      afterMo: scope.filter((p) => p.moDone && notHandedOver(p)).length
+    };
+  }
+  var cards = (list) => `<div class="pgrid">${list.map(card).join("")}</div>`;
+  function card(p) {
+    let d2 = narrow() ? fmtMD : fmt;
+    return `<a class="card pcard" href="#/p/${esc(p.kouban)}">
+    <div class="row1">
+      <div class="who">
+        <div class="pname">${esc(p.customer || "（お客様名なし）")}</div>
+        ${!ui.kantoku && p.kantoku ? `<div class="paddr">監督 ${esc(p.kantoku)}</div>` : ""}
+      </div>
+      ${ring(p.done, p.total, narrow() ? 38 : 42)}
+    </div>
+    <div class="cdates">
+      <span>着 <b class="num">${d2(p.chakkou)}</b></span>
+      <span>上 <b class="num">${d2(p.joutou)}</b></span>
+      <span class="hand-c">引 <b class="num">${d2(p.hikiwatashi)}</b>${p.hikiwatashiGuess ? '<i class="est">目安</i>' : ""}</span>
+    </div>
+    <div class="nowph"><b>${esc(stageOf(p, data.today))}</b></div>
+  </a>`;
+  }
+  var table = (list) => `<div class="plist"><table>
+  <thead><tr><th>お客様・建築地</th><th>監督</th><th>着工</th><th>上棟</th><th>引渡</th><th>いま</th><th>進み具合</th></tr></thead>
+  <tbody>${list.map(row).join("")}</tbody>
+</table></div>`;
+  function row(p) {
+    return `<tr class="row" data-k="${esc(p.kouban)}">
+    <td>
+      <div class="pname"><a href="#/p/${esc(p.kouban)}">${esc(p.customer || "（お客様名なし）")}</a></div>
+      ${p.address ? `<div class="paddr">${esc(p.address)}</div>` : ""}
+    </td>
+    <td class="nowrap" data-l="監督"><span>${esc(p.kantoku || "—")}${p.sub ? `<span class="small muted"> / サブ ${esc(p.sub)}</span>` : ""}</span></td>
+    <td class="nowrap num" data-l="着工">${fmt(p.chakkou, !0)}</td>
+    <td class="nowrap num" data-l="上棟">${fmt(p.joutou, !0)}</td>
+    <td class="nowrap num hand-c" data-l="引渡">${fmt(p.hikiwatashi, !0)}${p.hikiwatashiGuess ? '<span class="est">目安</span>' : ""}</td>
+    <td data-l="いま"><span>${esc(stageOf(p, data.today))}</span></td>
+    <td class="ext" data-l="進み">
+      <div class="small"><b class="num">${Math.round(p.done / p.total * 100)}%</b><span class="muted"> ${p.done}/${p.total}</span></div>
+      ${meter(p.done, p.total)}
+    </td>
+  </tr>`;
+  }
+
+  // public/js/pages/flow.js
+  var d = null, kouban = "", timer = null, pendingSaves = 0, scrollOnDraw = !1;
+  async function renderFlow(id) {
+    setNav("list", { settings: !1 }), kouban = id, scrollOnDraw = !0, d = await api(`/api/projects/${encodeURIComponent(id)}`), renderSync.last ? renderSync(renderSync.last) : api("/api/projects").then((x) => renderSync(x.source)).catch(() => {
+    }), draw2(), watch();
+  }
+  function watch() {
+    clearInterval(timer), timer = setInterval(async () => {
+      if (!location.hash.includes(`/p/${kouban}`)) return clearInterval(timer);
+      if (!(document.hidden || pendingSaves || document.querySelector(".note-edit")))
+        try {
+          let current = d, currentId = kouban, fresh = await api("/api/projects/" + encodeURIComponent(currentId));
+          if (d !== current || pendingSaves || document.querySelector(".note-edit") || location.hash !== "#/p/" + currentId || JSON.stringify(fresh.phases) === JSON.stringify(d.phases)) return;
+          d = fresh, draw2();
+        } catch {
+        }
+    }, 3e4);
+  }
+  function draw2() {
+    let p = d.project, hidden = ui.hideDone ? d.phases.filter((ph) => ph.done === ph.total) : [], shown = ui.hideDone ? d.phases.filter((ph) => ph.done < ph.total) : d.phases, current = currentPhase(shown);
+    $app.innerHTML = `
+    <a class="back" href="#/">← 案件一覧</a>
+    <div class="card flowhead">
+      <div class="row1">
+        <div class="who">
+          <h1>${esc(p.customer || "（お客様名なし）")}</h1>
+          <div class="small muted">
+            ${p.address ? `${esc(p.address)}　` : ""}${p.kantoku ? `監督 ${esc(p.kantoku)}　` : ""}<b class="num">${p.done}</b>/${p.total}
+          </div>
+        </div>
+        ${ring(p.done, p.total)}
+      </div>
+      <div class="dates">
+        <div class="d"><span class="k">着工</span><b class="num">${fmt(p.chakkou)}</b></div>
+        <div class="d"><span class="k">上棟</span><b class="num">${fmt(p.joutou)}</b></div>
+        <div class="d hand"><span class="k">引渡${p.hikiwatashiGuess ? " 目安" : ""}</span><b class="num">${fmt(p.hikiwatashi)}</b></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="seg">
+        <button data-h="true" class="${ui.hideDone ? "on" : ""}">残りだけ</button>
+        <button data-h="false" class="${ui.hideDone ? "" : "on"}">すべて</button>
+      </div>
+    </div>
+
+    ${doneNote(hidden)}
+    ${jumpBar(shown, current)}
+    ${shown.length ? shown.map(phase).join("") : '<div class="card pad"><b>141タスク、全部チェック済みです</b><p class="muted small">「すべて」に切り替えると中身を見られます</p></div>'}`, $app.querySelectorAll(".seg button").forEach((b) => {
+      b.onclick = () => {
+        ui.hideDone = b.dataset.h === "true", localSet("hideDone", String(ui.hideDone)), draw2();
+      };
+    }), bind(), placeJumpBar(), scrollOnDraw && (scrollOnDraw = !1, current && current !== shown[0] && document.getElementById(phaseId(current))?.scrollIntoView({ block: "start" }));
+  }
+  var phaseId = (ph) => `ph-${d.phases.indexOf(ph)}`;
+  function currentPhase(shown) {
+    let open = (ph) => ph.done < ph.total && shown.includes(ph), start2 = d.phases.findIndex((ph) => ph.name === anchorPhase(d.project, d.today));
+    return start2 >= 0 && d.phases.slice(start2).find(open) || d.phases.find(open) || null;
+  }
+  function jumpBar(shown, current) {
+    return shown.length < 2 ? "" : `<nav class="phase-jump" aria-label="工程へ移動">${shown.map((ph) => `
+    <button type="button" data-jump="${phaseId(ph)}" class="${ph === current ? "on" : ""}"${ph === current ? ' aria-current="true"' : ""}>${ph === current ? "いま " : ""}${esc(ph.name)}<span class="p">${ph.done}/${ph.total}</span></button>`).join("")}
+  </nav>`;
+  }
+  function placeJumpBar() {
+    $app.style.setProperty("--topbar-h", `${document.querySelector(".topbar").offsetHeight}px`);
+    let bar = $app.querySelector(".phase-jump");
+    if (!bar) return;
+    let on = bar.querySelector(".on");
+    on && (bar.scrollLeft = on.offsetLeft - 8), bar.querySelectorAll("[data-jump]").forEach((b) => {
+      b.onclick = () => document.getElementById(b.dataset.jump)?.scrollIntoView({ block: "start" });
+    });
+  }
+  function doneNote(hidden) {
+    if (!hidden.length) return "";
+    let names = hidden.map((ph) => ph.name), label = names.length <= 3 ? names.join("・") : `${names.slice(0, 2).join("・")} ほか${names.length - 2}`;
+    return `<p class="small muted" style="margin:-4px 0 10px">済み：${esc(label)} は隠しています</p>`;
+  }
+  function phase(ph) {
+    let items = ui.hideDone ? ph.items.filter((t) => !t.done) : ph.items, allDone = ph.done === ph.total;
+    return `<section class="card phase ${allDone ? "alldone" : ""}" id="${phaseId(ph)}">
+    <div class="phase-h">
+      <span class="t">${esc(ph.name)}</span>
+      <button class="btn btn-sm" data-all="${esc(ph.name)}" data-done="${allDone ? "false" : "true"}">
+        ${allDone ? "全部外す" : "全部チェック"}
+      </button>
+      <span class="prog">${ph.done}/${ph.total}</span>
+    </div>
+    ${items.length ? `<ul class="tasks">${items.map(task).join("")}</ul>` : '<div class="pad small muted">このフェーズは全部チェック済みです</div>'}
+  </section>`;
+  }
+  function task(t) {
+    let label = d.kindLabels[t.kind] || t.kind;
+    return `<li class="task ${t.done ? "done" : ""}${t.auto ? " auto" : ""}" data-id="${t.id}">
+    <input type="checkbox" ${t.done ? "checked" : ""}${t.auto ? ' disabled title="工程表に日付があるので、自動で済みにしています"' : ""} aria-label="${esc(t.name)}">
+    <div>
+      <div class="nm">${esc(t.name)}</div>
+      <div class="meta">
+        <span class="chip chip-${esc(t.kind)}">${esc(label)}</span>
+        ${t.to ? `<span>${esc(t.to)}</span>` : ""}
+        ${t.auto ? `<span class="chip chip-auto">自動</span><span class="auto-why">工程表に ${esc(t.auto)} が入っています</span>` : ""}
+        ${t.doneAt ? `<span class="muted">${fmt(t.doneAt, !0)} ${esc(t.by)} 済み</span>` : ""}
+        ${t.note ? `<span class="note">${esc(t.note)}</span>` : ""}
+      </div>
+    </div>
+    <div class="acts">
+      ${TEMPLATES[t.id] ? `<button class="note-btn act-tpl" data-tpl="${t.id}">文面</button>` : ""}
+      ${SHOGO_TASKS.has(t.id) ? `<a class="note-btn act-shogo" href="${SHOGO_URL}" target="_blank" rel="noopener" title="図面の新旧比較・書き込みの洗い出しを別のタブで開きます">資料照合</a>` : ""}
+      <button class="note-btn" data-note="${t.id}">メモ</button>
+    </div>
+  </li>`;
+  }
+
+  // 図面の版の食い違いを、資料照合アプリで確かめる項目
+  var SHOGO_URL = "https://claude.ai/artifact/71yDqPRdYtKbsrMt77RQ3Q", SHOGO_TASKS = /* @__PURE__ */ new Set(["t019", "t026", "t040", "t043", "t044", "t047", "t052"]);
+
+  // 文面のひな形。案件の日付を差し込み、監督が直してから LINE や ANDPAD のチャットに貼る（送るのは人。外へはつながない）
+  var TEMPLATES = (() => {
+    let D = (iso) => iso ? fmt(iso) : "〇/〇(〇)", sama = (p) => `${p.customer || "〇〇"} 様`, me = (p) => `グランハウス 現場監督の${p.kantoku || "〇〇"}`, sign = (p) => `
+グランハウス 現場監督 ${p.kantoku || "〇〇"}`, ev = (p, n) => p.events?.[n], neighbor = (p, what, when) => `近隣の皆様
+
+いつもお世話になっております。
+このたび、${p.address || "〇〇"} にて、${sama(p)}邸の${what}を行います。
+
+日時：${when}
+作業時間：8:00〜17:00（予定）
+
+工事車両の出入りや作業の音などで、ご迷惑をおかけすることがあります。
+安全には十分に気をつけて進めてまいりますので、ご理解とご協力をお願いいたします。
+お気づきのことがありましたら、下記までご連絡ください。
+${sign(p)}
+連絡先：〇〇〇-〇〇〇〇-〇〇〇〇`, vendor = (to, p, body) => `${to}
+
+いつもお世話になっております。${me(p)}です。
+現場：${sama(p)}邸（${p.address || "〇〇"}）
+
+${body}
+
+よろしくお願いいたします。${sign(p)}`;
+    return {
+      t054: (p) => `${sama(p)}
+
+いつもお世話になっております。${me(p)}です。
+本日、無事に着工いたしました。
+
+今後の予定
+・上棟：${D(p.joutou)}（天候により前後することがあります）
+
+上棟日が近づきましたら、あらためてご連絡いたします。
+引き続きよろしくお願いいたします。${sign(p)}`,
+      t062: (p) => `${sama(p)}
+
+いつもお世話になっております。${me(p)}です。
+上棟日のご案内です。
+
+上棟日：${D(p.joutou)}
+作業時間：8:00〜17:00ごろ（予定）
+
+当日は現場にお越しいただけます。お越しの際は、ヘルメットをご用意しておりますので、現場の者にお声がけください。
+雨の場合は日程を変えることがあります。前日までにご連絡いたします。${sign(p)}`,
+      t063: (p) => `${sama(p)}
+
+いつもお世話になっております。${me(p)}です。
+上棟日（${D(p.joutou)}）の大工さんの人数をお知らせします。
+
+大工さん：〇名
+（お昼・休憩のご用意は必要ありません。お気遣いなくお過ごしください）${sign(p)}`,
+      t067: (p) => `${sama(p)}
+
+いつもお世話になっております。${me(p)}です。
+上棟について、最終のご報告です。
+
+上棟日：${D(p.joutou)}　予定どおり行います。
+（天候により変わる場合は、前日までにご連絡いたします）${sign(p)}`,
+      t082: (p) => `${sama(p)}
+
+いつもお世話になっております。${me(p)}です。
+おかげさまで、上棟を終えました。
+
+次は、コンセント・照明の位置を現場で決める打合せです。
+日時：${D(ev(p, "コンセント打ち合わせ"))} 〇:〇〇〜（1時間半ほど）
+場所：現場
+
+ご都合が悪い場合は、お知らせください。${sign(p)}`,
+      t111: (p) => `${sama(p)}
+
+いつもお世話になっております。${me(p)}です。
+最終金のお打合せの日程をご案内します。
+
+日時：${D(ev(p, "最終金打合せ"))} 〇:〇〇〜
+場所：〇〇
+内容：最終の清算書のご説明、引渡し日・施主検査日のご確認
+
+ご都合が悪い場合は、お知らせください。${sign(p)}`,
+      t118: (p) => `${sama(p)}
+
+いつもお世話になっております。${me(p)}です。
+登記についてご案内します。
+
+建物の登記は、引渡し（${D(p.hikiwatashi)}）に合わせて進めます。
+登記業者から書類のご依頼がありましたら、ご対応をお願いいたします。
+ご不明な点は、お気軽にお問い合わせください。${sign(p)}`,
+      t034: (p) => neighbor(p, "工事（着工）", `${D(p.chakkou)}から ${D(p.hikiwatashi)}ごろまで`),
+      t065: (p) => neighbor(p, "上棟（建物の骨組みを組み上げる作業）", `${D(p.joutou)}（雨の場合は日程を変えることがあります）`),
+      t051: (p) => vendor("水道・ガス業者様", p, `基礎の配筋検査の日程をお知らせします。
+配筋検査：${D(ev(p, "配筋検査"))}
+それまでに、先行配管の作業をお願いいたします。`),
+      t058: (p) => vendor("建具業者様", p, `造作建具の打合せの日程をご相談させてください。
+候補：〇/〇(〇)、〇/〇(〇)
+（上棟は ${D(p.joutou)} の予定です）`),
+      t071: (p) => vendor("クレーン業者様", p, `上棟日：${D(p.joutou)}
+予定どおり上棟を行います。当日はよろしくお願いいたします。
+（天候で変える場合は、前日〇時までにご連絡いたします）`),
+      t123: (p) => vendor("仮設業者様", p, `引渡し（${D(p.hikiwatashi)}）に向けて、仮設トイレ・仮囲い・コンテナの撤去をお願いいたします。
+撤去の希望日：〇/〇(〇)まで`),
+      t125: (p) => vendor("電気・水道・ガス業者様", p, `引渡し日が決まりましたので、お知らせします。
+引渡し：${D(p.hikiwatashi)}
+施主検査：${D(ev(p, "施主検査"))}
+施主様名義へのライフラインの切り替えをお願いいたします。`)
+    };
+  })();
+  function openTemplate(id) {
+    let t = find(id), make = TEMPLATES[id];
+    if (!t || !make) return;
+    let back = document.createElement("div");
+    back.className = "tpl-backdrop", back.innerHTML = `<div class="card tpl" role="dialog" aria-modal="true" aria-label="文面のひな形">
+      <div class="tpl-h"><strong>${esc(t.name)}</strong><button class="list-drawer-close" type="button" data-close aria-label="閉じる">×</button></div>
+      <p class="small muted">案件の日付を入れた文面です。〇 の所を埋め、必要なら直してからコピーして、LINE や ANDPAD のチャットに貼ってください。</p>
+      <textarea class="tpl-text" rows="14" aria-label="文面">${esc(make(d.project))}</textarea>
+      <div class="tpl-acts"><button class="btn" type="button" data-close>閉じる</button><button class="btn-ghost" type="button" data-copy>コピーする</button></div>
+    </div>`, document.body.append(back);
+    let area = back.querySelector("textarea"), opener = document.activeElement, close = () => {
+      back.remove(), opener?.focus?.();
+    };
+    back.onclick = (e) => {
+      (e.target === back || e.target.closest("[data-close]")) && close();
+    }, back.onkeydown = (e) => {
+      e.key === "Escape" && close();
+    }, back.querySelector("[data-copy]").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(area.value);
+      } catch {
+        area.select(), document.execCommand("copy");
+      }
+      toast("コピーしました");
+    }, area.focus(), area.setSelectionRange(0, 0), area.scrollTop = 0;
+  }
+  function bind() {
+    $app.querySelectorAll(".task input[type=checkbox]").forEach((box) => {
+      box.onchange = () => save([box.closest(".task").dataset.id], { done: box.checked });
+    }), $app.querySelectorAll("[data-all]").forEach((b) => {
+      b.onclick = () => {
+        let ph = d.phases.find((x) => x.name === b.dataset.all), done = b.dataset.done === "true", manual = ph.items.filter((t) => !t.auto), count = manual.filter((t) => t.done !== done).length;
+        if (!count) return toast("手で変えられる項目はありません（自動の項目は工程表の日付で決まります）");
+        confirm(`「${ph.name}」の${count}件を${done ? "チェックします" : "チェックから外します"}。よろしいですか？`) && save(manual.map((t) => t.id), { done });
+      };
+    }), $app.querySelectorAll("[data-tpl]").forEach((b) => {
+      b.onclick = () => openTemplate(b.dataset.tpl);
+    }), $app.querySelectorAll("[data-note]").forEach((b) => {
+      b.onclick = () => {
+        let li = b.closest(".task");
+        if (li.querySelector(".note-edit")) return;
+        let cur = find(b.dataset.note)?.note || "", input = document.createElement("input");
+        input.className = "note-edit", input.value = cur, input.placeholder = "メモ（1行）", li.querySelector("div").append(input), input.focus();
+        let commit = () => {
+          input.value !== cur ? save([b.dataset.note], { note: input.value }) : input.remove();
+        };
+        input.onblur = commit, input.onkeydown = (e) => {
+          e.key === "Enter" && input.blur(), e.key === "Escape" && (input.value = cur, input.blur());
+        };
+      };
+    });
+  }
+  var find = (id) => d.phases.flatMap((p) => p.items).find((t) => t.id === id);
+  async function save(ids, patch) {
+    let current = d, currentId = kouban, onCurrentPage = () => d === current && location.hash === "#/p/" + currentId;
+    pendingSaves++, $app.querySelectorAll(".task input[type=checkbox], [data-all]").forEach((control) => {
+      control.disabled = !0;
+    });
+    try {
+      let r = await api("/api/projects/" + encodeURIComponent(currentId) + "/tasks", { ids, ...patch });
+      for (let id of ids) {
+        let t = current.phases.flatMap((ph) => ph.items).find((item) => item.id === id);
+        t && (typeof patch.done == "boolean" && (t.done = patch.done, t.doneAt = patch.done ? t.doneAt || current.today : null, t.by = patch.done && r.by || ""), typeof patch.note == "string" && (t.note = patch.note));
+      }
+      for (let ph of current.phases) ph.done = ph.items.filter((t) => t.done).length;
+      current.project.done = current.phases.reduce((sum, ph) => sum + ph.done, 0), onCurrentPage() && draw2();
+    } catch (err) {
+      onCurrentPage() && $app.querySelectorAll(".task input[type=checkbox]").forEach((box) => {
+        box.checked = !!find(box.closest(".task").dataset.id)?.done;
+      }), toast("保存できませんでした：" + err.message);
+    } finally {
+      pendingSaves--, onCurrentPage() && $app.querySelectorAll(".task input[type=checkbox], [data-all]").forEach((control) => {
+        control.disabled = pendingSaves > 0;
+      });
+    }
+  }
+
+  // public/js/pages/overview.js
+  var data2 = null;
+  async function renderOverview() {
+    setNav("all"), data2 = await api("/api/projects"), applyDefaults(data2), renderSync(data2.source), draw3();
+  }
+  function draw3() {
+    let list = filterProjects(data2);
+    $app.innerHTML = `
+    ${pageHead("Overview", "全体", "")}
+    ${settingsDrawer(toolbar(data2, { drawer: !0 }))}
+    ${list.length ? table2(list) : '<div class="card pad muted">該当する案件がありません</div>'}
+    <p class="small muted">お客様名をクリックすると、その案件の工程フローを開きます。日程は工程表シートのものです。</p>`, bindToolbar(draw3), bindSettingsDrawer((fresh) => {
+      data2 = fresh, applyDefaults(data2), renderSync(data2.source), draw3();
+    });
+  }
+  function table2(list) {
+    return `<div class="card sheetwrap"><table class="sheet">
+    <thead><tr>
+      <th class="stick">お客様</th>
+      <th>着工</th>
+      <th>引渡</th>
+      <th>進み</th>
+      ${data2.phases.map((p) => `<th class="vert">${esc(p.name)}</th>`).join("")}
+    </tr></thead>
+    <tbody>${list.map(row2).join("")}</tbody>
+  </table></div>`;
+  }
+  function row2(p) {
+    return `<tr>
+    <td class="stick">
+      <a href="#/p/${esc(p.kouban)}">${esc(p.customer || "（お客様名なし）")}</a>
+      ${p.kantoku ? `<span class="muted"> ${esc(p.kantoku)}</span>` : ""}
+    </td>
+    <td class="v-date">${fmt(p.chakkou, !0)}</td>
+    <td class="v-date hand-c">${fmt(p.hikiwatashi, !0)}</td>
+    <td class="c"><b>${p.done}</b><span class="muted">/${p.total}</span></td>
+    ${data2.phases.map((ph) => cell(p.phases[ph.name] || 0, ph.total)).join("")}
+  </tr>`;
+  }
+  function cell(done, total) {
+    return `<td class="c ${done === 0 ? "v-no" : done === total ? "v-ok" : "v-todo"}">${done === 0 ? "—" : `${done}/${total}`}</td>`;
+  }
+
+  // public/js/pages/months.js
+  var data3 = null, start = null;
+  async function renderMonths() {
+    setNav("months"), data3 = await api("/api/projects"), applyDefaults(data3), renderSync(data3.source), start = { year: Number(data3.today.slice(0, 4)), month: Number(data3.today.slice(5, 7)) }, draw4();
+  }
+  function draw4() {
+    let projects = data3.projects.filter((p) => !ui.kantoku || (p.people || []).includes(ui.kantoku)), months = Array.from({ length: 12 }, (_, index) => shiftMonth(start, index)), last = months[11], drawerContent = `<div class="toolbar drawer-controls">
+    <div class="drawer-field"><label for="month-kantoku">監督</label><select class="pick" id="month-kantoku" aria-label="監督">${[
+      `<option value=""${ui.kantoku ? "" : " selected"}>監督：全員</option>`,
+      ...data3.kantokus.map((name) => `<option value="${esc(name)}"${ui.kantoku === name ? " selected" : ""}>監督：${esc(name)}</option>`)
+    ].join("")}</select></div>
+  </div>`;
+    $app.innerHTML = `
+    ${pageHead("Calendar", "月別予定", "")}
+    ${settingsDrawer(drawerContent)}
+    <div class="month-tools">
+      <div class="year-nav month-range-nav">
+        <button type="button" id="prev-year" aria-label="前の月から見る">←</button>
+        <strong class="num">${rangeLabel(start, last)}</strong>
+        <button type="button" id="next-year" aria-label="次の月から見る">→</button>
+        <button type="button" class="today-year" id="this-year">今月</button>
+      </div>
+      
+    </div>
+    <div class="month-legend"><span class="start">着工</span><span class="frame">上棟</span><span class="handover">引渡し</span></div>
+    <div class="month-grid">${months.map((slot) => monthCard(projects, slot)).join("")}</div>`, document.getElementById("prev-year").onclick = () => {
+      start = shiftMonth(start, -1), draw4();
+    }, document.getElementById("next-year").onclick = () => {
+      start = shiftMonth(start, 1), draw4();
+    }, document.getElementById("this-year").onclick = () => {
+      start = { year: Number(data3.today.slice(0, 4)), month: Number(data3.today.slice(5, 7)) }, draw4();
+    }, document.getElementById("month-kantoku").onchange = (event) => {
+      ui.kantoku = event.target.value, localSet("kantoku", ui.kantoku), draw4();
+    }, bindSettingsDrawer((fresh) => {
+      data3 = fresh, applyDefaults(data3), renderSync(data3.source), draw4();
+    });
+  }
+  function shiftMonth(base, amount) {
+    let index = base.year * 12 + base.month - 1 + amount;
+    return { year: Math.floor(index / 12), month: (index % 12 + 12) % 12 + 1 };
+  }
+  function rangeLabel(first, last) {
+    return first.year === last.year ? `${first.year}年 ${first.month}月〜${last.month}月` : `${first.year}年${first.month}月〜${last.year}年${last.month}月`;
+  }
+  function monthCard(projects, slot) {
+    let ym = `${slot.year}-${String(slot.month).padStart(2, "0")}`, starts = events(projects, "chakkou", ym), frames = events(projects, "joutou", ym), handovers = events(projects, "hikiwatashi", ym);
+    return `<section class="card month-card${ym === data3.today.slice(0, 7) ? " current" : ""}">
+    <header><div><span class="month-year">${slot.year}</span><b class="num">${slot.month}<i>月</i></b></div><span class="month-total num">${starts.length + frames.length + handovers.length}件</span></header>
+    <div class="month-groups">
+      ${eventGroup("着工", "start", starts)}
+      ${eventGroup("上棟", "frame", frames)}
+      ${eventGroup("引渡し", "handover", handovers)}
+    </div>
+  </section>`;
+  }
+  function events(projects, field, ym) {
+    return projects.filter((p) => p[field]?.startsWith(ym)).sort((a, b) => a[field].localeCompare(b[field]) || a.customer.localeCompare(b.customer, "ja")).map((p) => ({ ...p, date: p[field], guess: field === "hikiwatashi" && p.hikiwatashiGuess }));
+  }
+  function eventGroup(label, kind, items) {
+    let row3 = (p) => `<li>
+    <span class="num day">${fmtMD(p.date)}</span>
+    <a href="#/p/${esc(p.kouban)}">${esc(p.customer || "（お客様名なし）")}</a>
+    ${p.guess ? "<small>目安</small>" : ""}
+  </li>`, visible = items.slice(0, 5).map(row3).join(""), rest = items.slice(5).map(row3).join("");
+    return `<section class="month-group ${kind}">
+    <h2>${label}<b class="num">${items.length}</b></h2>
+    ${items.length ? `<ul>${visible}</ul>${rest ? `<details><summary>ほか${items.length - 5}件</summary><ul>${rest}</ul></details>` : ""}` : '<p class="month-none">—</p>'}
+  </section>`;
+  }
+
+  // public/js/pages/ki.js
+  var data4 = null, ki = null, kiOf = (iso) => {
+    let y = Number(iso.slice(0, 4));
+    return (Number(iso.slice(5, 7)) >= 5 ? y : y - 1) - 2016;
+  }, MONTHS = [5, 6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4], ymOf = (n, m) => `${m >= 5 ? 2016 + n : 2017 + n}-${String(m).padStart(2, "0")}`, ROWS = [
+    { field: "hikiwatashi", label: "完工", sub: "引渡し", cls: "handover" },
+    { field: "joutou", label: "上棟", sub: "", cls: "frame" },
+    { field: "chakkou", label: "着工", sub: "", cls: "start" }
+  ];
+  async function renderKi() {
+    setNav("ki"), data4 = await api("/api/projects"), applyDefaults(data4), renderSync(data4.source), ki = kiOf(data4.today), draw5();
+  }
+  function draw5() {
+    let mine = (p) => !ui.kantoku || (p.people || []).includes(ui.kantoku), all = [...data4.projects.filter(mine), ...(data4.plans || []).filter(mine)], first = ymOf(ki, 5), last = ymOf(ki, 4), inKi = (iso) => iso && iso.slice(0, 7) >= first && iso.slice(0, 7) <= last, rows = ROWS.map((r) => ({
+      ...r,
+      items: all.filter((p) => inKi(p[r.field])).map((p) => ({
+        p,
+        date: p[r.field],
+        guess: !!(p.plan || r.field === "hikiwatashi" && p.hikiwatashiGuess || r.field === "joutou" && p.joutouGuess)
+      }))
+    })), labels = shortNames(rows.flatMap((r) => r.items.map((x) => x.p))), drawerContent = `<div class="toolbar drawer-controls">
+    <div class="drawer-field"><label for="ki-kantoku">監督</label><select class="pick" id="ki-kantoku" aria-label="監督">${[
+      `<option value=""${ui.kantoku ? "" : " selected"}>監督：全員</option>`,
+      ...data4.kantokus.map((name) => `<option value="${esc(name)}"${ui.kantoku === name ? " selected" : ""}>監督：${esc(name)}</option>`)
+    ].join("")}</select></div>
+  </div>`, done = rows[0].items.filter((x) => x.date <= data4.today).length, total = rows[0].items.length, target = Number(localGet(targetKey(), "")) || 0, diff = total - target, plans = rows.flatMap((r) => r.items).filter((x) => x.p.plan);
+    $app.innerHTML = `
+    ${pageHead("Count", "期別棟数", "")}
+    ${settingsDrawer(drawerContent)}
+    <div class="month-tools">
+      <div class="year-nav">
+        <button type="button" id="prev-ki" aria-label="前の期">←</button>
+        <strong class="num">${ki}期 <small>${first.replace("-", "/")}〜${last.replace("-", "/")}</small></strong>
+        <button type="button" id="next-ki" aria-label="次の期">→</button>
+        <button type="button" class="today-year" id="this-ki">今期</button>
+      </div>
+    </div>
+    <div class="ki-kpis">
+      <section class="card ki-kpi main">
+        <span class="ki-kpi-label">完工（引渡し）</span>
+        <b class="num">${total}<i>棟</i></b>
+        <span class="ki-kpi-sub">済 ${done}・これから ${total - done}</span>
+      </section>
+      <section class="card ki-kpi">
+        <label class="ki-kpi-label" for="ki-target">完工の目標</label>
+        <input class="num" id="ki-target" type="number" min="0" inputmode="numeric" value="${target || ""}" placeholder="—">
+        <span class="ki-kpi-sub ${target ? diff >= 0 ? "ok" : "ng" : ""}">${target ? `差 ${diff > 0 ? "+" : diff < 0 ? "−" : "±"}${Math.abs(diff)}` : "この端末に残ります"}</span>
+      </section>
+      <section class="card ki-kpi"><span class="ki-kpi-label">上棟</span><b class="num">${rows[1].items.length}<i>棟</i></b></section>
+      <section class="card ki-kpi"><span class="ki-kpi-label">着工</span><b class="num">${rows[2].items.length}<i>棟</i></b></section>
+    </div>
+    <div class="card sheetwrap ki-wrap"><table class="sheet ki-sheet">
+      <thead><tr><th class="stick"></th>${MONTHS.map((m) => `<th class="c${ymOf(ki, m) === data4.today.slice(0, 7) ? " now" : ""}">${m}月</th>`).join("")}<th class="c">計</th></tr></thead>
+      <tbody>${rows.map((r) => tableRow(r, labels)).join("")}</tbody>
+    </table></div>
+    <div class="month-legend ki-legend"><span class="done-l">済み</span><span class="todo-l">これから</span><span class="guess-l">目安（日程未確定）</span><span class="plan-l">着工枠のみ</span></div>
+    <p class="small muted">完工は引渡し日で数えます（工程表シートの引渡し。未記入は着工＋160日の目安）。
+      ${plans.length ? `着工枠（全社の着工割振表）にだけある${new Set(plans.map((x) => x.p.customer)).size}件の先の案件は、着工枠の着工日から上棟・引渡しを目安で置いています。` : ""}名前を押すと工程フローを開きます。</p>`, document.getElementById("prev-ki").onclick = () => {
+      ki -= 1, draw5();
+    }, document.getElementById("next-ki").onclick = () => {
+      ki += 1, draw5();
+    }, document.getElementById("this-ki").onclick = () => {
+      ki = kiOf(data4.today), draw5();
+    }, document.getElementById("ki-kantoku").onchange = (event) => {
+      ui.kantoku = event.target.value, localSet("kantoku", ui.kantoku), draw5();
+    };
+    let t = document.getElementById("ki-target");
+    t.onchange = () => {
+      localSet(targetKey(), String(Math.max(0, Number(t.value) || 0) || "")), draw5();
+    }, bindSettingsDrawer((fresh) => {
+      data4 = fresh, applyDefaults(data4), renderSync(data4.source), draw5();
+    });
+  }
+  var targetKey = () => `target.${ui.kantoku || "全員"}.${ki}`;
+  function tableRow(r, labels) {
+    let cells = MONTHS.map((m) => {
+      let ym = ymOf(ki, m), items = r.items.filter((x) => x.date.startsWith(ym)).sort((a, b) => a.date.localeCompare(b.date)), now = ym === data4.today.slice(0, 7) ? " now" : "";
+      return items.length ? `<td class="ki-cell${now}"><b class="ki-n num">${items.length}</b>${items.map((x) => chip(x, labels)).join("")}</td>` : `<td class="ki-cell empty${now}"></td>`;
+    }).join("");
+    return `<tr class="ki-row ${r.cls}">
+    <th class="stick ki-head"><span>${r.label}</span>${r.sub ? `<small>${r.sub}</small>` : ""}</th>
+    ${cells}
+    <td class="c ki-total num">${r.items.length}</td>
+  </tr>`;
+  }
+  function chip(x, labels) {
+    let p = x.p, day = Number(x.date.slice(8, 10)), bad = oddDates(p), cls = ["ki-chip", x.date <= data4.today ? "done" : "todo", x.guess ? "guess" : "", p.plan ? "plan" : "", bad ? "odd" : ""].filter(Boolean).join(" "), title = `${p.customer}${p.plan ? "（着工枠のみ）" : ""}${x.guess ? "・日付は目安" : ""}${bad ? `・要確認：${bad}` : ""}`, body = `${bad ? "⚠" : ""}${esc(labels.get(p))}<span class="num">${day}</span>`;
+    return p.kouban ? `<a class="${cls}" href="#/p/${esc(p.kouban)}" title="${esc(title)}">${body}</a>` : `<span class="${cls}" title="${esc(title)}">${body}</span>`;
+  }
+  function oddDates(p) {
+    return p.joutou && p.hikiwatashi && p.joutou > p.hikiwatashi ? "上棟が引渡しより後" : p.chakkou && p.joutou && (Date.parse(p.joutou) - Date.parse(p.chakkou)) / 864e5 > 150 ? "着工から上棟まで150日超" : "";
+  }
+  function shortNames(projects) {
+    let split = (p) => {
+      let parts = String(p.customer || "").replace(/[■□●]|株式会社|（[^）]*）|\([^)]*\)|※.*$/g, "").trim().split(/[\s　]+/).map((x) => x.replace(/様.*$/, "")).filter(Boolean);
+      if (parts.length >= 2) return [parts[0], parts[1]];
+      let one = (parts[0] || "").replace(/様.*$/, "");
+      return /^[\x00-\x7f]+$/.test(one) || one.length <= 3 ? [one, ""] : [one.slice(0, 2), one.slice(2)];
+    }, uniq = [...new Set(projects)], count = /* @__PURE__ */ new Map();
+    for (let p of uniq) {
+      let [sur] = split(p);
+      count.set(sur, (count.get(sur) || 0) + 1);
+    }
+    return new Map(uniq.map((p) => {
+      let [sur, given] = split(p);
+      return [p, count.get(sur) > 1 && given ? sur + given[0] : sur || "（名前なし）"];
+    }));
+  }
+
+  // public/app.js
+  var ROUTES = [
+    [/^#\/p\/([A-Z]\d{3,})/, renderFlow],
+    [/^#\/months/, renderMonths],
+    [/^#\/ki/, renderKi],
+    [/^#\/all/, renderOverview]
+  ];
+  async function route() {
+    let hash = location.hash || "#/", hit = ROUTES.find(([re]) => re.test(hash));
+    try {
+      await (hit ? hit[1](...hash.match(hit[0]).slice(1)) : renderProjects()), renderSync.last && !$sync.innerHTML && renderSync(renderSync.last);
+    } catch (err) {
+      $app.innerHTML = `<div class="card pad"><b>読み込めませんでした</b><p class="muted">${esc(err.message)}</p></div>`;
+    }
+  }
+  setReload(route);
+  demoBanner();
+  window.addEventListener("hashchange", () => {
+    window.scrollTo(0, 0), route();
+  });
+  route();
+})();
+
+</script>
+</body>
+</html>
