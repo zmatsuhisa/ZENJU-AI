@@ -87,7 +87,7 @@ const glassTex = canvasTex(64, 64, (g, w, h) => { const gr = g.createLinearGradi
 const planWallTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.05)'; for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 1.5); g.fillStyle = 'rgba(0,0,0,.03)'; for (let x = 0; x < w; x += 85) g.fillRect(x, 0, 1, h); }, [1 / 3, 1 / 3]);
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), new THREE.MeshStandardMaterial({ map: groundTex, roughness: 1 }));
-groundTex.repeat.set(260, 260); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+groundTex.repeat.set(260, 260); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground); nm(ground, 'ground');
 
 // ---------- 形をつくる道具 ----------
 function merge(list) { // 頂点を共有しない BufferGeometry をひとつにまとめる
@@ -123,6 +123,9 @@ function gable(o, h, out) {
   const mk = arr => { const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(arr.flat(), 3)); gg.computeVertexNormals(); const uv = []; arr.forEach(p => uv.push(p[0] * ux + p[2] * uz, p[1] * 2)); gg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return gg; };
   return { roof: mk([a, b, r2, a, r2, r1, c, d, r1, c, r1, r2]), ends: mk([a, r1, d, b, c, r2]) };
 }
+// 部品と質感に名前を付ける（Blender に書き出したとき、名前で質感を整える）
+function nm(o, name) { o.name = name; [].concat(o.material).forEach(m => { if (m) m.name = name; }); return o; }
+const nameMats = M => { Object.keys(M).forEach(k => M[k].name = 'plan_' + k); return M; };
 // 地面に重ねるもの（道路・敷地など）を、地面の網より手前に描く
 const onGround = m => Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
 const std = (map, rough) => new THREE.MeshStandardMaterial({ map, roughness: rough, vertexColors: true, side: THREE.DoubleSide });
@@ -142,7 +145,7 @@ function drawLot() {
   const c = document.createElement('canvas'), k = 8, w = lotBox.x1 - lotBox.x0, h = lotBox.z1 - lotBox.z0; c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
   const g = c.getContext('2d'); g.fillStyle = '#5aa864'; g.beginPath(); LOT.forEach(([x, z], i) => { const X = (x - lotBox.x0) / w * c.width, Y = (z - lotBox.z0) / h * c.height; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fill();
   const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
-  lotMesh = new THREE.Mesh(drape(lotBox, .1), onGround(new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity: .75, roughness: 1, alphaTest: .05 }))); lotMesh.receiveShadow = true; lotMesh.visible = !heat.visible; siteG.add(lotMesh);
+  lotMesh = new THREE.Mesh(drape(lotBox, .1), onGround(new THREE.MeshStandardMaterial({ map: tex, transparent: true, opacity: .75, roughness: 1, alphaTest: .05 }))); lotMesh.receiveShadow = true; lotMesh.visible = !heat.visible; siteG.add(lotMesh); nm(lotMesh, 'lot');
   lotEdge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(densify(LOT.concat([LOT[0]]), 1).slice(0, -1).map(([x, z]) => new THREE.Vector3(x, S.lotGround(x, z) + .16, z))), new THREE.LineBasicMaterial({ color: 0xffffff })); siteG.add(lotEdge);
 }
 // 地面：地形のある範囲は起伏のある板、その外は平らな板（地形のいちばん低い所の高さ）
@@ -154,7 +157,7 @@ function buildGround() {
   const span = t.step * (t.nx - 1), g = new THREE.PlaneGeometry(span, span, t.nx - 1, t.nz - 1); g.rotateX(-Math.PI / 2); g.translate(t.x0 + span / 2, 0, t.z0 + span / 2);
   const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, TF(p.getX(i), p.getZ(i))); g.computeVertexNormals();
   const tex = groundTex.clone(); tex.needsUpdate = true; tex.repeat.set(span / 10, span / 10);
-  terrMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 1 })); terrMesh.receiveShadow = true; scene.add(terrMesh);
+  terrMesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 1 })); terrMesh.receiveShadow = true; scene.add(terrMesh); nm(terrMesh, 'terrain');
   ground.position.y = Math.min(...t.hc) / 100 - .3;
 }
 // 地形のまとめ（ページ下の注記）
@@ -212,7 +215,7 @@ function rebuildCity() {
   });
   [['h', houseTex, .85], ['o', officeTex, .55], ['cap', null, .95], ['roof', roofTex, .5], ['base', null, 1]].forEach(([k, map, r]) => {
     const L = lists[k]; if (!L.g.length) return;
-    const m = new THREE.Mesh(merge(L.g), std(map, r)); L.g.forEach(g => g.dispose());
+    const m = new THREE.Mesh(merge(L.g), std(map, r)); L.g.forEach(g => g.dispose()); nm(m, { h: 'city_house_walls', o: 'city_office_walls', cap: 'city_tops', roof: 'city_roofs', base: 'city_base' }[k]);
     const own = []; L.own.forEach(([i, n]) => { for (let t = 0; t < n; t++) own.push(i); }); m.userData.owner = Int32Array.from(own);
     m.castShadow = m.receiveShadow = true; cityG.add(m);
   });
@@ -254,11 +257,11 @@ function buildSite(data, key) {
   document.title = 'グランOS｜日照3D ' + (D.name || '');
   // 道路・縁石・水路
   const roads = merge(D.r.map(r => paint(ribbon(r.p, r.w, .03), '#ffffff')));
-  const roadM = new THREE.Mesh(roads, onGround(new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: .92, vertexColors: true, side: THREE.DoubleSide }))); roadM.receiveShadow = true; siteG.add(roadM);
+  const roadM = new THREE.Mesh(roads, onGround(new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: .92, vertexColors: true, side: THREE.DoubleSide }))); roadM.receiveShadow = true; siteG.add(roadM); nm(roadM, 'roads');
   const cl = D.r.filter(r => r.w >= 8).map(r => paint(ribbon(r.p, .15, .05), '#f2f0e8'));
-  if (cl.length) { const m = new THREE.Mesh(merge(cl), onGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide }))); m.receiveShadow = true; siteG.add(m); }
-  if (D.e.length) { const cm = new THREE.Mesh(merge(D.e.map(p => paint(ribbon(p, .35, .08), '#c9c6be'))), onGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }))); cm.receiveShadow = true; siteG.add(cm); }
-  D.w.forEach(P => { const m = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(P)), new THREE.MeshStandardMaterial({ color: 0x4f7f97, roughness: .15, metalness: .1 })); m.rotation.x = -Math.PI / 2; m.position.y = .04; siteG.add(m); });
+  if (cl.length) { const m = new THREE.Mesh(merge(cl), onGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide }))); m.receiveShadow = true; siteG.add(m); nm(m, 'road_lines'); }
+  if (D.e.length) { const cm = new THREE.Mesh(merge(D.e.map(p => paint(ribbon(p, .35, .08), '#c9c6be'))), onGround(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }))); cm.receiveShadow = true; siteG.add(cm); nm(cm, 'curbs'); }
+  D.w.forEach(P => { const m = new THREE.Mesh(new THREE.ShapeGeometry(shapeOf(P)), new THREE.MeshStandardMaterial({ color: 0x4f7f97, roughness: .15, metalness: .1 })); m.rotation.x = -Math.PI / 2; m.position.y = .04; siteG.add(m); nm(m, 'water'); });
   rebuildCity();
   // 木（雰囲気用・計算には入れない）
   const near = (x, z) => D.r.some(r => r.p.some((p, i) => { if (!i) return false; const [x1, z1] = r.p[i - 1], [x2, z2] = p, dx = x2 - x1, dz = z2 - z1, L2 = dx * dx + dz * dz || 1; let t = ((x - x1) * dx + (z - z1) * dz) / L2; t = Math.max(0, Math.min(1, t)); return Math.hypot(x - x1 - t * dx, z - z1 - t * dz) < r.w / 2 + 1.2; }));
@@ -279,7 +282,7 @@ function buildSite(data, key) {
       }
       Q.identity(); M.compose(T.set(x, ty + (s * 1.1 + 1.2) / 2, z), Q, Sc.set(1, s * 1.1 + 1.2, 1)); trunk.setMatrixAt(i, M);
     });
-    crown.castShadow = crown.receiveShadow = trunk.castShadow = true; siteG.add(crown, trunk);
+    crown.castShadow = crown.receiveShadow = trunk.castShadow = true; siteG.add(crown, trunk); nm(crown, 'tree_crowns'); nm(trunk, 'tree_trunks');
   }
   // 車（雰囲気用）
   const cars = [];
@@ -289,7 +292,7 @@ function buildSite(data, key) {
     const cabin = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, .6, 2.3), new THREE.MeshStandardMaterial({ color: 0x22272e, roughness: .15, metalness: .6 }), cars.length);
     const pal = ['#f4f4f2', '#e9e9e7', '#1f2226', '#9da3a8', '#b23a32', '#2f4f7a', '#c9c4b8'];
     cars.forEach(([x, z, a], i) => { Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), a); const ty = TF(x, z); M.compose(T.set(x, ty + .65, z), Q, Sc.set(1, 1, 1)); body.setMatrixAt(i, M); C.set(pal[i % pal.length]); C.convertSRGBToLinear(); body.setColorAt(i, C); M.compose(T.set(x, ty + 1.35, z), Q, Sc.set(1, 1, 1)); cabin.setMatrixAt(i, M); });
-    body.castShadow = cabin.castShadow = true; siteG.add(body, cabin);
+    body.castShadow = cabin.castShadow = true; siteG.add(body, cabin); nm(body, 'car_bodies'); nm(cabin, 'car_glass');
   }
   // 敷地
   drawLot();
@@ -528,7 +531,7 @@ function syncPlanUI() {
   $('pno').textContent = (plan.n - frame.v0).toFixed(1) + 'm';
 }
 // 計画の建物の本体：基礎・白いサイディングの外壁・窓（南の1階に LDK の大きな窓）
-const planMats = () => ({
+const planMats = () => nameMats({
   wall: new THREE.MeshStandardMaterial({ map: planWallTex, color: 0xf1ede4, roughness: .85 }),
   ends: new THREE.MeshStandardMaterial({ map: planWallTex, color: 0xf1ede4, roughness: .85, side: THREE.DoubleSide }),
   base: new THREE.MeshStandardMaterial({ color: 0x5f5b55, roughness: .95 }),
@@ -580,7 +583,7 @@ function drawPlan() {
   const h = houseBody(box, eave, y0, a.floors); planG.add(h.G);
   const ux = Math.cos(a.angle * R), uz = Math.sin(a.angle * R);
   const r = gable({ cx: a.cx, cz: a.cz, ux, uz, L: a.w, W: a.d }, y0 + eave, .5);
-  const rm = new THREE.Mesh(r.roof, h.M.roof); rm.castShadow = rm.receiveShadow = true; rm.userData.plan = true; planG.add(rm);
+  const rm = new THREE.Mesh(r.roof, h.M.roof); rm.castShadow = rm.receiveShadow = true; rm.userData.plan = true; planG.add(rm); rm.name = 'plan_roof';
   const em = new THREE.Mesh(r.ends, h.M.ends); em.castShadow = true; em.userData.plan = true; planG.add(em);
   // 屋根の厚み（破風・鼻隠し）：屋根を少し下げた写しを濃い色で
   const r2 = gable({ cx: a.cx, cz: a.cz, ux, uz, L: a.w, W: a.d }, y0 + eave - .18, .5); const fm = new THREE.Mesh(r2.roof, h.M.fascia); fm.castShadow = true; planG.add(fm); r2.ends.dispose();
@@ -706,6 +709,55 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) draw
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function loop(t) { requestAnimationFrame(loop); if (playing && t - last > (reduce ? 200 : 40)) { last = t; let m = +$('time').value + 5; if (m > 1260) m = 300; $('time').value = m; update(); } orbit.update(); fitShadow(); sky.position.copy(cam.position); rnd.render(scene, cam); }
 size(); update(); requestAnimationFrame(loop);
+// ---------- Blender へ書き出す ----------
+// 3D（地形・街並み・計画の建物）を glTF（.glb）にし、太陽とカメラ（scene.json）・Blender のスクリプトと一緒に zip にする
+const LIB = { gltf: 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js', zip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js' };
+const loadScript = src => new Promise((ok, ng) => { if ([...document.scripts].some(s => s.src === src)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => ng(new Error('読み込めません: ' + src)); document.head.appendChild(el); });
+// 木や車（同じ形をたくさん並べたもの）は、書き出しのために1つの形にまとめる
+function flatten(im) {
+  const g0 = im.geometry.index ? im.geometry.toNonIndexed() : im.geometry.clone(), parts = [], M = new THREE.Matrix4(), C = new THREE.Color();
+  for (let i = 0; i < im.count; i++) {
+    im.getMatrixAt(i, M); const g = g0.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(im.matrixWorld, M));
+    if (im.instanceColor) { C.fromArray(im.instanceColor.array, i * 3); } else C.copy(im.material.color);
+    const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let k = 0; k < n; k++) { a[k * 3] = C.r; a[k * 3 + 1] = C.g; a[k * 3 + 2] = C.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); parts.push(g);
+  }
+  const mat = im.material.clone(); mat.vertexColors = true; mat.color.set(0xffffff); mat.name = im.name;
+  const m = new THREE.Mesh(merge(parts), mat); m.name = im.name; parts.forEach(g => g.dispose()); g0.dispose(); return m;
+}
+async function exportBlender() {
+  const btn = $('blendb'), say = t => { $('blendmsg').textContent = t; };
+  btn.disabled = true; say('書き出しています…（数十秒かかることがあります）');
+  try {
+    await loadScript(LIB.gltf); await loadScript(LIB.zip);
+    scene.updateMatrixWorld(true);
+    const root = new THREE.Group(), keep = o => { const m = new THREE.Mesh(o.geometry, o.material); m.name = o.name || 'part'; m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); root.add(m); };
+    [terrMesh, ground].forEach(o => { if (o && o.visible) keep(o); });
+    const flat = [];
+    siteG.traverse(o => { if (!o.visible) return; if (o.isInstancedMesh) { const f = flatten(o); flat.push(f); root.add(f); } else if (o.isMesh && !o.isSprite) keep(o); });
+    const glb = await new Promise((ok, ng) => new THREE.GLTFExporter().parse(root, ok, { binary: true, embedImages: true, maxTextureSize: 1024 }));
+    flat.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
+    const ds = curDay(), mi = +$('time').value, s = sunAt(ds, mi), v = vec(s);
+    const meta = { app: '日照3D', site: D.name || SITE, date: ds, time: hm(mi), sun: { alt: +s.alt.toFixed(2), az: +s.az.toFixed(2) }, sunDir: [v.x, v.y, v.z],
+      camera: { pos: cam.position.toArray(), target: orbit.target.toArray(), fov: cam.fov }, lotCenter: [lotC.x, S.lotGround(lotC.x, lotC.z), lotC.z],
+      note: '座標は m。three.js（x=東・y=上・z=南）。Blender に読み込むと x=東・y=北・z=上になる' };
+    const py = await (await fetch('blender/sun3d_render.py')).text();
+    const readme = ['日照3D → Blender', '', `敷地：${meta.site}　日時：${ds} ${meta.time}（太陽 ${dirName(s.az)}・高さ ${s.alt.toFixed(1)}°）`, '',
+      '■ 画面で使う（Blender 4.2 以降）', '1. この zip を開いて、どこかのフォルダに置く', '2. Blender を開き、上の「Scripting」を押す', '3. sun3d_render.py を開いて ▶（実行）を押す',
+      '   → 3D を読み込み、太陽・空・質感・カメラを日照3Dと同じ日時と視点に整えます', '4. F12 で描き出す（きれいに描くまで数分かかります）', '',
+      '■ まとめて描き出す（コマンド）', 'blender -b -P sun3d_render.py -- --out パース.png --view main', '  --view は main（日照3Dの今の視点）・bird（鳥の目）・eye（目線）・front（南から）', '  --samples 64（大きいほどきれい・遅い）、--width 1920 --height 1200', '',
+      '中身：scene.glb（3D）、scene.json（太陽とカメラ）、sun3d_render.py（このスクリプト）'].join('\r\n');
+    const zip = new JSZip(); zip.file('scene.glb', glb); zip.file('scene.json', JSON.stringify(meta, null, 2)); zip.file('sun3d_render.py', py); zip.file('はじめに.txt', readme);
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    const name = `日照3D_Blender_${ds}_${meta.time.replace(':', '')}.zip`;
+    const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+    if (dl) { try { await dl.save({ filename: name, data: blob }); say('保存しました。zip の中の「はじめに.txt」を見てください'); } catch (e) { say(e && e.code === 'declined' ? '保存をやめました' : '保存できませんでした（' + ((e && e.code) || e) + '）'); } }
+    else { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); say('保存しました。zip の中の「はじめに.txt」を見てください'); }
+    window.__lastExport = { glb, meta };
+  } catch (e) { console.error(e); say('書き出せませんでした：' + (e.message || e)); }
+  btn.disabled = false;
+}
+$('blendb').addEventListener('click', exportBlender);
 // 画質の切り替え（読み込み直して反映）
 document.querySelectorAll('[data-q]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.q === QUAL); b.addEventListener('click', () => { if (b.dataset.q === QUAL) return; try { localStorage.setItem('gos-sun-q', JSON.stringify(b.dataset.q)); } catch (e) {} location.reload(); }); });
 // 確認用（画面の操作には使わない）

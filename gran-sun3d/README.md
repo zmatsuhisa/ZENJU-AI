@@ -36,6 +36,14 @@
   配置図で描き直して3Dに戻ると、自動で「配置図の形」にする。3Dで直した隣家の高さは配置図の影と計算にも使う
 - スマホでは、拡大しなくても1本の指で回す・2本の指で寄る／ずらす。ページのスクロールは3Dの外側（上の見出しや下のドック）で
 
+## Blender で仕上げる
+3Dページの下の「Blender 用に書き出す」で、zip（`scene.glb`・`scene.json`・`sun3d_render.py`・`はじめに.txt`）を保存する。
+- `scene.glb`：地形・道路・まわりの建物・木・計画の建物（部品に名前が付いている：`plan_wall`・`plan_glass`・`city_roofs` など）
+- `scene.json`：日付・時刻・太陽の向き・今のカメラ
+- `sun3d_render.py`（`public/blender/`）：Blender 4.2 以降で、太陽（その日時の向き）・Nishita の空・質感・カメラを整える。
+  画面では Scripting で実行 → F12。コマンドでは `blender -b -P sun3d_render.py -- --out パース.png --view main|bird|eye|front --samples 64`
+- claude.ai の公開版では `downloads` の仕組みで保存する（ページが勝手には保存できないため。保存の前に確かめの画面が出る）
+
 ## 動かし方
 ```
 cd gran-sun3d
