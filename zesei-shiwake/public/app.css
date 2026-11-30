@@ -58,9 +58,8 @@
 }
 .pcardx.anim { transition: transform .22s ease-out, opacity .22s ease-out; }
 .pcardx img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
-.ring2 { position: absolute; inset: 0; pointer-events: none; }
 .clabel {
-  position: absolute; left: 6px; top: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  position: absolute; left: 6px; top: 6px; max-width: calc(100% - 12px);
   background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   color: #111; font-weight: 700; font-size: 11.5px; letter-spacing: .06em; padding: 2px 9px; border-radius: 6px; pointer-events: none;
 }
@@ -87,7 +86,7 @@
 .thumb { position: relative; border: 0; padding: 0; background: #f4f4f4; border-radius: 8px; overflow: hidden; aspect-ratio: 4 / 3; }
 .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .thumb .tl {
-  position: absolute; left: 4px; top: 4px; max-width: calc(100% - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  position: absolute; left: 4px; top: 4px; max-width: calc(100% - 8px); text-align: left; line-height: 1.45;
   background: rgba(255,255,255,.94); color: #111; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;
 }
 .thumb.out img { opacity: .35; }
@@ -154,3 +153,6 @@
 /* 確認 */
 .ask { width: min(420px, calc(100vw - 24px)); }
 .ask-msg { font-weight: 700; margin: 0 0 6px; }
+
+/* 【業種】日付：日付は途中で切らずに、入らなければ次の行へ */
+.ld { display: inline-block; white-space: nowrap; }

@@ -384,9 +384,8 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 }
 .pcardx.anim { transition: transform .22s ease-out, opacity .22s ease-out; }
 .pcardx img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
-.ring2 { position: absolute; inset: 0; pointer-events: none; }
 .clabel {
-  position: absolute; left: 6px; top: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  position: absolute; left: 6px; top: 6px; max-width: calc(100% - 12px);
   background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   color: #111; font-weight: 700; font-size: 11.5px; letter-spacing: .06em; padding: 2px 9px; border-radius: 6px; pointer-events: none;
 }
@@ -413,7 +412,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .thumb { position: relative; border: 0; padding: 0; background: #f4f4f4; border-radius: 8px; overflow: hidden; aspect-ratio: 4 / 3; }
 .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .thumb .tl {
-  position: absolute; left: 4px; top: 4px; max-width: calc(100% - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  position: absolute; left: 4px; top: 4px; max-width: calc(100% - 8px); text-align: left; line-height: 1.45;
   background: rgba(255,255,255,.94); color: #111; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;
 }
 .thumb.out img { opacity: .35; }
@@ -481,6 +480,9 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .ask { width: min(420px, calc(100vw - 24px)); }
 .ask-msg { font-weight: 700; margin: 0 0 6px; }
 
+/* 【業種】日付：日付は途中で切らずに、入らなければ次の行へ */
+.ld { display: inline-block; white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -539,7 +541,6 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
           <div id="wlabels"></div>
           <div id="card" class="pcardx" role="img" aria-label="仕分ける写真">
             <img id="card-img" alt="" draggable="false">
-            <div class="ring2" id="card-ring2"></div>
             <div class="clabel" id="card-label"></div>
             <div class="cmode" id="card-mode" hidden></div>
           </div>
@@ -1198,16 +1199,31 @@ function showCard(p) {
   card.style.transform = 'translate(-50%,-50%)';
   const marks = (st.pick.length ? st.pick : p.marks).map((m) => resolveMark(m, S)).filter(Boolean);
   paintFrame(marks, p.excluded && !st.pick.length);
-  $('#card-label').textContent = marks.length ? labelText(marks.map((m) => m.name), dateFor(p))
-    : `${p.excluded ? '【PDFに入れない】' : ''}${formatDate(dateFor(p))}`;
+  $('#card-label').innerHTML = p.excluded && !st.pick.length ? `【PDFに入れない】${labelHtml([], dateFor(p))}` : labelHtml(marks, dateFor(p));
   const mode = $('#card-mode');
   mode.hidden = !st.two;
   if (st.two) mode.textContent = st.pick.length ? '2つ目の色へ払う' : '2つ選べます：1つ目の色へ払う';
 }
 
 function paintFrame(marks, excluded) {
-  card.style.borderColor = marks[0] ? marks[0].color : excluded ? '#c8c8c8' : '#ffffff';
-  $('#card-ring2').style.boxShadow = marks[1] ? `inset 0 0 0 8px ${marks[1].color}` : 'none';
+  const f = frame(marks, excluded);
+  card.style.borderColor = f.border;
+  card.style.background = f.background;
+}
+
+// 枠の色。2つのときは左半分が1つ目、右半分が2つ目
+function frame(marks, excluded) {
+  const inner = 'linear-gradient(#f4f4f4,#f4f4f4) padding-box';
+  if (marks[1]) {
+    return { border: 'transparent', background: `${inner}, linear-gradient(90deg, ${marks[0].color} 50%, ${marks[1].color} 50%) border-box` };
+  }
+  return { border: marks[0] ? marks[0].color : excluded ? '#c8c8c8' : '#ffffff', background: '#f4f4f4' };
+}
+
+// 画面に出す【業種】日付。長いときは日付の前で折り返す
+function labelHtml(marks, date) {
+  const d = `<span class="ld">${esc(formatDate(date))}</span>`;
+  return marks.length ? `${esc(`【${marks.map((m) => m.name).join('・')}】`)}${d}` : d;
 }
 
 // ---- 指の動き：払う・2回たたく・長押し ----
@@ -1446,15 +1462,7 @@ function renderList() {
       : todo ? `まだの写真 ${todo} 枚は入りません` : `${done} 枚を業者さんごとに並べます`;
 
   const groups = [];
-  const order = orderForPdf(ps, S.trades);
-  const byFirst = new Map();
-  for (const p of order) {
-    const m = resolve(p.marks[0]);
-    const key = p.marks[0].id || `n:${m.name}`;
-    if (!byFirst.has(key)) byFirst.set(key, { name: m.name, color: m.color, photos: [] });
-    byFirst.get(key).photos.push(p);
-  }
-  groups.push(...byFirst.values());
+  groups.push(...tradeGroups(ps.filter((p) => p.decided), S.trades, resolve));
   const rest = ps.filter((p) => !p.decided);
   if (rest.length) groups.push({ name: 'まだ', color: '#ffffff', photos: rest });
   const ex = ps.filter((p) => p.excluded);
@@ -1470,11 +1478,9 @@ function renderList() {
 
 function thumb(p) {
   const marks = p.marks.map(resolve).filter(Boolean);
-  const b1 = marks[0] ? marks[0].color : p.excluded ? '#c8c8c8' : '#ffffff';
-  const ring = marks[1] ? `box-shadow:inset 0 0 0 5px ${marks[1].color}` : '';
-  const label = marks.length ? labelText(marks.map((m) => m.name), dateFor(p)) : formatDate(dateFor(p));
-  return `<button type="button" class="thumb${p.excluded ? ' out' : ''}" data-id="${p.id}" style="border:8px solid ${b1}">
-    <img src="${p.url}" alt="" loading="lazy"><span class="tl">${esc(label)}</span><i style="position:absolute;inset:0;${ring}"></i></button>`;
+  const f = frame(marks, p.excluded);
+  return `<button type="button" class="thumb${p.excluded ? ' out' : ''}" data-id="${p.id}" style="border:8px solid ${f.border};background:${f.background}">
+    <img src="${p.url}" alt="" loading="lazy"><span class="tl">${labelHtml(marks, dateFor(p))}</span></button>`;
 }
 
 $('#groups').addEventListener('click', (e) => {
@@ -1594,9 +1600,12 @@ function legendItems(photos) {
 
 async function drawCell(g, p, cell) {
   const marks = p.marks.map(resolve).filter(Boolean);
-  const ft = Math.round(Math.min(cell.w, cell.h) * (marks[1] ? 0.06 : 0.045));
-  g.fillStyle = marks[0].color; roundRect(g, cell.x, cell.y, cell.w, cell.h, 14); g.fill();
-  if (marks[1]) { g.fillStyle = marks[1].color; roundRect(g, cell.x + ft / 2, cell.y + ft / 2, cell.w - ft, cell.h - ft, 10); g.fill(); }
+  const ft = Math.round(Math.min(cell.w, cell.h) * 0.05);
+  g.save();
+  roundRect(g, cell.x, cell.y, cell.w, cell.h, 14); g.clip();
+  g.fillStyle = marks[0].color; g.fillRect(cell.x, cell.y, cell.w, cell.h);
+  if (marks[1]) { g.fillStyle = marks[1].color; g.fillRect(cell.x + cell.w / 2, cell.y, cell.w / 2, cell.h); }
+  g.restore();
   const inner = { x: cell.x + ft, y: cell.y + ft, w: cell.w - ft * 2, h: cell.h - ft * 2 };
   g.fillStyle = '#f2f2f2'; g.fillRect(inner.x, inner.y, inner.w, inner.h);
   try {
@@ -1607,15 +1616,19 @@ async function drawCell(g, p, cell) {
     g.restore();
   } catch { /* 読めなかった写真は灰色のまま */ }
   // 左上に【業種】日付
-  const text = labelText(marks.map((m) => m.name), dateFor(p));
+  const one = labelText(marks.map((m) => m.name), dateFor(p));
+  const maxW = inner.w - 40;
   let fs = Math.round(inner.h * 0.08);
   g.font = `700 ${fs}px ${FONT}`;
-  while (fs > 14 && g.measureText(text).width > inner.w - 40) { fs -= 1; g.font = `700 ${fs}px ${FONT}`; }
-  const tw = g.measureText(text).width, pad = Math.round(fs * 0.4);
+  // 1行に入らなければ、【業種】と日付の2行にする
+  const lines = g.measureText(one).width <= maxW ? [one] : [`【${marks.map((m) => m.name).join('・')}】`, formatDate(dateFor(p))];
+  const widest = () => Math.max(...lines.map((l) => g.measureText(l).width));
+  while (fs > 14 && widest() > maxW) { fs -= 1; g.font = `700 ${fs}px ${FONT}`; }
+  const tw = widest(), pad = Math.round(fs * 0.4), lh = Math.round(fs * 1.25);
   g.fillStyle = 'rgba(255,255,255,.93)';
-  roundRect(g, inner.x + 8, inner.y + 8, tw + pad * 2, fs + pad * 1.6, 8); g.fill();
+  roundRect(g, inner.x + 8, inner.y + 8, tw + pad * 2, lh * lines.length + pad * 0.9, 8); g.fill();
   g.fillStyle = '#111111'; g.textBaseline = 'middle';
-  g.fillText(text, inner.x + 8 + pad, inner.y + 8 + (fs + pad * 1.6) / 2 + 1);
+  lines.forEach((l, i) => g.fillText(l, inner.x + 8 + pad, inner.y + 8 + pad * 0.45 + lh * (i + 0.5) + 1));
   g.textBaseline = 'alphabetic';
 }
 
