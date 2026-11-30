@@ -851,6 +851,11 @@ body.sw-open { overflow: hidden; }
 .letter-pdf { position: fixed; left: -10000px; top: 0; width: 794px; }
 .letter-pdf .paper { max-width: none; box-shadow: none; }
 
+/* MO の見出しの WK・MOチェックリスト */
+.wkmo-link { color: var(--orange); white-space: nowrap; }
+.wkmo-link:hover { color: #d97406; border-color: var(--orange); }
+@media (max-width: 760px) { .phase-h .wkmo-link { order: 5; margin-left: 0; } }
+
 /* デモ版の帯 */
 .demo-banner{margin:10px auto 0;max-width:1180px;padding:9px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f9c13c;color:#6b4a00;font-size:12px;line-height:1.6}
 .demo-banner button{margin-left:6px;border:1px solid #f7890a;background:#fff;color:#c86a00;border-radius:999px;padding:2px 10px;font:inherit;cursor:pointer}
@@ -1521,6 +1526,7 @@ body.sw-open { overflow: hidden; }
     return `<section class="card phase ${allDone ? "alldone" : ""}" id="${phaseId(ph)}">
     <div class="phase-h">
       <span class="t">${esc(ph.name)}</span>
+      ${ph.name === "MO" ? `<a class="btn btn-sm wkmo-link" href="${WKMO_URL}" target="_blank" rel="noopener" title="WK・MOチェックを別のタブで開きます">WK・MOチェックリスト</a>` : ""}
       <button class="btn btn-sm" data-all="${esc(ph.name)}" data-done="${allDone ? "false" : "true"}">
         ${allDone ? "全部外す" : "全部チェック"}
       </button>
@@ -1552,6 +1558,8 @@ body.sw-open { overflow: hidden; }
   }
 
   // 図面の版の食い違いを、資料照合アプリで確かめる項目
+  // MO の工程の見出しに、WK・MOチェック（別のアプリ）を開くボタンを出す
+  var WKMO_URL = "https://claude.ai/artifact/B1yHVqNH76si1goGRpimkB";
   var SHOGO_URL = "https://claude.ai/artifact/71yDqPRdYtKbsrMt77RQ3Q", SHOGO_TASKS = /* @__PURE__ */ new Set(["t019", "t026", "t040", "t043", "t044", "t047", "t052"]);
 
   // 文面のひな形。案件の日付を差し込み、監督が直してから LINE や ANDPAD のチャットに貼る（送るのは人。外へはつながない）
