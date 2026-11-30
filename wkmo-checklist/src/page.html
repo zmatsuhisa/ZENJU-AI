@@ -328,7 +328,7 @@ select.fin { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .banner.err { background: var(--red-soft); color: var(--red); }
 /* ---------- あとで ---------- */
 /* 「あとで」はタブとは別。≡ の横の小さいボタン */
-.latbtn { order: 0; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; border-radius: var(--pill); background: var(--amber-soft); color: var(--amber-ink); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.latbtn { order: 0; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 8px 6px 12px; border-radius: var(--pill); background: var(--amber-soft); color: var(--amber-ink); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .latbtn:hover { color: var(--amber-ink); filter: brightness(.98); }
 .latbtn b { min-width: 20px; padding: 0 6px; border-radius: var(--pill); background: var(--grad-orange); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
 .latbtn.on { background: var(--grad-orange); color: #fff; }
@@ -428,6 +428,8 @@ select.fin { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   .bottom .btn, .bottom .btn-primary { flex: 1; padding: 12px 8px; }
   .mseg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .latbtn { order: 2; }
+  .it .panel .row { gap: 6px; }
+  .it .panel .row .btn { padding: 8px 12px; }
   .latbtn:not(.hide) + .top-list-menu { margin-left: -4px; }
   .lhead h1 { font-size: 17px; }
   .lsum { flex-wrap: wrap; gap: 6px 10px; }
@@ -586,7 +588,7 @@ function titleHtml(it){
 }
 function fmt(t){ if(!t) return ''; var d=new Date(t); if(isNaN(d)) return ''; return (d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0'); }
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){t.classList.remove('on');},1800);}
-function newId(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function newPid(){return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 function isObj(v){return v&&typeof v==='object'&&!Array.isArray(v);}
 function merge(a,b){var o=Object.assign({},a);Object.keys(b).forEach(function(k){ if(isObj(b[k])&&isObj(o[k])) o[k]=merge(o[k],b[k]); else o[k]=b[k]; });return o;}
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
@@ -619,7 +621,7 @@ var LS_DATA='granos-wkmo-v1', LS_CUR='granos-wkmo-current';
 function emit(){ Store.on.forEach(function(f){f();}); }
 function localSave(){ if(Store.mode==='local') lsSet(LS_DATA,JSON.stringify(Store.projects)); }
 Store.create=function(data){
-  var id=newId(); data.createdAt=Date.now(); data.updatedAt=Date.now(); data.checks=data.checks||{}; data.memos=data.memos||{}; data.fields=data.fields||{};
+  var id=newPid(); data.createdAt=Date.now(); data.updatedAt=Date.now(); data.checks=data.checks||{}; data.memos=data.memos||{}; data.fields=data.fields||{};
   if(Store.uid){ data.createdBy=Store.uid; data.updatedBy=Store.uid; }
   Store.projects[id]=data; pendingCreate[id]=1;
   if(Store.mode==='db'){ var ref=Store.db.doc('projects/'+id); enqueue(id,function(){return ref.set(data);}); }
@@ -744,7 +746,7 @@ function itemHtml(it){
     (it.fd?fieldsHtml(it):'')+
     '<div class="memov hide"></div><div class="who hide"></div>'+
     '<div class="panel"><textarea placeholder="メモ（確認したこと・宿題など）"></textarea>'+
-    '<div class="row"><button type="button" class="btn btn-sm" data-later>あとでにする</button><button type="button" class="btn btn-sm" data-na>対象外にする</button><button type="button" class="btn btn-sm" data-close>閉じる</button></div></div>'+
+    '<div class="row"><button type="button" class="btn btn-sm" data-later>あとで</button><button type="button" class="btn btn-sm" data-na>対象外にする</button><button type="button" class="btn btn-sm" data-close>閉じる</button></div></div>'+
     '</div><button type="button" class="more" aria-label="メモ・あとで・対象外">⋯</button></li>';
 }
 /* あとで見返す（#later）：「あとで」にした項目を WK・MO まとめて出す。この画面のままチェック・記入・メモができる。
@@ -753,7 +755,7 @@ function laterHtml(){
   var p=cur()||{}, n=laterIds(p).length;
   var back=V.lastList||'mo';
   var h='<div class="lhead"><a class="lback" href="#'+back+'">‹ '+(back==='wk'?'WK':'MO')+'に戻る</a><h1>あとで見返す</h1></div><button type="button" class="curp" id="curp"></button>';
-  if(!n) return h+'<div class="card lempty"><b>「あとで」にした項目はありません</b><p>リストでは各項目の <span class="kbd">⋯</span> から「あとでにする」、スワイプでは左へ払うと、ここに集まります。</p><div class="acts"><a class="btn" href="#wk">WKへ</a><a class="btn" href="#mo">MOへ</a></div></div>';
+  if(!n) return h+'<div class="card lempty"><b>「あとで」にした項目はありません</b><p>リストでは各項目の <span class="kbd">⋯</span> から「あとで」を押すか、スワイプで左へ払うと、ここに集まります。</p><div class="acts"><a class="btn" href="#wk">WKへ</a><a class="btn" href="#mo">MOへ</a></div></div>';
   h+='<div class="lsum"><span class="left" id="ctlLeft"></span><span class="muted small">WK・MOの順に並んでいます。チェックすると次からは出ません</span></div>';
   ['wk','mo'].forEach(function(k){
     LISTS[k].secs.forEach(function(s){
@@ -889,7 +891,7 @@ function patchItem(el,id,p){
     el.classList.toggle('ok',s==='ok'); el.classList.toggle('na',s==='na'); el.classList.toggle('later',lt);
     var tg=el.querySelector('.ltag'); if(tg) tg.classList.toggle('hide',!lt);
     var nb=el.querySelector('[data-na]'); if(nb){ nb.textContent= s==='na'?'対象外を解除':'対象外にする'; nb.classList.toggle('on',s==='na'); }
-    var lb=el.querySelector('[data-later]'); if(lb){ lb.textContent= lflag?'あとでを外す':'あとでにする'; lb.classList.toggle('on',lflag); lb.classList.toggle('hide',!!s); }
+    var lb=el.querySelector('[data-later]'); if(lb){ lb.textContent= lflag?'✓ あとで':'あとで'; lb.setAttribute('aria-label', lflag?'あとでを外す':'あとでにする'); lb.classList.toggle('on',lflag); lb.classList.toggle('hide',!!s); }
     var who=el.querySelector('.who');
     if(who){ if(s){ var nm=Store.nameOf(c.by), g=(s==='na'&&c.g)?groupOf(c.g):null; who.textContent=(s==='na'?'対象外'+(g?'（'+g.name+'）':'')+'　':'✓ ')+(nm?nm+'　':'')+fmt(c.at); who.classList.remove('hide'); } else who.classList.add('hide'); }
     var m=memos[id]||''; var mv=el.querySelector('.memov'); if(mv){ mv.textContent=m; mv.classList.toggle('hide',!m); } el.classList.toggle('hasmemo',!!m);
@@ -903,6 +905,9 @@ function patch(){
   if(V.tab==='rules'||V.tab==='master') return;
   var p=cur()||{}, ch=p.checks||{}, memos=p.memos||{}, k=V.tab;
   if(k==='later'){
+    var drawn=$$('#app .it').map(function(el){ return el.getAttribute('data-id'); }), ae=document.activeElement;
+    var typing = ae && $('#app').contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName);
+    if(!typing && laterIds(p).some(function(id){ return drawn.indexOf(id)<0; })){ var y0=window.scrollY; $('#app').innerHTML=''; build(); window.scrollTo(0,y0); return; }
     $$('#app .it').forEach(function(el){ patchItem(el,el.getAttribute('data-id'),p); });
     $$('[data-pf]').forEach(function(inp){ var key=inp.getAttribute('data-pf'); if(document.activeElement!==inp && !(key in pendPf)) { var v=p[key]||''; if(inp.value!==v) inp.value=v; } });
     patchStats(); updateCurp();
@@ -1028,7 +1033,8 @@ function flushPf(){
 function newBlank(){ flushPf(); flushField(); Object.keys(pendMemo).forEach(flushMemo); V.pid=null; lsSet(LS_CUR,null); V.open={}; V.just={}; build(); window.scrollTo(0,0); toast('白紙のチェックリストを開きました'); }
 function todo(){ var ch=(cur()||{}).checks||{}; return ORDER[V.tab].filter(function(id){return !(ch[id]&&ch[id].s);}); }
 function nextTodo(){
-  var ids=todo(); if(!ids.length){ toast('すべてチェック済みです'); return; }
+  var p0=cur()||{}, all=todo(), ids=all.filter(function(id){ return !isLater(p0,id); });
+  if(!ids.length){ toast(all.length ? '残りは「あとで」の'+all.length+'件です。上の「あとで」から見返せます' : 'すべてチェック済みです'); return; }
   var ctlEl=$('#ctl'), ctlH=ctlEl.offsetHeight+(isPhone()?0:topbar.offsetHeight)+10, target=null, i, el;
   for(i=0;i<ids.length;i++){ el=document.getElementById('it-'+ids[i]); if(!el||el.classList.contains('hide'))continue; var sec=el.closest('.section'); if(sec.classList.contains('closed')){sec.classList.remove('closed');V.closed[sec.id]=false;} if(el.getBoundingClientRect().top>ctlH+4){target=el;break;} }
   if(!target) for(i=0;i<ids.length;i++){ el=document.getElementById('it-'+ids[i]); if(el&&!el.classList.contains('hide')){target=el;break;} }
@@ -1048,7 +1054,7 @@ function copyTodo(){
   if(V.tab==='later'){ copyLater(); return; }
   var p=cur()||{}, ch=p.checks||{}, memos=p.memos||{}, L=LISTS[V.tab];
   var lines=['【'+L.h1+' 未チェック】'+(p.name?p.name+' 様邸':'')];
-  L.secs.forEach(function(s){ var rows=s.items.filter(function(it){return it.type==='c'&&!(ch[it.id]&&ch[it.id].s);}); if(!rows.length)return; lines.push('','■'+s.name); rows.forEach(function(it){ var ft=fillText(p,it); lines.push('・'+it.t+(ft?'（'+ft+'）':'')+(memos[it.id]?'（メモ：'+memos[it.id]+'）':'')); }); });
+  L.secs.forEach(function(s){ var rows=s.items.filter(function(it){return it.type==='c'&&!(ch[it.id]&&ch[it.id].s);}); if(!rows.length)return; lines.push('','■'+s.name); rows.forEach(function(it){ var ft=fillText(p,it); lines.push('・'+(isLater(p,it.id)?'【あとで】':'')+it.t+(ft?'（'+ft+'）':'')+(memos[it.id]?'（メモ：'+memos[it.id]+'）':'')); }); });
   var st=stat(p,V.tab); lines.push('','残り '+st.left+' 項目 / 全 '+st.total);
   var text=lines.join('\n');
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function(){toast('コピーしました');},function(){showCopy(text);}); else showCopy(text);
@@ -1189,7 +1195,7 @@ function masterHtml(){
   var d=ensureDraft(), L=V.m.list, ro=!M.can;
   if(!Array.isArray(d.groups)) d.groups=clone(DEFAULT_GROUPS); // 古いバックアップを読み込んだ時
   var h='<p class="mnote" style="margin:14px 2px 4px;font-size:12px;color:var(--ink-3,#888);line-height:1.6">「保存する」を押すとチーム全員の画面に反映されます。</p>';
-  if(ro) h+='<div class="banner">項目を編集できるのは、このアプリの編集者（Editor）以上の人です。いまは見るだけです。</div>';
+  if(ro) h+='<div class="banner">項目を編集できるのは、このアプリの編集者に選ばれた人です。いまは見るだけです。</div>';
   h+='<div class="seg mseg" id="mseg">'+[['wk','WK'],['mo','MO'],['rules','指針・ルール'],['groups','まとめて対象外']].map(function(x){return '<button type="button" data-act="list" data-v="'+x[0]+'" class="'+(L===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div>';
   if(L==='groups'){
     h+=groupsHtml(d,ro);
@@ -1226,7 +1232,7 @@ function masterHtml(){
     if(!ro) h+='<button type="button" class="btn maddsec" data-act="addsec">＋ 見出しを追加</button>';
   }
   h+='<section class="card msec mtools2"><div class="section-h"><span class="t">そのほか</span></div><div class="mbody"><div class="drawer-btns">'+
-     '<button type="button" class="btn" data-act="export">マスターを書き出す（JSONをコピー）</button>'+
+     '<button type="button" class="btn" data-act="export">マスターを書き出す（文字でコピー）</button>'+
      (ro?'':'<button type="button" class="btn" data-act="backup">前回保存する前の状態を読み込む</button><button type="button" class="btn" data-act="seed">初期状態（スプレッドシートの内容）を読み込む</button>')+
      '</div><p class="small muted" style="margin:8px 0 0">読み込んだ内容は下書きになります。確認してから「保存する」を押すと反映されます。</p></div></section>';
   h+='<div class="mbar" id="mbar"><div class="in"><span class="st"></span><button type="button" class="btn" data-act="cancel">変更を取り消す</button><button type="button" class="btn-primary" data-act="save">保存する</button></div></div>';
@@ -1294,7 +1300,7 @@ function masterClick(e){
   var act=b.getAttribute('data-act'), d=V.m.draft, L=V.m.list, x;
   if(act==='list'){ V.m.list=b.getAttribute('data-v'); V.m.open=null; V.m.gopen=null; build(); window.scrollTo(0,0); return; }
   if(act==='gtoggle'){ var g0=+b.getAttribute('data-gi'); V.m.gopen = V.m.gopen===g0 ? null : g0; rerenderMaster(); return; }
-  if(act==='export'){ showCopy(JSON.stringify(stripMaster(d),null,1),'マスター（JSON）','バックアップとして保存したり、AIに渡したりできます。'); return; }
+  if(act==='export'){ showCopy(JSON.stringify(stripMaster(d),null,1),'マスター（書き出し）','バックアップとして保存したり、AIに渡したりできます。'); return; }
   if(act==='cancel'){ confirmBox('変更を取り消す','保存していない変更をすべて取り消します。','取り消す',function(){ V.m.draft=null; V.m.open=null; setBanner(''); rerenderMaster(); toast('取り消しました'); }); return; }
   if(act==='save'){ doSaveMaster(); return; }
   if(!M.can) return;
@@ -1402,7 +1408,7 @@ function nextUnchecked(from,inclusive){
 function swCur(){
   if(V.sw.key!==swKey()){ V.sw.key=swKey(); V.sw.hist=[]; V.sw.cur=nextUnchecked(null,true); V.sw.doneView=false; }
   if(V.sw.cur && !ITEM[V.sw.cur]) V.sw.cur=nextUnchecked(null,true);
-  if(!V.sw.cur && !V.sw.doneView) V.sw.cur=nextUnchecked(null,true);
+  if(!V.sw.cur){ var nx0=nextUnchecked(null,true); if(nx0){ V.sw.cur=nx0; V.sw.doneView=false; } } // 「すべて確認しました」の後に未チェックが戻った時も拾う
   return V.sw.cur;
 }
 function secOf(id){ var L=LISTS[V.tab].secs; for(var i=0;i<L.length;i++){ var its=L[i].items.filter(function(x){return x.type==='c';}); var j=its.findIndex(function(x){return x.id===id;}); if(j>=0) return {sec:L[i], n:j+1, t:its.length}; } return null; }
@@ -1459,6 +1465,12 @@ function paintSwipe(){
   $('#swBar').style.width=s.pct+'%';
   var bk=$('[data-sw=back]', $('#swBtns')); if(bk) bk.disabled=!V.sw.hist.length;
 }
+/* 1つ戻る用：前のチェックをそのまま書き戻す（g＝まとめて対象外の組も） */
+function restoreCheck(id,obj){
+  if(!Store.canWrite){ toast('見るだけの権限です'); return false; }
+  var pid=ensureProject(), pt={checks:{}}; pt.checks[id]= obj ? Object.assign({g:null},obj) : null;
+  Store.update(pid,pt); return true;
+}
 function setState(id,kind){
   if(!Store.canWrite){ toast('見るだけの権限です'); return false; }
   var wasNew=!V.pid, pid=ensureProject(); var pt={checks:{}};
@@ -1489,20 +1501,20 @@ function swAct(kind,vx){
   if(kind==='back'){
     var h=V.sw.hist.pop(); if(!h) return;
     flushField(); Object.keys(pendMemo).forEach(flushMemo);
-    if(h.kind==='ok'||h.kind==='na') setState(h.id, h.prev||null);
+    if(h.kind==='ok'||h.kind==='na') restoreCheck(h.id, h.prevObj||null);
     if(h.kind==='later') setLaterFlag(h.id, h.prevLater);        // 左に払ったのを取り消す
     else if(h.prevLaterOk) setLaterFlag(h.id, h.prevLaterOk);    // OK・対象外で外れた「あとで」を戻す
     V.sw.doneView=false; V.sw.cur=h.id;
     renderSwipe(true); var c2=$('.swcard:not(.swnext)'); if(c2){ c2.classList.add(h.kind==='later'?'fromleft':(h.kind==='na'?'fromdown':'fromright')); setTimeout(function(){ c2.classList.remove('fromleft','fromright','fromdown'); },460); } return;
   }
   var id=swCur(); if(!id) return;
-  var prevState=((cur()||{}).checks||{})[id]; prevState = prevState&&prevState.s ? prevState.s : null;
+  var prevObj=((cur()||{}).checks||{})[id]; prevObj = prevObj&&prevObj.s ? clone(prevObj) : null; var prevState = prevObj ? prevObj.s : null;
   var card=$('.swcard:not(.swnext)'); flushField(); Object.keys(pendMemo).forEach(flushMemo); if(card) toggleSheet(card,false);
   var dir = kind==='later' ? -1 : 1;
   var prevLater=((cur()||{}).later||{})[id]||null;
   if(kind==='ok'||kind==='na'){ if(!setState(id,kind)) return; if(navigator.vibrate){ try{navigator.vibrate(8);}catch(e){} } }
   if(kind==='later'){ if(!setLaterFlag(id,{at:Date.now(),by:Store.uid||null})) return; }
-  var hh={id:id,kind:kind,prev:prevState}; if(kind==='later') hh.prevLater=prevLater; else if(prevLater) hh.prevLaterOk=prevLater;
+  var hh={id:id,kind:kind,prev:prevState,prevObj:prevObj}; if(kind==='later') hh.prevLater=prevLater; else if(prevLater) hh.prevLaterOk=prevLater;
   V.sw.hist.push(hh); if(V.sw.hist.length>50) V.sw.hist.shift();
   var nn=nextUnchecked(id,false);
   V.sw.cur=nn; if(!nn) V.sw.doneView=true;
