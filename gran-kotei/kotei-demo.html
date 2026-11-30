@@ -1311,7 +1311,6 @@ body.sw-open { overflow: hidden; }
   function draw() {
     let restoreSearchFocus = document.activeElement?.id === "q", list = sortProjects(filterProjects(data)), workload = workloadCounts();
     $app.innerHTML = `
-    ${pageHead("Projects", "案件一覧", "")}
     <div class="summary busy-summary">
       <div class="card stat stat-current"><div class="k">現在</div><div class="n">${workload.building}</div><div class="l">着工〜引渡し</div></div>
       <div class="card stat stat-current"><div class="k">現在</div><div class="n">${workload.afterMo}</div><div class="l">MO完了〜引渡し</div></div>
@@ -1812,7 +1811,6 @@ ${body}
   function draw3() {
     let list = filterProjects(data2);
     $app.innerHTML = `
-    ${pageHead("Overview", "全体", "")}
     ${settingsDrawer(toolbar(data2, { drawer: !0 }))}
     ${list.length ? table2(list) : '<div class="card pad muted">該当する案件がありません</div>'}
     <p class="small muted">お客様名をクリックすると、その案件の工程フローを開きます。日程は工程表シートのものです。</p>`, bindToolbar(draw3), bindSettingsDrawer((fresh) => {
@@ -1861,7 +1859,6 @@ ${body}
     }), list = doneView === "left" ? left : all, seg = (v, label) => `<button type="button" data-dv="${v}" class="${doneView === v ? "on" : ""}" aria-pressed="${doneView === v}">${label}</button>`;
     $app.innerHTML = `
     <a class="back" href="#/">← 案件一覧</a>
-    ${pageHead("Delivered", "引渡し済みの物件", "")}
     ${settingsDrawer(toolbar(data6, { drawer: !0, states: !1, done: !1 }))}
     <div class="summary">
       <div class="card stat"><div class="n">${all.length}<span class="u">件</span></div><div class="l">引渡し済み</div></div>
@@ -1910,7 +1907,6 @@ ${body}
     ${doneLink(data3)}
   </div>`;
     $app.innerHTML = `
-    ${pageHead("Calendar", "月別予定", "")}
     ${settingsDrawer(drawerContent)}
     <div class="month-tools">
       <div class="year-nav month-range-nav">
@@ -1995,7 +1991,6 @@ ${body}
     ${doneLink(data4)}
   </div>`, done = rows[0].items.filter((x) => x.date <= data4.today).length, total = rows[0].items.length, target = Number(localGet(targetKey(), "")) || 0, diff = total - target, plans = rows.flatMap((r) => r.items).filter((x) => x.p.plan);
     $app.innerHTML = `
-    ${pageHead("Count", "期別棟数", "")}
     ${settingsDrawer(drawerContent)}
     <div class="month-tools">
       <div class="year-nav">
@@ -2094,7 +2089,7 @@ ${body}
     }
   }
   setReload(route);
-  demoBanner();
+  // デモ版の帯（demoBanner）と各ページの見出し（pageHead）は、画面を広く使うため出さない
   window.addEventListener("hashchange", () => {
     window.scrollTo(0, 0), route();
   });
