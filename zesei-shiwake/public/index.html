@@ -32,7 +32,7 @@
     <nav class="nav" aria-label="メインメニュー">
       <a href="#sort" data-nav="sort">しわけ</a>
       <a href="#list" data-nav="list">一覧・PDF</a>
-      <a href="#settings" data-nav="settings">設定</a>
+      <a href="#setting" data-nav="setting">設定</a>
     </nav>
     <div class="sync"><i class="dot"></i><span>写真はこの端末の外へ出ません</span></div>
   </header>
@@ -105,7 +105,7 @@
     </section>
 
     <!-- ===== 設定 ===== -->
-    <section id="view-settings" data-view="settings" hidden>
+    <section id="view-setting" data-view="setting" hidden>
       <div class="phead"><div><div class="title"><h1>設定</h1></div>
         <div class="sub">業者さんの名前と色、輪に出すかどうか、並び順を変えられます。この端末に保存されます。</div></div></div>
       <div class="card pad">
@@ -151,6 +151,17 @@
       <div class="sheet-btns">
         <button class="btn-primary" value="ok" id="sheet-ok" type="submit">これにする</button>
         <button class="btn" value="exclude" type="submit">この写真はPDFに入れない</button>
+        <button class="btn" value="cancel" type="submit">やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 確認 -->
+  <dialog id="ask" class="sheet ask">
+    <form method="dialog" class="sheet-in">
+      <p id="ask-msg" class="ask-msg"></p>
+      <div class="sheet-btns">
+        <button class="btn-primary" value="ok" id="ask-ok" type="submit">はい</button>
         <button class="btn" value="cancel" type="submit">やめる</button>
       </div>
     </form>

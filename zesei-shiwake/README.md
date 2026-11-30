@@ -26,6 +26,7 @@
 - `npm start` … http://127.0.0.1:3986/
 - `npm test` … 単体テスト
 - `python3 scripts/build_single_html.py <出力先.html>` … サーバーなしで開ける1ファイル版
+- `python3 scripts/build_artifact.py <出力先.html>` … claude.ai の Artifact 版（公開するとき `capabilities: {downloads: true}` を付ける。PDFの保存は downloads を使う）
 - ライブラリは使っていない。PDFは canvas で描いたページの JPEG を自前の小さな仕組み（`public/js/pdf.js`）で束ねる
 - テストに使う写真はリポジトリに入れない（お客様の写真は使わない）
 

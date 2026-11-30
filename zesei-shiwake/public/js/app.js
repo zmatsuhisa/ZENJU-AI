@@ -22,14 +22,26 @@ let seq = 0;
 /* ================= 画面の切り替え ================= */
 function route() {
   const v = (location.hash || '#sort').slice(1);
-  const view = ['sort', 'list', 'settings'].includes(v) ? v : 'sort';
+  const view = ['sort', 'list', 'setting'].includes(v) ? v : 'sort';
   document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === view));
   if (view === 'sort') renderSort();
   if (view === 'list') renderList();
-  if (view === 'settings') renderSettings();
+  if (view === 'setting') renderSettings();
 }
 window.addEventListener('hashchange', route);
+
+// 確認（ブラウザの小窓は Artifact の中では出ないので、画面の中に出す）
+function ask(message, okLabel = 'はい') {
+  const d = $('#ask');
+  $('#ask-msg').textContent = message;
+  $('#ask-ok').textContent = okLabel;
+  return new Promise((resolve) => {
+    d.addEventListener('close', () => resolve(d.returnValue === 'ok'), { once: true });
+    d.returnValue = '';
+    if (typeof d.showModal === 'function') d.showModal(); else resolve(false);
+  });
+}
 
 let toastTimer;
 function toast(msg, ms = 2400) {
@@ -627,6 +639,12 @@ function sizeText(n) {
   return n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
+// Artifact（claude.ai）の中で開いたときだけ使える「保存」
+let dl = null;
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('downloads').then((d) => { dl = d; if (st.pdfs) renderPdfOut(); }).catch(() => { dl = null; });
+}
+
 function canShare(files) {
   try { return !!(navigator.canShare && navigator.canShare({ files })); } catch { return false; }
 }
@@ -635,26 +653,51 @@ function renderPdfOut() {
   const box = $('#pdf-out');
   box.hidden = !st.pdfs;
   if (!st.pdfs) return;
-  $('#pdf-list').innerHTML = st.pdfs.map((x, i) => `
+  $('#pdf-list').innerHTML = st.pdfs.map((x, i) => {
+    const btns = dl
+      ? `<button class="btn${x.main ? '-primary' : ''} btn-sm" type="button" data-save="${i}">保存・共有</button>`
+      : `${canShare([x.file]) ? `<button class="btn${x.main ? '-primary' : ''} btn-sm" type="button" data-share="${i}">共有</button>` : ''}
+         <a class="btn btn-sm" href="${x.url}" download="${esc(x.file.name)}">保存</a>`;
+    return `
     <div class="prow${x.main ? ' main' : ''}">
       <i class="sw" style="background:${x.main ? 'var(--grad-orange)' : x.color}"></i>
       <span class="pn">${esc(x.name)}<small>${x.count} 枚・${sizeText(x.file.size)}</small></span>
-      ${canShare([x.file]) ? `<button class="btn${x.main ? '-primary' : ''} btn-sm" type="button" data-share="${i}">共有</button>` : ''}
-      <a class="btn btn-sm" href="${x.url}" download="${esc(x.file.name)}">保存</a>
-    </div>`).join('');
-  const each = st.pdfs.filter((x) => !x.main).map((x) => x.file);
-  $('#share-each').hidden = !(each.length > 1 && canShare(each));
+      ${btns}
+    </div>`;
+  }).join('');
+  const each = st.pdfs.filter((x) => !x.main);
+  $('#share-each').textContent = dl ? '業者さんごとのPDFを順に保存・共有' : '業者さんごとのPDFをまとめて共有';
+  $('#share-each').hidden = !(each.length > 1 && (dl || canShare(each.map((x) => x.file))));
 }
 
 $('#pdf-list').addEventListener('click', (e) => {
-  const i = e.target.dataset && e.target.dataset.share;
-  if (i == null) return;
-  const x = st.pdfs[+i];
+  const d = e.target.dataset || {};
+  if (d.save != null) { saveOne(st.pdfs[+d.save]); return; }
+  if (d.share == null) return;
+  const x = st.pdfs[+d.share];
   share([x.file], x.main ? '是正写真' : `是正写真（${x.name}）`);
 });
-$('#share-each').addEventListener('click', () => {
-  share(st.pdfs.filter((x) => !x.main).map((x) => x.file), '是正写真（業者さんごと）');
+$('#share-each').addEventListener('click', async () => {
+  const each = st.pdfs.filter((x) => !x.main);
+  if (!dl) { share(each.map((x) => x.file), '是正写真（業者さんごと）'); return; }
+  for (const x of each) { if (!(await saveOne(x))) break; } // 1つずつ確かめてもらう。やめたらそこで止める
 });
+
+// 1つ保存する。保存できたら true
+async function saveOne(x) {
+  try {
+    await dl.save({ filename: x.file.name, data: x.file });
+    toast(`保存しました：${x.name}`, 1800);
+    return true;
+  } catch (e) {
+    const code = e && e.code;
+    if (code === 'declined') return false;
+    if (code === 'rate_limited') toast('少し待ってから、もう一度押してください', 3000);
+    else if (code === 'host_unavailable') toast('このアプリでは保存できません。ブラウザかパソコンで開いてください', 5000);
+    else toast('保存できませんでした', 3000);
+    return false;
+  }
+}
 
 async function share(files, title) {
   try { await navigator.share({ files, title }); } catch (e) {
@@ -707,11 +750,13 @@ $('#trade-rows').addEventListener('click', (e) => {
     saveS();
   } else if (e.target.hasAttribute('data-del')) {
     if (S.trades.length <= 1) { toast('業者さんは1つ以上必要です'); return; }
-    if (!confirm(`「${S.trades[i].name}」を消しますか？（もう仕分けた写真の色はそのまま残ります）`)) return;
     const t = S.trades[i];
-    st.photos.forEach((p) => { p.marks = p.marks.map((m) => (m.id === t.id ? { id: t.id, name: t.name, color: t.color } : m)); });
-    S.trades.splice(i, 1);
-    saveS();
+    ask(`「${t.name}」を消しますか？（もう仕分けた写真の色はそのまま残ります）`, '消す').then((ok) => {
+      if (!ok) return;
+      st.photos.forEach((p) => { p.marks = p.marks.map((m) => (m.id === t.id ? { id: t.id, name: t.name, color: t.color } : m)); });
+      S.trades.splice(S.trades.indexOf(t), 1);
+      saveS();
+    });
   }
 });
 document.addEventListener('click', (e) => {
@@ -722,11 +767,14 @@ document.addEventListener('click', (e) => {
   if (a === 'undo') undo();
   if (a === 'pdf') makePdfs();
   if (a === 'clear') {
-    if (!st.photos.length || !confirm('取り込んだ写真と仕分けを全部消しますか？')) return;
-    st.photos.forEach((p) => URL.revokeObjectURL(p.url));
-    Object.assign(st, { photos: [], cur: -1, pick: [], two: false, history: [], pdfs: null });
-    location.hash = '#sort';
-    route();
+    if (!st.photos.length) return;
+    ask('取り込んだ写真と仕分けを全部消しますか？', '全部消す').then((ok) => {
+      if (!ok) return;
+      st.photos.forEach((p) => URL.revokeObjectURL(p.url));
+      Object.assign(st, { photos: [], cur: -1, pick: [], two: false, history: [], pdfs: null });
+      location.hash = '#sort';
+      route();
+    });
   }
   if (a === 'add-trade') {
     const wheelOn = S.trades.filter((t) => t.wheel).length < MAX_WHEEL;
@@ -736,9 +784,11 @@ document.addEventListener('click', (e) => {
     rows[rows.length - 1].select();
   }
   if (a === 'reset-trades') {
-    if (!confirm('業者さんを最初の8つに戻しますか？')) return;
-    S.trades = cloneDefaults().trades;
-    saveS();
+    ask('業者さんを最初の8つに戻しますか？', '戻す').then((ok) => {
+      if (!ok) return;
+      S.trades = cloneDefaults().trades;
+      saveS();
+    });
   }
 });
 document.querySelectorAll('input[name=fit]').forEach((r) => r.addEventListener('change', () => { S.fit = r.value; saveS(false); }));

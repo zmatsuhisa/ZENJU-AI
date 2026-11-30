@@ -133,3 +133,7 @@
   .prow .pn small { display: block; margin-left: 0; }
   .toast { bottom: auto; top: 120px; max-width: calc(100vw - 32px); text-align: center; }
 }
+
+/* 確認 */
+.ask { width: min(420px, calc(100vw - 24px)); }
+.ask-msg { font-weight: 700; margin: 0 0 6px; }
