@@ -28,3 +28,7 @@
 - `python3 scripts/build_single_html.py <出力先.html>` … サーバーなしで開ける1ファイル版
 - ライブラリは使っていない。PDFは canvas で描いたページの JPEG を自前の小さな仕組み（`public/js/pdf.js`）で束ねる
 - テストに使う写真はリポジトリに入れない（お客様の写真は使わない）
+
+## docs/
+- `docs/zesei-shiwake.html` … 1ファイル版（`build_single_html.py` で作ったもの。コードを変えたら作り直す）
+- `docs/PDF見本.png` … できあがるPDFの見本（試し写真で作成。お客様の写真ではない）
