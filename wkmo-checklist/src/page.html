@@ -327,7 +327,17 @@ select.fin { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .banner { margin: 0 0 12px; padding: 10px 16px; border-radius: 14px; font-size: 12px; background: var(--amber-soft); color: var(--amber-ink); }
 .banner.err { background: var(--red-soft); color: var(--red); }
 /* ---------- あとで ---------- */
-.nav a .cnt { display: inline-block; min-width: 18px; margin-left: 4px; padding: 0 5px; border-radius: var(--pill); background: var(--grad-orange); color: #fff; font-size: 12px; line-height: 18px; text-align: center; vertical-align: 1px; }
+/* 「あとで」はタブとは別。≡ の横の小さいボタン */
+.latbtn { order: 0; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; border-radius: var(--pill); background: var(--amber-soft); color: var(--amber-ink); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.latbtn:hover { color: var(--amber-ink); filter: brightness(.98); }
+.latbtn b { min-width: 20px; padding: 0 6px; border-radius: var(--pill); background: var(--grad-orange); color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
+.latbtn.on { background: var(--grad-orange); color: #fff; }
+.latbtn.on b { background: #fff; color: var(--orange); }
+.latbtn:not(.hide) + .top-list-menu { margin-left: -24px; }
+.lhead { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+.lhead h1 { font-size: 18px; letter-spacing: .06em; }
+.lback { flex: none; font-size: 13px; font-weight: 700; color: var(--ink-2); background: #fff; border-radius: var(--pill); padding: 6px 14px; box-shadow: var(--shadow); }
+.lback:hover { color: var(--ink); }
 .ltag { display: inline-block; margin: 0 0 4px; padding: 0 9px; border-radius: var(--pill); background: var(--amber-soft); color: var(--amber-ink); font-size: 12px; font-weight: 700; line-height: 20px; }
 .it.later { box-shadow: inset 3px 0 0 #f3c77f; }
 .it .panel .btn.hide { display: none; }
@@ -417,6 +427,9 @@ select.fin { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   .bottom .in { justify-content: stretch; }
   .bottom .btn, .bottom .btn-primary { flex: 1; padding: 12px 8px; }
   .mseg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .latbtn { order: 2; }
+  .latbtn:not(.hide) + .top-list-menu { margin-left: -4px; }
+  .lhead h1 { font-size: 17px; }
   .lsum { flex-wrap: wrap; gap: 6px 10px; }
   .lempty { padding: 18px 16px; }
 }
@@ -437,9 +450,9 @@ select.fin { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w
   <nav class="nav" aria-label="メインメニュー">
     <a href="#wk" data-tab="wk">WK</a>
     <a href="#mo" data-tab="mo">MO</a>
-    <a href="#later" data-tab="later">あとで</a>
     <a href="#rules" data-tab="rules">CHECK-IN</a>
   </nav>
+  <a class="latbtn hide" id="latBtn" href="#later" aria-label="あとでにした項目を見返す"><span>あとで</span><b class="num" id="latN"></b></a>
   <button class="list-menu-button top-list-menu" id="menu-button" type="button" aria-label="表示設定を開く" aria-controls="list-drawer" aria-expanded="false">
     <span class="menu-lines" aria-hidden="true"><i></i><i></i><i></i></span><span>表示設定</span>
   </button>
@@ -686,6 +699,7 @@ function route(){
   var h=location.hash.replace('#','');
   var prev=V.tab;
   V.tab = (h==='wk'||h==='mo'||h==='later'||h==='rules'||h==='master') ? h : 'mo';
+  if(prev==='wk'||prev==='mo') V.lastList=prev; // あとで見返す の「戻る」先
   if(prev==='master' && V.tab!=='master' && V.m.dirty) toast('マスターの変更はまだ保存されていません');
   V.open={}; V.just={};
   build(); window.scrollTo(0,0);
@@ -737,7 +751,8 @@ function itemHtml(it){
    リスト形式でもスワイプ形式でも、この画面はリストで出す */
 function laterHtml(){
   var p=cur()||{}, n=laterIds(p).length;
-  var h='<h1 class="sr">あとで見返す</h1><button type="button" class="curp" id="curp"></button>';
+  var back=V.lastList||'mo';
+  var h='<div class="lhead"><a class="lback" href="#'+back+'">‹ '+(back==='wk'?'WK':'MO')+'に戻る</a><h1>あとで見返す</h1></div><button type="button" class="curp" id="curp"></button>';
   if(!n) return h+'<div class="card lempty"><b>「あとで」にした項目はありません</b><p>リストでは各項目の <span class="kbd">⋯</span> から「あとでにする」、スワイプでは左へ払うと、ここに集まります。</p><div class="acts"><a class="btn" href="#wk">WKへ</a><a class="btn" href="#mo">MOへ</a></div></div>';
   h+='<div class="lsum"><span class="left" id="ctlLeft"></span><span class="muted small">WK・MOの順に並んでいます。チェックすると次からは出ません</span></div>';
   ['wk','mo'].forEach(function(k){
@@ -749,8 +764,11 @@ function laterHtml(){
   return h;
 }
 function paintNav(){
-  var n=laterIds(cur()||{}).length, a=$('.nav a[data-tab="later"]'); if(!a) return;
-  a.innerHTML='あとで'+(n?'<span class="cnt num">'+n+'</span>':'');
+  /* 「あとで」はタブ（WK・MO・CHECK-IN）とは別の、≡ の横の小さいボタン。1件以上ある時だけ出す */
+  var n=laterIds(cur()||{}).length, a=$('#latBtn'); if(!a) return;
+  $('#latN').textContent=n;
+  a.classList.toggle('hide',!n && V.tab!=='later'); a.classList.toggle('on',V.tab==='later');
+  setBarH();
 }
 function summaryHtml(){
   return '<section class="summary" aria-label="集計">'+
