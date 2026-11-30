@@ -180,6 +180,8 @@ function drawWheel(box, svgEl, labelsEl) {
   const trades = wheelTrades(S), n = trades.length;
   svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
   const cx = w / 2, cy = h / 2, R = Math.hypot(w, h);
+  // 色は外側の帯（額縁）だけに出し、まん中はくり抜く
+  const band = bandWidth(w, h), hole = Math.round(band * 0.45);
   let svg = '';
   trades.forEach((t, i) => {
     const a0 = -90 + (360 / n) * i, a1 = a0 + 360 / n;
@@ -189,14 +191,31 @@ function drawWheel(box, svgEl, labelsEl) {
     }
     svg += `<path d="${d} Z" fill="${t.color}" data-i="${i}"></path>`;
   });
-  // まん中の生成りの円（払っている途中に見える）
-  svgEl.innerHTML = `${svg}<circle class="hub" cx="${cx}" cy="${cy}" r="${Math.min(w, h) * 0.2}" fill="#f7f5f0"/>`;
+  const m = `${svgEl.id}-band`;
+  svgEl.innerHTML = `<defs><mask id="${m}"><rect width="${w}" height="${h}" fill="#fff"/>`
+    + `<rect x="${band}" y="${band}" width="${w - band * 2}" height="${h - band * 2}" rx="${hole}" fill="#000"/></mask></defs>`
+    + `<g class="tint">${svg}</g><g class="band" mask="url(#${m})">${svg}</g>`;
+  // 名前は帯の中に。左右の帯は縦書き
   labelsEl.innerHTML = trades.map((t, i) => {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
-    const x = Math.min(w - 50, Math.max(50, cx + pt.x * 0.84));
-    const y = Math.min(h - 18, Math.max(18, cy + pt.y * 0.86));
-    return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px;--t:${textColorOn(t.color)};--s:${textColorOn(t.color) === "#ffffff" ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.7)"}">${esc(t.name)}</span>`;
+    const ex = cx + pt.x, ey = cy + pt.y;
+    const side = Math.abs(Math.abs(pt.x) - w / 2) < 0.5; // 左右の縁に当たる
+    let x, y;
+    if (side) {
+      x = ex < cx ? band / 2 : w - band / 2;
+      y = Math.min(h - band - 50, Math.max(band + 50, ey));
+    } else {
+      y = ey < cy ? band / 2 : h - band / 2;
+      x = Math.min(w - band - 60, Math.max(band + 60, ex));
+    }
+    const tc = textColorOn(t.color);
+    return `<span class="wlabel${side ? ' tate' : ''}" data-i="${i}" style="left:${x}px;top:${y}px;--t:${tc};--s:${tc === '#ffffff' ? 'rgba(0,0,0,.4)' : 'rgba(255,255,255,.6)'}">${esc(t.name)}</span>`;
   }).join('');
+}
+
+// 色の帯の太さ（画面の大きさに合わせる）
+function bandWidth(w, h) {
+  return Math.round(Math.max(52, Math.min(96, Math.min(w, h) * 0.16)));
 }
 
 // はじめの画面：画面の高さいっぱいに色の輪を出す
@@ -211,7 +230,8 @@ function renderHero() {
 
 function showCard(p) {
   const w = stage.clientWidth, h = stage.clientHeight;
-  const maxW = w * (w < 600 ? 0.54 : 0.5), maxH = h * 0.44;
+  const band = bandWidth(w, h);
+  const maxW = Math.min(w * 0.6, w - band * 2 - 44), maxH = Math.min(h * 0.5, h - band * 2 - 44);
   const s = Math.min(maxW / p.w, maxH / p.h);
   card.style.width = `${Math.round(p.w * s) + 20}px`;
   card.style.height = `${Math.round(p.h * s) + 20}px`;

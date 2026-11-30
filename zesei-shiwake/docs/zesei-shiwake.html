@@ -337,8 +337,8 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .app-dots { display: inline-flex; gap: 3px; font-style: normal; }
 .app-dots b { width: 6px; height: 6px; border-radius: 50%; }
 .hero-stage { height: 460px; }
-.hero-stage .wheel path { cursor: default; animation: wedge-in .7s cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 50%; }
-@keyframes wedge-in { from { opacity: 0; transform: scale(.9); } to { opacity: .92; transform: none; } }
+.hero-stage .wheel .band path { cursor: default; animation: wedge-in .7s cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 50%; }
+@keyframes wedge-in { from { opacity: 0; transform: scale(.94); } to { opacity: .94; transform: none; } }
 .drop {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4;
   display: grid; justify-items: center; gap: 4px; width: min(58%, 260px); aspect-ratio: 4 / 3.2;
@@ -355,7 +355,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .gest svg { width: 30px; height: 30px; color: var(--ink-2); margin-bottom: 2px; }
 .gest b { font-size: 13px; letter-spacing: .08em; }
 .gest span { font-size: 11px; color: var(--muted); }
-@media (prefers-reduced-motion: reduce) { .hero-stage .wheel path { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-stage .wheel .band path { animation: none; } }
 
 /* ---------- しわけ ---------- */
 .sortbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -363,22 +363,24 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .progress b { font-size: 20px; }
 .btn:disabled { opacity: .4; cursor: default; }
 .stage {
-  position: relative; overflow: hidden; border-radius: var(--radius); background: #f7f5f0;
-  box-shadow: var(--shadow);
+  position: relative; overflow: hidden; border-radius: var(--radius); background: transparent;
   height: 640px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 /* 北欧：落ち着いた色をべた塗り、すき間は生成り。狙っている色だけ残して、ほかは薄くする */
 .wheel { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wheel path { opacity: .92; stroke: #f7f5f0; stroke-width: 7; stroke-linejoin: round; transition: opacity .18s; cursor: pointer; }
-.wheel .hub { pointer-events: none; }
-.wheel.aiming path { opacity: .3; }
-.wheel.aiming path.on { opacity: 1; }
+/* 色の帯（額縁）。まん中はくり抜いて、狙っている色だけうっすら透かす */
+.wheel .band path { opacity: .94; stroke: #f0f0f0; stroke-width: 6; stroke-linejoin: round; transition: opacity .18s; cursor: pointer; }
+.wheel .tint path { opacity: 0; stroke: none; pointer-events: none; transition: opacity .18s; }
+.wheel.aiming .band path { opacity: .3; }
+.wheel.aiming .band path.on { opacity: 1; }
+.wheel.aiming .tint path.on { opacity: .16; }
 .wlabel {
   position: absolute; z-index: 3; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
   color: var(--t); font-size: 12px; font-weight: 700; letter-spacing: .2em; transition: transform .18s;
   text-shadow: 0 0 6px var(--s), 0 1px 2px var(--s);
 }
 .wlabel.on { transform: translate(-50%, -50%) scale(1.15); }
+.wlabel.tate { writing-mode: vertical-rl; letter-spacing: .3em; }
 
 .pcardx {
   position: absolute; left: 50%; top: 50%; background: #f4f4f4; border: 10px solid #fff; border-radius: 12px;
@@ -1156,6 +1158,8 @@ function drawWheel(box, svgEl, labelsEl) {
   const trades = wheelTrades(S), n = trades.length;
   svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
   const cx = w / 2, cy = h / 2, R = Math.hypot(w, h);
+  // 色は外側の帯（額縁）だけに出し、まん中はくり抜く
+  const band = bandWidth(w, h), hole = Math.round(band * 0.45);
   let svg = '';
   trades.forEach((t, i) => {
     const a0 = -90 + (360 / n) * i, a1 = a0 + 360 / n;
@@ -1165,14 +1169,31 @@ function drawWheel(box, svgEl, labelsEl) {
     }
     svg += `<path d="${d} Z" fill="${t.color}" data-i="${i}"></path>`;
   });
-  // まん中の生成りの円（払っている途中に見える）
-  svgEl.innerHTML = `${svg}<circle class="hub" cx="${cx}" cy="${cy}" r="${Math.min(w, h) * 0.2}" fill="#f7f5f0"/>`;
+  const m = `${svgEl.id}-band`;
+  svgEl.innerHTML = `<defs><mask id="${m}"><rect width="${w}" height="${h}" fill="#fff"/>`
+    + `<rect x="${band}" y="${band}" width="${w - band * 2}" height="${h - band * 2}" rx="${hole}" fill="#000"/></mask></defs>`
+    + `<g class="tint">${svg}</g><g class="band" mask="url(#${m})">${svg}</g>`;
+  // 名前は帯の中に。左右の帯は縦書き
   labelsEl.innerHTML = trades.map((t, i) => {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
-    const x = Math.min(w - 50, Math.max(50, cx + pt.x * 0.84));
-    const y = Math.min(h - 18, Math.max(18, cy + pt.y * 0.86));
-    return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px;--t:${textColorOn(t.color)};--s:${textColorOn(t.color) === "#ffffff" ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.7)"}">${esc(t.name)}</span>`;
+    const ex = cx + pt.x, ey = cy + pt.y;
+    const side = Math.abs(Math.abs(pt.x) - w / 2) < 0.5; // 左右の縁に当たる
+    let x, y;
+    if (side) {
+      x = ex < cx ? band / 2 : w - band / 2;
+      y = Math.min(h - band - 50, Math.max(band + 50, ey));
+    } else {
+      y = ey < cy ? band / 2 : h - band / 2;
+      x = Math.min(w - band - 60, Math.max(band + 60, ex));
+    }
+    const tc = textColorOn(t.color);
+    return `<span class="wlabel${side ? ' tate' : ''}" data-i="${i}" style="left:${x}px;top:${y}px;--t:${tc};--s:${tc === '#ffffff' ? 'rgba(0,0,0,.4)' : 'rgba(255,255,255,.6)'}">${esc(t.name)}</span>`;
   }).join('');
+}
+
+// 色の帯の太さ（画面の大きさに合わせる）
+function bandWidth(w, h) {
+  return Math.round(Math.max(52, Math.min(96, Math.min(w, h) * 0.16)));
 }
 
 // はじめの画面：画面の高さいっぱいに色の輪を出す
@@ -1187,7 +1208,8 @@ function renderHero() {
 
 function showCard(p) {
   const w = stage.clientWidth, h = stage.clientHeight;
-  const maxW = w * (w < 600 ? 0.54 : 0.5), maxH = h * 0.44;
+  const band = bandWidth(w, h);
+  const maxW = Math.min(w * 0.6, w - band * 2 - 44), maxH = Math.min(h * 0.5, h - band * 2 - 44);
   const s = Math.min(maxW / p.w, maxH / p.h);
   card.style.width = `${Math.round(p.w * s) + 20}px`;
   card.style.height = `${Math.round(p.h * s) + 20}px`;
