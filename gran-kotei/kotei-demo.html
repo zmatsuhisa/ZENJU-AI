@@ -862,6 +862,8 @@ body.sw-open { overflow: hidden; }
 .all-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 @media (max-width: 760px) { .phase-h .prog { margin-left: auto; } }
 
+.toast-btn { margin-left: 4px; border: 0; border-radius: var(--pill); padding: 4px 12px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 700; }
+
 /* MO の見出しの WK・MOチェックリスト */
 .wkmo-link { color: var(--orange); white-space: nowrap; }
 .wkmo-link:hover { color: #d97406; border-color: var(--orange); }
@@ -1202,6 +1204,15 @@ body.sw-open { overflow: hidden; }
   function toast(msg) {
     let t = document.getElementById("toast");
     t.textContent = msg, t.hidden = !1, clearTimeout(toast.timer), toast.timer = setTimeout(() => t.hidden = !0, 2200);
+  }
+  // 「元に戻す」などのボタンつきのお知らせ（6秒で消える）
+  function toastAction(msg, label, fn) {
+    let t = document.getElementById("toast");
+    t.textContent = msg + "　";
+    let b = document.createElement("button");
+    b.type = "button", b.className = "toast-btn", b.textContent = label, b.onclick = () => {
+      clearTimeout(toast.timer), t.hidden = !0, fn();
+    }, t.append(b), t.hidden = !1, clearTimeout(toast.timer), toast.timer = setTimeout(() => t.hidden = !0, 6e3);
   }
   function pageHead(en, jp, sub, right = "") {
     return `<div class="phead">
@@ -1857,7 +1868,12 @@ ${body}
       b.onclick = () => {
         let ph = d.phases.find((x) => x.name === b.dataset.all), done = b.dataset.done === "true", manual = ph.items.filter((t) => !t.auto), count = manual.filter((t) => t.done !== done).length;
         if (!count) return toast("手で変えられる項目はありません（自動の項目は工程表の日付で決まります）");
-        confirm(`「${ph.name}」の${count}件を${done ? "チェックします" : "チェックから外します"}。よろしいですか？`) && save(manual.map((t) => t.id), { done });
+        // claude.ai の中では confirm() が止められて何も起きないので、すぐ変えて「元に戻す」を出す
+        let before = manual.map((t) => [t.id, t.done]), ids = manual.filter((t) => t.done !== done).map((t) => t.id);
+        save(ids, { done }), toastAction(`「${ph.name}」の${count}件を${done ? "チェックしました" : "外しました"}`, "元に戻す", () => {
+          let on = before.filter(([id, x]) => x && ids.includes(id)).map(([id]) => id), off = before.filter(([id, x]) => !x && ids.includes(id)).map(([id]) => id);
+          on.length && save(on, { done: !0 }), off.length && save(off, { done: !1 });
+        });
       };
     }), $app.querySelectorAll("[data-tpl]").forEach((b) => {
       b.onclick = () => openTemplate(b.dataset.tpl);
