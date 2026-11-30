@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>是正写真しわけ｜グランOS</title>
+  <title>いろわけ｜グランOS</title>
   <!-- 見た目は gran-os-base.css（値は変えない）、このアプリだけの部品は app.css -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkdSQU5IT1VTRSI+CiAgPCEtLSDjgrDjg6njg7Pjg4/jgqbjgrnjga7jgrfjg7Pjg5zjg6vjg57jg7zjgq/jgIJncmFuaG91c2UuY28uanAg44GuIGZhdmljb27vvIhhbmRyb2lkLWljb24tMTkyeDE5Mi5wbmfvvInjgYvjgokKICAgICAgIOW9ouOBqOiJsu+8iCNGNkFCMDDvvInjgpLjgZ3jga7jgb7jgb7otbfjgZPjgZfjgZ/jgoLjga7jgILlpJblgbTjga7jgIzOk+OAje+8i+WGheWBtOOBruOAjEPjgI3jgadH44KS5L2c44Gj44Gm44GE44KLIC0tPgogIDxnIGZpbGw9IiNGNkFCMDAiPgogICAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjE5MiIgaGVpZ2h0PSI0NCIgcng9IjYiLz4KICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI0NCIgaGVpZ2h0PSIxOTIiIHJ4PSI2Ii8+CiAgICA8cmVjdCB4PSI3MCIgeT0iNzQiIHdpZHRoPSIxMjIiIGhlaWdodD0iNDQiIHJ4PSI2Ii8+CiAgICA8cmVjdCB4PSI3MCIgeT0iMTE4IiB3aWR0aD0iNDYiIGhlaWdodD0iMzAiLz4KICAgIDxyZWN0IHg9IjcwIiB5PSIxNDgiIHdpZHRoPSIxMjIiIGhlaWdodD0iNDQiIHJ4PSI2Ii8+CiAgPC9nPgo8L3N2Zz4K">
   <meta name="theme-color" content="#F6AB00">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="写真しわけ">
+  <meta name="apple-mobile-web-app-title" content="いろわけ">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Poppins:wght@500;600;700&display=swap">
@@ -331,9 +331,11 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .app > section > .card + .card { margin-top: 12px; }
 
 /* ---------- はじめ（写真を選ぶ） ---------- */
-.hero { display: grid; gap: 14px; }
-.hero-k { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .24em; color: var(--orange); }
-.hero-t { margin: 4px 0 0; font-size: 30px; font-weight: 900; line-height: 1.3; letter-spacing: .06em; color: var(--ink); text-wrap: balance; }
+.hero { display: grid; gap: 14px; padding-top: 4px; }
+/* 題名「いろわけ」：太い字を広めに並べ、業者さんの色の小さな丸を添える */
+.app-name { display: inline-flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 900; letter-spacing: .22em; }
+.app-dots { display: inline-flex; gap: 3px; font-style: normal; }
+.app-dots b { width: 6px; height: 6px; border-radius: 50%; }
 .hero-stage { height: 460px; }
 .hero-stage .wheel path { cursor: default; animation: wedge-in .7s cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 50%; }
 @keyframes wedge-in { from { opacity: 0; transform: scale(.9); } to { opacity: .92; transform: none; } }
@@ -495,7 +497,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
         <rect x="70" y="148" width="122" height="44" rx="6"></rect>
         <rect x="70" y="74" width="46" height="118"></rect>
       </g></svg>
-      <span><span class="en">GRANHOUSE</span><span class="jp">是正写真しわけ</span></span>
+      <span><span class="en">GRANHOUSE</span><span class="jp app-name">いろわけ<i class="app-dots" id="app-dots" aria-hidden="true"></i></span></span>
     </a>
     <nav class="nav" aria-label="メインメニュー">
       <a href="#sort" data-nav="sort">しわけ</a>
@@ -509,10 +511,6 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
     <!-- ===== しわけ ===== -->
     <section id="view-sort" data-view="sort">
       <div id="pick" class="hero">
-        <div class="hero-head">
-          <p class="hero-k">仕上げ検査・施主検査の是正写真</p>
-          <h1 class="hero-t">業者さんの色へ、<br>払って仕分ける。</h1>
-        </div>
         <div class="stage hero-stage" id="hero-stage">
           <svg class="wheel" id="hero-wheel" aria-hidden="true"></svg>
           <div id="hero-labels" aria-hidden="true"></div>
@@ -1729,6 +1727,7 @@ function renderSettings() {
 function saveS(rerender = true) {
   S = normalizeSettings(S);
   saveSettings(store, S);
+  renderDots();
   st.pdfs = null;
   if (rerender) renderSettings();
 }
@@ -1820,6 +1819,11 @@ window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => { if (isView('sort')) renderSort(); }, 120);
 });
+// 題名の横の丸（輪に出している業者さんの色）
+function renderDots() {
+  $('#app-dots').innerHTML = wheelTrades(S).map((t) => `<b style="background:${t.color}"></b>`).join('');
+}
+renderDots();
 route();
 
 </script>
