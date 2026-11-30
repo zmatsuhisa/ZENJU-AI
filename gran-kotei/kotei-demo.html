@@ -847,10 +847,6 @@ body.sw-open { overflow: hidden; }
   body:has(.tpl-letter) .l-preview { margin: 0; padding: 0; background: none; }
   body:has(.tpl-letter) .paper { width: 210mm; max-width: none; height: 297mm; box-shadow: none; }
 }
-/* PDF にするときの A4 の紙（画面の外で描いて写す。96dpi の A4 幅） */
-.letter-pdf { position: fixed; left: -10000px; top: 0; width: 794px; }
-.letter-pdf .paper { max-width: none; box-shadow: none; }
-
 /* 工程の見出しの全部チェック（✅ に似た絵） */
 .all-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: -6px -8px -6px 0;
   border: 0; border-radius: 10px; background: transparent; padding: 0; }
@@ -1767,10 +1763,10 @@ ${body}
     let v = { ...base, ...saved }, back = document.createElement("div");
     back.className = "tpl-backdrop", back.innerHTML = `<div class="card tpl tpl-letter" role="dialog" aria-modal="true" aria-label="近隣挨拶状">
       <div class="tpl-h"><strong>${esc(t.name)}：近隣挨拶状</strong><button class="list-drawer-close" type="button" data-close aria-label="閉じる">×</button></div>
-      <p class="small muted">工程表から自動で入れています。違うところは下で直してください（直した値はこの端末に残ります）。上棟日が決まっていないときは「決まり次第ご案内いたします」と入ります。印刷は「PDFにする」か、共有メニューの印刷から（挨拶状の1枚だけが出ます）。</p>
+      <p class="small muted">工程表から自動で入れています。違うところは下で直してください（直した値はこの端末に残ります）。上棟日が決まっていないときは「決まり次第ご案内いたします」と入ります。「印刷する」で動かないときは、共有メニューの印刷を使ってください（どちらも挨拶状の1枚だけが出ます）。</p>
       <div class="l-form">${LETTER_FIELDS.map(([k, label, src]) => `<label><span>${label}<small>${saved[k] !== void 0 && saved[k] !== base[k] ? "手で直した値" : src}</small></span><input data-lf="${k}" value="${esc(v[k])}"></label>`).join("")}</div>
       <div class="l-preview">${letterHTML(v)}</div>
-      <div class="tpl-acts"><button class="btn" type="button" data-reset>工程表の値に戻す</button><button class="btn" type="button" data-copy>文章をコピー</button><button class="btn-ghost" type="button" data-pdf>PDFにする</button></div>
+      <div class="tpl-acts"><button class="btn" type="button" data-reset>工程表の値に戻す</button><button class="btn" type="button" data-copy>文章をコピー</button><button class="btn-ghost" type="button" data-print>印刷する</button></div>
     </div>`, document.body.append(back);
     let preview = back.querySelector(".l-preview"), opener = document.activeElement, close = () => {
       back.remove(), opener?.focus?.();
@@ -1796,43 +1792,11 @@ ${body}
         }
         return toast("文章をコピーしました");
       }
-      let pdfBtn = e.target.closest("[data-pdf]");
-      pdfBtn && !pdfBtn.disabled && letterPdf(v, pdfBtn);
+      // 挨拶状を開いている間は、印刷すると挨拶状の1枚だけが出る（下の @media print）。claude.ai の中では動かないことがある
+      e.target.closest("[data-print]") && window.print();
     }, back.onkeydown = (e) => {
       e.key === "Escape" && close();
     }, back.querySelector("[data-close]").focus();
-  }
-  // 挨拶状を A4 の PDF にする。部品（html2canvas・jsPDF）は押したときだけ読み込み、PDF は端末の中で作る
-  var loadScript = (src) => new Promise((ok, ng) => {
-    if (document.querySelector(`script[src="${src}"]`)) return ok();
-    let el = document.createElement("script");
-    el.src = src, el.onload = () => ok(), el.onerror = () => ng(new Error("部品を読み込めませんでした")), document.head.append(el);
-  });
-  async function letterPdf(v, btn) {
-    let label = btn.textContent, page = document.createElement("div");
-    btn.disabled = !0, btn.textContent = "PDFを作っています…";
-    try {
-      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"), await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"), await document.fonts?.ready;
-      page.className = "letter-pdf", page.innerHTML = letterHTML(v), document.body.append(page);
-      let paper = page.querySelector(".paper");
-      let canvas = await window.html2canvas(paper, { scale: 2.5, backgroundColor: "#ffffff", useCORS: !0 }), pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), w = 210, h = w * canvas.height / canvas.width;
-      h > 297 && (w = 297 * canvas.width / canvas.height, h = 297), pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", (210 - w) / 2, 0, w, h);
-      let blob = pdf.output("blob"), filename = `近隣挨拶状_${v.name || "物件"}.pdf`, downloads = window.claude?.use ? await window.claude.use("downloads") : null;
-      if (downloads) {
-        try {
-          await downloads.save({ filename, data: blob }), toast("PDFを渡しました。開いて共有から印刷できます");
-        } catch (err) {
-          toast(err?.code === "declined" ? "保存をやめました" : err?.code === "host_unavailable" ? "このアプリでは保存できません。ブラウザで開いてください" : "PDFを保存できませんでした");
-        }
-      } else {
-        let a = document.createElement("a");
-        a.href = URL.createObjectURL(blob), a.download = filename, document.body.append(a), a.click(), a.remove(), setTimeout(() => URL.revokeObjectURL(a.href), 6e4), toast("PDFを保存しました");
-      }
-    } catch (err) {
-      toast("PDFを作れませんでした：" + err.message);
-    } finally {
-      page.remove(), btn.disabled = !1, btn.textContent = label;
-    }
   }
   function openTemplate(id) {
     if (LETTER_TASKS.has(id)) return openLetter(id);
