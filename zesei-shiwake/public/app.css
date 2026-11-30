@@ -1,0 +1,130 @@
+/* 是正写真しわけ だけの部品。共通の見た目は gran-os-base.css */
+
+.h2 { font-size: 16px; font-weight: 700; letter-spacing: .06em; margin: 0 0 6px; }
+.spacer { flex: 1; }
+.app > section > .card + .card { margin-top: 12px; }
+
+/* ---------- はじめ（写真を選ぶ） ---------- */
+.pick { max-width: 620px; margin: 30px auto; text-align: center; }
+.pick h1 { font-size: 22px; }
+.pick .sub { color: var(--sub); margin: 8px 0 20px; }
+.big-btn { font-size: 16px; padding: 16px 44px; }
+.howto { text-align: left; display: inline-block; margin: 22px 0 0; padding-left: 1.2em; color: var(--ink-2); }
+.howto li { margin: 3px 0; }
+
+/* ---------- しわけ ---------- */
+.sortbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.progress { font-size: 13px; }
+.progress b { font-size: 20px; }
+.btn:disabled { opacity: .4; cursor: default; }
+.stage {
+  position: relative; overflow: hidden; border-radius: var(--radius); background: #fff; box-shadow: var(--shadow);
+  height: 640px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.wheel { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wheel path { transition: opacity .15s; cursor: pointer; }
+.wheel.aiming path { opacity: .35; }
+.wheel.aiming path.on { opacity: 1; }
+.wlabel {
+  position: absolute; z-index: 3; transform: translate(-50%, -50%); pointer-events: none;
+  background: rgba(255,255,255,.92); color: var(--ink); border-radius: var(--pill); padding: 3px 11px;
+  font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.15);
+}
+.wlabel.on { background: var(--ink); color: #fff; }
+
+.pcardx {
+  position: absolute; left: 50%; top: 50%; background: #f4f4f4; border: 10px solid #fff; border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.35); overflow: hidden; touch-action: none; cursor: grab; will-change: transform;
+}
+.pcardx.anim { transition: transform .22s ease-out, opacity .22s ease-out; }
+.pcardx img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+.ring2 { position: absolute; inset: 0; pointer-events: none; }
+.clabel {
+  position: absolute; left: 6px; top: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: rgba(255,255,255,.94); color: #111; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 6px; pointer-events: none;
+}
+.cmode {
+  position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+  background: var(--grad-orange); color: #fff; font-weight: 700; font-size: 12px; padding: 4px 14px; border-radius: var(--pill);
+  box-shadow: 0 3px 10px rgba(247,137,10,.4);
+}
+.done { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; min-width: 260px; z-index: 2; }
+.done-t { font-size: 18px; font-weight: 700; margin: 0; }
+.done .btn-primary { display: inline-block; margin: 10px 6px 0; }
+.done .btn { margin-top: 10px; }
+.hint { text-align: center; color: var(--sub); margin: 8px 0 0; }
+
+/* ---------- 一覧・PDF ---------- */
+.pdfbox { margin-bottom: 14px; }
+.pdfrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#pdf-out { margin-top: 12px; }
+.group { margin-top: 16px; }
+.ghead { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 8px; }
+.ghead .sw { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.ghead .cnt { color: var(--muted); font-weight: 500; font-size: 12px; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.thumb { position: relative; border: 0; padding: 0; background: #f4f4f4; border-radius: 8px; overflow: hidden; aspect-ratio: 4 / 3; }
+.thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.thumb .tl {
+  position: absolute; left: 4px; top: 4px; max-width: calc(100% - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: rgba(255,255,255,.94); color: #111; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+}
+.thumb.out img { opacity: .35; }
+.clear-row { margin-top: 24px; text-align: right; }
+
+/* ---------- 設定 ---------- */
+.trade-rows { display: grid; gap: 8px; margin: 12px 0; }
+.trow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 12px; }
+.trow input[type=color] { width: 40px; height: 34px; padding: 0; border: 0; background: none; flex: none; }
+.trow input[type=text] { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.trow label { font-size: 12px; white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+.trow .ib { border: 1px solid var(--line); background: #fff; border-radius: 8px; width: 34px; height: 34px; flex: none; color: var(--ink-2); }
+.trow .ib:disabled { opacity: .3; }
+.row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.opt { border: 0; padding: 0; margin: 12px 0 0; }
+.opt legend { font-weight: 700; margin-bottom: 4px; }
+.opt label { display: flex; align-items: center; gap: 6px; margin: 4px 0; flex-wrap: wrap; }
+.opt input[type=date] { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; }
+
+/* ---------- 長押しの選択 ---------- */
+.sheet { border: 0; border-radius: var(--radius); padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.sheet::backdrop { background: rgba(0,0,0,.4); }
+.sheet-in { padding: 18px 20px; }
+.sheet-k { font-weight: 700; font-size: 12px; color: var(--sub); margin: 12px 0 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid var(--line); background: #fff; border-radius: var(--pill); padding: 6px 12px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.chips button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.free { width: 100%; margin-top: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.swatches button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); padding: 0; }
+.swatches button.on { box-shadow: 0 0 0 3px var(--ink); }
+.swatches input[type=color] { width: 40px; height: 36px; border: 0; padding: 0; background: none; }
+.sheet-prev { margin: 14px 0 4px; }
+.sheet-prev span { display: inline-block; padding: 4px 12px; border-radius: 8px; border: 6px solid #ccc; font-weight: 700; }
+.sheet-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+@media (max-width: 760px) {
+  .app { padding-bottom: 20px; }
+  .pick { margin: 12px auto; }
+  .stage { border-radius: 14px; }
+  .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .trow { flex-wrap: wrap; }
+  .trow input[type=text] { flex-basis: calc(100% - 56px); }
+  .sheet-btns .btn-primary { flex-basis: 100%; padding: 13px; font-size: 14px; }
+}
+
+/* ---------- ページの上に書くこと・できたPDF ---------- */
+.heads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; }
+.heads label { display: flex; flex-direction: column; font-size: 12px; font-weight: 700; color: var(--sub); gap: 3px; }
+.heads input, .heads select { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: #fff; font-weight: 500; color: var(--ink); min-width: 0; }
+.pdf-list { display: grid; gap: 6px; margin: 14px 0 10px; }
+.prow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; }
+.prow .sw { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+.prow .pn { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow .pn small { font-weight: 500; color: var(--muted); margin-left: 6px; }
+.prow.main { border-color: var(--orange); }
+@media (max-width: 760px) {
+  .heads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .prow .pn small { display: block; margin-left: 0; }
+  .toast { bottom: auto; top: 120px; max-width: calc(100vw - 32px); text-align: center; }
+}

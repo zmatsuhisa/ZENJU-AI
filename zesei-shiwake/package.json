@@ -1,0 +1,12 @@
+{
+  "name": "zesei-shiwake",
+  "version": "0.1.0",
+  "private": true,
+  "description": "グランOS 是正写真しわけ：仕上げ検査・施主検査の是正写真を業者さんの色で仕分けて、1つのPDFにまとめる",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test test/*.test.js",
+    "build": "python3 scripts/build_single_html.py dist/zesei-shiwake.html"
+  }
+}

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>是正写真しわけ｜グランOS</title>
+  <!-- 見た目は gran-os-base.css（値は変えない）、このアプリだけの部品は app.css -->
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <meta name="theme-color" content="#F6AB00">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="写真しわけ">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Poppins:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="gran-os-base.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#sort">
+      <svg class="mark" viewBox="0 0 192 192" aria-hidden="true"><g fill="#F6AB00">
+        <rect x="0" y="0" width="192" height="44" rx="6"></rect>
+        <rect x="0" y="0" width="44" height="192" rx="6"></rect>
+        <rect x="70" y="74" width="122" height="44" rx="6"></rect>
+        <rect x="70" y="148" width="122" height="44" rx="6"></rect>
+        <rect x="70" y="74" width="46" height="118"></rect>
+      </g></svg>
+      <span><span class="en">GRANHOUSE</span><span class="jp">是正写真しわけ</span></span>
+    </a>
+    <nav class="nav" aria-label="メインメニュー">
+      <a href="#sort" data-nav="sort">しわけ</a>
+      <a href="#list" data-nav="list">一覧・PDF</a>
+      <a href="#settings" data-nav="settings">設定</a>
+    </nav>
+    <div class="sync"><i class="dot"></i><span>写真はこの端末の外へ出ません</span></div>
+  </header>
+
+  <main class="app">
+    <!-- ===== しわけ ===== -->
+    <section id="view-sort" data-view="sort">
+      <div id="pick" class="card pad pick">
+        <h1>是正写真しわけ</h1>
+        <p class="sub">是正の写真をまとめて選んで、1枚ずつ業者さんの色の方へ指で払います。最後に1つのPDFにまとめます。</p>
+        <button class="btn-primary big-btn" type="button" data-act="add">写真を選ぶ</button>
+        <ul class="howto small">
+          <li><b>払う</b>…業者さんの色の方へ写真を指で払う</li>
+          <li><b>2回たたいてから払う</b>…業者さんを2つ選べる</li>
+          <li><b>長押し</b>…ほかの業者さんの名前と色を選ぶ・PDFに入れない</li>
+        </ul>
+      </div>
+
+      <div id="sorter" hidden>
+        <div class="sortbar">
+          <span class="progress"><b class="num" id="pos">1</b><span class="muted"> / <span class="num" id="total">0</span> 枚目</span></span>
+          <span class="spacer"></span>
+          <button class="btn btn-sm" type="button" data-act="undo" id="undo-btn">↶ 1つ戻る</button>
+          <button class="btn btn-sm" type="button" data-act="add">＋ 写真を足す</button>
+        </div>
+        <div id="stage" class="stage">
+          <svg id="wheel" class="wheel" aria-hidden="true"></svg>
+          <div id="wlabels"></div>
+          <div id="card" class="pcardx" role="img" aria-label="仕分ける写真">
+            <img id="card-img" alt="" draggable="false">
+            <div class="ring2" id="card-ring2"></div>
+            <div class="clabel" id="card-label"></div>
+            <div class="cmode" id="card-mode" hidden></div>
+          </div>
+          <div id="done" class="done card pad" hidden>
+            <p class="done-t">全部しわけました</p>
+            <p class="small muted" id="done-sub"></p>
+            <a class="btn-primary" href="#list">一覧・PDFへ</a>
+            <button class="btn" type="button" data-act="add">写真を足す</button>
+          </div>
+        </div>
+        <p class="hint small">色の方へ払う ・ 2回たたくと2つ選べる ・ 長押しでほかの業者さん</p>
+      </div>
+    </section>
+
+    <!-- ===== 一覧・PDF ===== -->
+    <section id="view-list" data-view="list" hidden>
+      <div class="phead"><div><div class="title"><h1>一覧・PDF</h1></div>
+        <div class="sub">写真をたたくと、しわけをやり直せます。</div></div></div>
+      <div class="summary" id="summary"></div>
+      <div class="card pad pdfbox">
+        <h2 class="h2">ページの上に書くこと</h2>
+        <div class="heads">
+          <label>物件の記号<input type="text" id="h-code" maxlength="20" placeholder="例：hi"></label>
+          <label>検査<select id="h-kind"><option>仕上げ検査</option><option>施主検査</option></select></label>
+          <label>日付<input type="date" id="h-date"></label>
+          <label>担当<input type="text" id="h-person" maxlength="20" placeholder="名前"></label>
+        </div>
+        <div class="pdfrow">
+          <button class="btn-primary" type="button" data-act="pdf" id="pdf-btn">PDFをつくる</button>
+          <span class="small muted" id="pdf-note"></span>
+        </div>
+        <div id="pdf-out" hidden>
+          <div class="pdf-list" id="pdf-list"></div>
+          <button class="btn" type="button" id="share-each" hidden>業者さんごとのPDFをまとめて共有</button>
+        </div>
+      </div>
+      <div id="groups"></div>
+      <p class="clear-row"><button class="btn btn-sm" type="button" data-act="clear">写真を全部消して最初から</button></p>
+    </section>
+
+    <!-- ===== 設定 ===== -->
+    <section id="view-settings" data-view="settings" hidden>
+      <div class="phead"><div><div class="title"><h1>設定</h1></div>
+        <div class="sub">業者さんの名前と色、輪に出すかどうか、並び順を変えられます。この端末に保存されます。</div></div></div>
+      <div class="card pad">
+        <h2 class="h2">業者さん</h2>
+        <p class="small muted">「輪に出す」に印がある業者さんが、しわけの画面に並びます（多くても12まで）。上の順に、真上から時計回りに並びます。PDFもこの順にまとめます。</p>
+        <div id="trade-rows" class="trade-rows"></div>
+        <div class="row-btns">
+          <button class="btn" type="button" data-act="add-trade">＋ 業者さんを足す</button>
+          <button class="btn btn-sm" type="button" data-act="reset-trades">最初の8つに戻す</button>
+        </div>
+      </div>
+      <div class="card pad">
+        <h2 class="h2">PDF</h2>
+        <fieldset class="opt">
+          <legend>写真の入れ方</legend>
+          <label><input type="radio" name="fit" value="contain"> 写真の全体を見せる</label>
+          <label><input type="radio" name="fit" value="cover"> 枠いっぱいに入れる（はしが少し切れる）</label>
+        </fieldset>
+        <fieldset class="opt">
+          <legend>写真の左上に書く日付</legend>
+          <label><input type="radio" name="dateMode" value="photo"> 撮った日（分からない写真は取り込んだ日）</label>
+          <label><input type="radio" name="dateMode" value="fixed"> 全部同じ日にする <input type="date" id="fixed-date"></label>
+        </fieldset>
+        <fieldset class="opt">
+          <legend>色の見本</legend>
+          <label><input type="checkbox" id="legend"> ページの下に、色と業者さんの見本を入れる</label>
+        </fieldset>
+      </div>
+    </section>
+  </main>
+
+  <!-- 長押しで開く：名前と色を別々に選ぶ -->
+  <dialog id="sheet" class="sheet">
+    <form method="dialog" class="sheet-in">
+      <h2 class="h2">業者さんを選ぶ</h2>
+      <p class="small muted">名前と色は別々に選べます。</p>
+      <div class="sheet-k">名前</div>
+      <div id="sheet-names" class="chips"></div>
+      <input type="text" id="sheet-free" class="free" placeholder="ほかの名前を書く（例：外構屋さん）" maxlength="20">
+      <div class="sheet-k">色</div>
+      <div id="sheet-colors" class="swatches"></div>
+      <div class="sheet-prev"><span id="sheet-prev"></span></div>
+      <div class="sheet-btns">
+        <button class="btn-primary" value="ok" id="sheet-ok" type="submit">これにする</button>
+        <button class="btn" value="exclude" type="submit">この写真はPDFに入れない</button>
+        <button class="btn" value="cancel" type="submit">やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <input type="file" id="file" accept="image/*" multiple hidden>
+  <div class="toast" id="toast" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

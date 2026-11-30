@@ -1,6 +1,6 @@
 # ZENJU-AI — Claude Code 向けの決まりごと
 
-グランハウス（注文住宅）の社内ツールを置くリポジトリ。今あるのは `gran-shogo/`（資料照合）だけ。
+グランハウス（注文住宅）の社内ツールを置くリポジトリ。今あるのは `gran-shogo/`（資料照合）と `zesei-shiwake/`（是正写真しわけ）。
 はじめて触るときは `gran-shogo/HANDOFF.md` → `gran-shogo/README.md` → `gran-shogo/research/README.md` の順に読む。
 
 ## 必ず守ること
