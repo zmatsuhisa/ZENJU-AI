@@ -26,7 +26,7 @@ def main() -> None:
     css += "\n.topbar { top: env(safe-area-inset-top, 0px); }\n"
     js = "\n".join(module(n) for n in ORDER)
     page = (
-        "<title>いろわけ</title>\n"
+        "<title>報告写真仕分</title>\n"
         '<meta name="theme-color" content="#F6AB00">\n'
         '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
         '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'

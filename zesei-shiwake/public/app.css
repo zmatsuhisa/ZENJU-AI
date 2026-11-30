@@ -6,10 +6,8 @@
 
 /* ---------- はじめ（写真を選ぶ） ---------- */
 .hero { display: grid; gap: 14px; padding-top: 4px; }
-/* 題名「いろわけ」：太い字を広めに並べ、業者さんの色の小さな丸を添える */
-.app-name { display: inline-flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 900; letter-spacing: .22em; }
-.app-dots { display: inline-flex; gap: 3px; font-style: normal; }
-.app-dots b { width: 6px; height: 6px; border-radius: 50%; }
+/* 題名：太い字を広めに並べる */
+.app-name { font-size: 19px; font-weight: 900; letter-spacing: .18em; }
 .hero-stage { height: 460px; }
 .hero-stage .wheel .band path { cursor: default; animation: wedge-in .7s cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 50%; }
 @keyframes wedge-in { from { opacity: 0; transform: scale(.94); } to { opacity: .94; transform: none; } }

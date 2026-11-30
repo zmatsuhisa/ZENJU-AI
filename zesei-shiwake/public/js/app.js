@@ -777,7 +777,6 @@ function renderSettings() {
 function saveS(rerender = true) {
   S = normalizeSettings(S);
   saveSettings(store, S);
-  renderDots();
   st.pdfs = null;
   if (rerender) renderSettings();
 }
@@ -869,9 +868,4 @@ window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => { if (isView('sort')) renderSort(); }, 120);
 });
-// 題名の横の丸（輪に出している業者さんの色）
-function renderDots() {
-  $('#app-dots').innerHTML = wheelTrades(S).map((t) => `<b style="background:${t.color}"></b>`).join('');
-}
-renderDots();
 route();
