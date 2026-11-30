@@ -11,8 +11,8 @@ let S = loadSettings(store);
 const st = {
   photos: [], // {id,url,w,h,date,marks:[{id}|{name,color}],excluded,decided}
   cur: -1, // しわけ中の写真の番号
-  pick: [], // いま選んでいる印（2つ選ぶときに1つ目をためる）
-  two: false, // 2つ選ぶ
+  pick: [], // いま選んでいる印（2つ・3つ選ぶときにためる）
+  multi: 1, // いくつ選ぶか（2回たたくと2、3回たたくと3）
   history: [], // 1つ戻る用
   loading: 0, loaded: 0,
   pdfs: null, // できたPDF [{name,color,file,count,main}]
@@ -243,8 +243,8 @@ function showCard(p) {
   paintFrame(marks, p.excluded && !st.pick.length);
   $('#card-label').innerHTML = p.excluded && !st.pick.length ? `【PDFに入れない】${labelHtml([], dateFor(p))}` : labelHtml(marks, dateFor(p));
   const mode = $('#card-mode');
-  mode.hidden = !st.two;
-  if (st.two) mode.textContent = st.pick.length ? '2つ目の色へ払う' : '2つ選べます：1つ目の色へ払う';
+  mode.hidden = st.multi < 2;
+  if (st.multi > 1) mode.textContent = st.pick.length ? `${st.pick.length + 1}つ目の色へ払う` : `${st.multi}つ選べます：1つ目の色へ払う`;
 }
 
 function paintFrame(marks, excluded) {
@@ -253,11 +253,13 @@ function paintFrame(marks, excluded) {
   card.style.background = f.background;
 }
 
-// 枠の色。2つのときは左半分が1つ目、右半分が2つ目
+// 枠の色。2つ・3つのときは左から順に同じ幅で塗り分ける
 function frame(marks, excluded) {
   const inner = 'linear-gradient(#f4f4f4,#f4f4f4) padding-box';
-  if (marks[1]) {
-    return { border: 'transparent', background: `${inner}, linear-gradient(90deg, ${marks[0].color} 50%, ${marks[1].color} 50%) border-box` };
+  if (marks.length > 1) {
+    const k = marks.length;
+    const stops = marks.map((m, i) => `${m.color} ${((i / k) * 100).toFixed(2)}% ${(((i + 1) / k) * 100).toFixed(2)}%`).join(', ');
+    return { border: 'transparent', background: `${inner}, linear-gradient(90deg, ${stops}) border-box` };
   }
   return { border: marks[0] ? marks[0].color : excluded ? '#c8c8c8' : '#ffffff', background: '#f4f4f4' };
 }
@@ -268,8 +270,8 @@ function labelHtml(marks, date) {
   return marks.length ? `${esc(`【${marks.map((m) => m.name).join('・')}】`)}${d}` : d;
 }
 
-// ---- 指の動き：払う・2回たたく・長押し ----
-let drag = null, lastTap = 0, pressTimer = 0, redoing = false;
+// ---- 指の動き：払う・2回／3回たたく・長押し ----
+let drag = null, taps = 0, tapTimer = 0, pressTimer = 0, redoing = false;
 
 card.addEventListener('pointerdown', (e) => {
   if (e.button > 0) return;
@@ -300,8 +302,10 @@ card.addEventListener('pointerup', () => {
   drag = null;
   aim(-1);
   if (!moved) {
-    const now = performance.now();
-    if (now - lastTap < 330) { lastTap = 0; toggleTwo(); } else lastTap = now;
+    // たたいた回数を数えて、少し待ってから決める（2回＝2つ、3回＝3つ）
+    taps++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { const n = taps; taps = 0; if (n >= 2) setMulti(Math.min(3, n)); }, 340);
     snapBack();
     return;
   }
@@ -334,16 +338,16 @@ function snapBack() {
   card.style.transform = 'translate(-50%,-50%)';
 }
 
-function toggleTwo() {
+function setMulti(n) {
   if (st.pick.length) return; // 1つ目を選んだあとは切り替えない
-  st.two = !st.two;
+  st.multi = st.multi === n ? 1 : n; // 同じ回数でもう一度たたくと、1つに戻る
   showCard(curPhoto());
 }
 
 function flyAndPick(mark, dx, dy) {
   const p = curPhoto();
   if (!p) return;
-  const last = st.pick.length + 1 >= (st.two ? 2 : 1);
+  const last = st.pick.length + 1 >= st.multi;
   const m = Math.hypot(dx, dy) || 1, far = Math.hypot(stage.clientWidth, stage.clientHeight);
   if (last) {
     card.classList.add('anim');
@@ -355,14 +359,14 @@ function flyAndPick(mark, dx, dy) {
   }
 }
 
-// 印を1つ決める。2つ選ぶときは1つ目をためて、写真を真ん中に戻す。
+// 印を1つ決める。2つ・3つ選ぶときは決まるまでためて、写真を真ん中に戻す。
 function pick(mark) {
   const p = curPhoto();
   if (!p) return;
   if (!st.pick.length) st.history.push({ id: p.id, prev: snap(p) });
   const dup = st.pick.some((m) => sameMark(m, mark));
   if (!dup) st.pick.push(mark);
-  if (st.two && st.pick.length < 2) {
+  if (st.pick.length < st.multi) {
     showCard(p); snapBack();
     $('#undo-btn').disabled = false;
     return;
@@ -379,7 +383,7 @@ function excludeCurrent() {
 
 function commit(p, next) {
   Object.assign(p, next);
-  st.pick = []; st.two = false; st.pdfs = null; redoing = false;
+  st.pick = []; st.multi = 1; st.pdfs = null; redoing = false;
   if (navigator.vibrate) navigator.vibrate(10);
   st.cur = nextUndecided(st.cur);
   renderSort(false);
@@ -395,7 +399,7 @@ function nextUndecided(from) {
 }
 
 function undo() {
-  if (st.pick.length) { // 2つ選ぶ途中なら、1つ目を取り消すだけ
+  if (st.pick.length) { // 2つ・3つ選ぶ途中なら、選んだ分を取り消すだけ
     st.pick = [];
     const h = st.history.pop();
     if (h) restore(h);
@@ -405,7 +409,7 @@ function undo() {
   const h = st.history.pop();
   if (!h) return;
   restore(h);
-  st.two = false; st.pdfs = null;
+  st.multi = 1; st.pdfs = null;
   redoing = true;
   renderSort(false);
 }
@@ -429,7 +433,7 @@ function openSheet() {
   const p = curPhoto();
   if (!p) return;
   snapBack();
-  const first = st.pick[0] && !st.two ? st.pick[0] : null;
+  const first = st.pick[0] && st.multi < 2 ? st.pick[0] : null;
   const m = resolveMark(first || p.marks[0], S);
   sel = m ? { id: (first || p.marks[0]).id || null, name: m.name, color: m.color } : { id: null, name: '', color: '' };
   $('#sheet-free').value = sel.id ? '' : sel.name;
@@ -475,7 +479,7 @@ $('#sheet-colors').addEventListener('input', (e) => {
 sheet.addEventListener('close', () => {
   const v = sheet.returnValue;
   sheet.returnValue = '';
-  if (v === 'exclude') { st.pick = []; st.two = false; excludeCurrent(); return; }
+  if (v === 'exclude') { st.pick = []; st.multi = 1; excludeCurrent(); return; }
   if (v !== 'ok' || !sel.name || !sel.color) return;
   const t = sel.id && S.trades.find((x) => x.id === sel.id);
   const mark = t && t.color === sel.color ? { id: t.id } : { name: sel.name, color: sel.color };
@@ -530,7 +534,7 @@ $('#groups').addEventListener('click', (e) => {
   if (!b) return;
   const i = st.photos.findIndex((p) => String(p.id) === b.dataset.id);
   if (i < 0) return;
-  st.cur = i; st.pick = []; st.two = false; redoing = true;
+  st.cur = i; st.pick = []; st.multi = 1; redoing = true;
   location.hash = '#sort';
 });
 
@@ -646,7 +650,10 @@ async function drawCell(g, p, cell) {
   g.save();
   roundRect(g, cell.x, cell.y, cell.w, cell.h, 14); g.clip();
   g.fillStyle = marks[0].color; g.fillRect(cell.x, cell.y, cell.w, cell.h);
-  if (marks[1]) { g.fillStyle = marks[1].color; g.fillRect(cell.x + cell.w / 2, cell.y, cell.w / 2, cell.h); }
+  for (let i = 1; i < marks.length; i++) { // 2つ・3つのときは左から同じ幅で塗り分ける
+    g.fillStyle = marks[i].color;
+    g.fillRect(cell.x + (cell.w * i) / marks.length, cell.y, cell.w / marks.length + 1, cell.h);
+  }
   g.restore();
   const inner = { x: cell.x + ft, y: cell.y + ft, w: cell.w - ft * 2, h: cell.h - ft * 2 };
   g.fillStyle = '#f2f2f2'; g.fillRect(inner.x, inner.y, inner.w, inner.h);
@@ -816,7 +823,7 @@ document.addEventListener('click', (e) => {
     ask('取り込んだ写真と仕分けを全部消しますか？', '全部消す').then((ok) => {
       if (!ok) return;
       st.photos.forEach((p) => URL.revokeObjectURL(p.url));
-      Object.assign(st, { photos: [], cur: -1, pick: [], two: false, history: [], pdfs: null });
+      Object.assign(st, { photos: [], cur: -1, pick: [], multi: 1, history: [], pdfs: null });
       location.hash = '#sort';
       route();
     });
