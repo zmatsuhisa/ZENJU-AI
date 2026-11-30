@@ -862,6 +862,13 @@ body.sw-open { overflow: hidden; }
 
 .toast-btn { margin-left: 4px; border: 0; border-radius: var(--pill); padding: 4px 12px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 700; }
 
+/* スマホでは指で押しやすく（チェック欄と「← 戻る」を大きく） */
+@media (max-width: 760px) {
+  .task { grid-template-columns: 30px minmax(0, 1fr) auto; }
+  .task input[type=checkbox] { width: 24px; height: 24px; margin-top: 0; }
+  .back { display: inline-flex; align-items: center; min-height: 36px; padding-right: 12px; }
+}
+
 /* MO の見出しの WK・MOチェックリスト */
 .wkmo-link { color: var(--orange); white-space: nowrap; }
 .wkmo-link:hover { color: #d97406; border-color: var(--orange); }
@@ -1243,7 +1250,8 @@ body.sw-open { overflow: hidden; }
     listMenu && (listMenu.hidden = !settings || !["list", "months", "all", "ki", "done"].includes(name), listMenu.onclick = null, listMenu.setAttribute("aria-expanded", "false"));
   }
   // 引渡し日を過ぎた案件は、一覧・全体から外して「引渡し済みの物件」（右上の三本線から開く）で扱う
-  var handedOver = (p, today) => !!(p.hikiwatashi && p.hikiwatashi < today);
+  // 引渡し日が目安（工程表に日付なし）のときは、過ぎていても引渡し済みとは見なさない（一覧に残して「引渡日を確認」と出す）
+  var handedOver = (p, today) => !!(p.hikiwatashi && p.hikiwatashi < today && !p.hikiwatashiGuess);
   function matchFilter(p, today, filter) {
     if (handedOver(p, today)) return !1;
     if (filter === "all") return !0;
@@ -1800,7 +1808,8 @@ ${body}
     };
     back.querySelectorAll("[data-lf]").forEach((input) => {
       input.oninput = () => {
-        v[input.dataset.lf] = input.value, preview.innerHTML = letterHTML(v, type), store();
+        let k = input.dataset.lf;
+        v[k] = input.value, input.closest("label").querySelector("small").textContent = v[k] !== base[k] ? "手で直した値" : LETTER_FIELDS.find((f) => f[0] === k)[2], preview.innerHTML = letterHTML(v, type), store();
       };
     }), back.onclick = async (e) => {
       if (e.target === back || e.target.closest("[data-close]")) return close();
@@ -1860,7 +1869,9 @@ ${body}
         if (!count) return toast("手で変えられる項目はありません（自動の項目は工程表の日付で決まります）");
         // claude.ai の中では confirm() が止められて何も起きないので、すぐ変えて「元に戻す」を出す
         let before = manual.map((t) => [t.id, t.done]), ids = manual.filter((t) => t.done !== done).map((t) => t.id);
+        let here = location.hash;
         save(ids, { done }), toastAction(`「${ph.name}」の${count}件を${done ? "チェックしました" : "外しました"}`, "元に戻す", () => {
+          if (location.hash !== here) return;
           let on = before.filter(([id, x]) => x && ids.includes(id)).map(([id]) => id), off = before.filter(([id, x]) => !x && ids.includes(id)).map(([id]) => id);
           on.length && save(on, { done: !0 }), off.length && save(off, { done: !1 });
         });
@@ -1892,17 +1903,19 @@ ${body}
       let r = await api("/api/projects/" + encodeURIComponent(currentId) + "/tasks", { ids, ...patch });
       for (let id of ids) {
         let t = current.phases.flatMap((ph) => ph.items).find((item) => item.id === id);
-        t && (typeof patch.done == "boolean" && (t.done = patch.done, t.doneAt = patch.done ? t.doneAt || current.today : null, t.by = patch.done && r.by || ""), typeof patch.note == "string" && (t.note = patch.note));
+        t && (typeof patch.done == "boolean" && !t.auto && (t.done = patch.done, t.doneAt = patch.done ? t.doneAt || current.today : null, t.by = patch.done && r.by || ""), typeof patch.note == "string" && (t.note = patch.note));
       }
       for (let ph of current.phases) ph.done = ph.items.filter((t) => t.done).length;
-      current.project.done = current.phases.reduce((sum, ph) => sum + ph.done, 0), onCurrentPage() && draw2();
+      return current.project.done = current.phases.reduce((sum, ph) => sum + ph.done, 0), onCurrentPage() && draw2(), !0;
     } catch (err) {
       onCurrentPage() && $app.querySelectorAll(".task input[type=checkbox]").forEach((box) => {
         box.checked = !!find(box.closest(".task").dataset.id)?.done;
       }), toast("保存できませんでした：" + err.message);
+      return !1;
     } finally {
+      // 自動チェックの項目は、工程表の日付で決まるので押せないままにする
       pendingSaves--, onCurrentPage() && $app.querySelectorAll(".task input[type=checkbox], [data-all]").forEach((control) => {
-        control.disabled = pendingSaves > 0;
+        control.disabled = pendingSaves > 0 || !!control.closest(".task.auto");
       });
     }
   }
@@ -1941,11 +1954,11 @@ ${body}
       k === "close" ? closeSwipe() : k === "undo" ? undoSwipe() : k === "tpl" ? sw.queue[sw.pos] && openTemplate(sw.queue[sw.pos].id) : k === "memo" ? openMemo() : act(k);
     }, document.addEventListener("keydown", swipeKey), renderSwipe();
   }
-  function closeSwipe() {
-    sw && (sw.el.remove(), document.body.classList.remove("sw-open"), document.removeEventListener("keydown", swipeKey), sw = null, draw2());
+  function closeSwipe(redraw = !0) {
+    sw && (sw.el.remove(), document.body.classList.remove("sw-open"), document.removeEventListener("keydown", swipeKey), sw = null, redraw && draw2());
   }
   function swipeKey(e) {
-    if (!sw || document.querySelector(".tpl-backdrop") || e.target.closest?.("textarea, input")) return;
+    if (!sw || sw.el.querySelector(".sw-memo") || document.querySelector(".tpl-backdrop") || e.target.closest?.("textarea, input")) return;
     let f = { ArrowRight: () => act("ok"), ArrowLeft: () => act("later"), ArrowUp: openMemo, Escape: closeSwipe, Backspace: undoSwipe }[e.key];
     f && (e.preventDefault(), f());
   }
@@ -2015,8 +2028,13 @@ ${body}
     let item = sw.queue[sw.pos];
     if (!item) return;
     sw.busy = !0;
-    let t = find(item.id), dir = kind === "later" ? -1 : 1;
-    sw.undo.push({ item, pos: sw.pos, kind, done: t.done, note: t.note }), sw.queue.splice(sw.pos, 1), kind === "later" ? (sw.queue.push(item), sw.pos >= sw.queue.length - 1 && (sw.pos = 0)) : (sw.pos >= sw.queue.length && (sw.pos = 0), save([item.id], kind === "na" ? { done: !0, note: t.note ? `${t.note}（対象外）` : "対象外" } : { done: !0 }));
+    let t = find(item.id), dir = kind === "later" ? -1 : 1, entry = { item, pos: sw.pos, kind, done: t.done, note: t.note }, naNote = t.note.includes("対象外") ? t.note.slice(0, 200) : t.note ? `${t.note.slice(0, 195)}（対象外）` : "対象外", mine = sw;
+    sw.undo.push(entry), sw.queue.splice(sw.pos, 1), kind === "later" ? (sw.queue.push(item), sw.pos >= sw.queue.length - 1 && (sw.pos = 0)) : (sw.pos >= sw.queue.length && (sw.pos = 0), save([item.id], kind === "na" ? { done: !0, note: naNote } : { done: !0 }).then((ok) => {
+      // 保存できなかったら、カードを元の場所に戻す
+      if (ok || sw !== mine) return;
+      let u = sw.undo.indexOf(entry);
+      u >= 0 && sw.undo.splice(u, 1), sw.queue.includes(item) || sw.queue.splice(Math.min(entry.pos, sw.queue.length), 0, item), sw.pos = sw.queue.indexOf(item), sw.busy || renderSwipe();
+    }));
     let finish = () => sw && renderSwipe();
     if (!card || matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
     card.style.setProperty(kind === "later" ? "--later" : "--ok", 1), card.style.transition = "transform .26s ease-in, opacity .26s ease-in", card.style.transform = `translate(${dir * (innerWidth + 200)}px, -60px) rotate(${dir * 26}deg)`, card.style.opacity = "0", setTimeout(finish, 260);
@@ -2042,7 +2060,7 @@ ${body}
       if (b) {
         if (sheet.remove(), b.dataset.m === "save" && ta.value !== t.note) {
           let v = ta.value.replace(/\s*\n\s*/g, " ");
-          await save([item.id], { note: v }), toast("メモを残しました"), sw && renderSwipe();
+          await save([item.id], { note: v }) && (toast("メモを残しました"), sw && renderSwipe());
         }
       }
     };
@@ -2336,7 +2354,8 @@ ${body}
   setReload(route);
   // デモ版の帯（demoBanner）と各ページの見出し（pageHead）は、画面を広く使うため出さない
   window.addEventListener("hashchange", () => {
-    document.querySelectorAll(".tpl-backdrop").forEach((x) => x.remove()), window.scrollTo(0, 0), route();
+    // 別のページへ移ったら、文面の窓・スワイプ・「元に戻す」のお知らせを閉じる（前の案件に効いてしまわないように）
+    document.querySelectorAll(".tpl-backdrop").forEach((x) => x.remove()), closeSwipe(!1), document.getElementById("toast").hidden = !0, window.scrollTo(0, 0), route();
   });
   route();
 })();
