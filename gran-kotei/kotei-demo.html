@@ -851,10 +851,21 @@ body.sw-open { overflow: hidden; }
 .letter-pdf { position: fixed; left: -10000px; top: 0; width: 794px; }
 .letter-pdf .paper { max-width: none; box-shadow: none; }
 
+/* 工程の見出しの全部チェック（✅ に似た絵） */
+.all-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: -6px -8px -6px 0;
+  border: 0; border-radius: 10px; background: transparent; padding: 0; }
+.all-btn svg { width: 28px; height: 28px; transition: transform .12s ease; }
+.all-btn:hover { background: rgba(0,0,0,.04); }
+.all-btn:hover:not(.on) svg rect { stroke: var(--green); }
+.all-btn:hover:not(.on) svg path { stroke: #8fd0a0; }
+.all-btn:active svg { transform: scale(.9); }
+.all-btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+@media (max-width: 760px) { .phase-h .prog { margin-left: auto; } }
+
 /* MO の見出しの WK・MOチェックリスト */
 .wkmo-link { color: var(--orange); white-space: nowrap; }
 .wkmo-link:hover { color: #d97406; border-color: var(--orange); }
-@media (max-width: 760px) { .phase-h .wkmo-link { order: 5; margin-left: 0; } }
+@media (max-width: 760px) { .phase-h .wkmo-link { margin-left: 0; padding: 8px 12px; } }
 
 /* デモ版の帯 */
 .demo-banner{margin:10px auto 0;max-width:1180px;padding:9px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f9c13c;color:#6b4a00;font-size:12px;line-height:1.6}
@@ -1527,10 +1538,8 @@ body.sw-open { overflow: hidden; }
     <div class="phase-h">
       <span class="t">${esc(ph.name)}</span>
       ${ph.name === "MO" ? `<a class="btn btn-sm wkmo-link" href="${WKMO_URL}" target="_blank" rel="noopener" title="WK・MOチェックを別のタブで開きます">WK・MOチェックリスト</a>` : ""}
-      <button class="btn btn-sm" data-all="${esc(ph.name)}" data-done="${allDone ? "false" : "true"}">
-        ${allDone ? "全部外す" : "全部チェック"}
-      </button>
       <span class="prog">${ph.done}/${ph.total}</span>
+      <button class="all-btn${allDone ? " on" : ""}" type="button" data-all="${esc(ph.name)}" data-done="${allDone ? "false" : "true"}" aria-label="${allDone ? "この工程を全部外す" : "この工程を全部チェック"}" title="${allDone ? "全部外す" : "全部チェック"}">${allDone ? ALL_ON : ALL_OFF}</button>
     </div>
     ${items.length ? `<ul class="tasks">${items.map(task).join("")}</ul>` : '<div class="pad small muted">このフェーズは全部チェック済みです</div>'}
   </section>`;
@@ -1558,6 +1567,8 @@ body.sw-open { overflow: hidden; }
   }
 
   // 図面の版の食い違いを、資料照合アプリで確かめる項目
+  // 工程の見出しの「全部チェック／全部外す」は ✅ に似た絵で出す（絵文字そのままは端末で見た目が変わるので、自前の絵にする）
+  var ALL_ON = '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="7" fill="#2f9e44"/><path d="M7.5 14.5l4.2 4.2 8.8-9.4" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>', ALL_OFF = '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="6.5" fill="#fff" stroke="#c9c9c9" stroke-width="2"/><path d="M7.5 14.5l4.2 4.2 8.8-9.4" fill="none" stroke="#d5d5d5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // MO の工程の見出しに、WK・MOチェック（別のアプリ）を開くボタンを出す
   var WKMO_URL = "https://claude.ai/artifact/B1yHVqNH76si1goGRpimkB";
   var SHOGO_URL = "https://claude.ai/artifact/71yDqPRdYtKbsrMt77RQ3Q", SHOGO_TASKS = /* @__PURE__ */ new Set(["t019", "t026", "t040", "t043", "t044", "t047", "t052"]);
