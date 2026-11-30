@@ -865,7 +865,12 @@ body.sw-open { overflow: hidden; }
 /* MO の見出しの WK・MOチェックリスト */
 .wkmo-link { color: var(--orange); white-space: nowrap; }
 .wkmo-link:hover { color: #d97406; border-color: var(--orange); }
-@media (max-width: 760px) { .phase-h .wkmo-link { margin-left: 0; padding: 8px 12px; } }
+.wkmo-link { padding: 5px 12px; font-size: 12px; line-height: 1.5; }
+/* スマホでも見出しを1行に収める（ボタンを小さくし、折り返さない） */
+@media (max-width: 760px) {
+  .phase-h:has(.wkmo-link) { flex-wrap: nowrap; gap: 8px; }
+  .phase-h .wkmo-link { margin-left: 0; padding: 4px 10px; min-height: 0; font-size: 12px; letter-spacing: 0; }
+}
 
 /* デモ版の帯 */
 .demo-banner{margin:10px auto 0;max-width:1180px;padding:9px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f9c13c;color:#6b4a00;font-size:12px;line-height:1.6}
