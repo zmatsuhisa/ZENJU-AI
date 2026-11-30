@@ -137,3 +137,51 @@
   .prow .pn small { display: block; margin-left: 0; }
   .toast { bottom: auto; top: 120px; max-width: calc(100vw - 32px); text-align: center; }
 }
+
+/* =========================================================
+   しわけ画面の見た目 5つ（.stage[data-look]）
+   ========================================================= */
+.wheel .paper, .wheel .edge { pointer-events: none; }
+
+/* 2. 夜：黒い面に色が光る */
+.stage[data-look="night"] { background: #14161b; box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.06); }
+.stage[data-look="night"] .wheel path { opacity: .62; stroke: #14161b; stroke-width: 2; }
+.stage[data-look="night"] .wheel.aiming path { opacity: .2; }
+.stage[data-look="night"] .wheel.aiming path.on { opacity: 1; }
+.stage[data-look="night"] .wlabel { background: rgba(20,22,27,.55); border-color: rgba(255,255,255,.14); color: rgba(255,255,255,.9); font-weight: 400; letter-spacing: .2em; box-shadow: none; }
+.stage[data-look="night"] .wlabel i { box-shadow: 0 0 10px 2px var(--c); }
+.stage[data-look="night"] .wlabel.on { background: #fff; color: #14161b; }
+.stage[data-look="night"] .pcardx { border-color: #23262d; box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.08); }
+.stage[data-look="night"] ~ .hint { color: var(--muted); }
+
+/* 3. 線：白い面、縁に色の帯だけ */
+.stage[data-look="line"] { background: #fff; }
+.stage[data-look="line"] .wheel path { opacity: 0; stroke: #ececec; stroke-width: 1; }
+.stage[data-look="line"] .wheel path[data-i] { opacity: 1; fill-opacity: 0; }
+.stage[data-look="line"] .wheel.aiming path.on { fill-opacity: .16; }
+.stage[data-look="line"] .wlabel { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  color: var(--ink); font-weight: 500; letter-spacing: .22em; padding: 2px 0; border-bottom: 2px solid var(--c); border-radius: 0; }
+.stage[data-look="line"] .wlabel i { display: none; }
+.stage[data-look="line"] .wlabel.on { background: none; color: var(--ink); font-weight: 700; transform: translate(-50%, -50%) scale(1.12); }
+.stage[data-look="line"] .pcardx { border-color: #fff; box-shadow: 0 1px 0 #eee, 0 18px 40px rgba(0,0,0,.12); }
+
+/* 4. オーロラ：色をぼかして混ぜる */
+.stage[data-look="aurora"] { background: #fdfcfb; }
+.stage[data-look="aurora"] .wheel path { opacity: .55; stroke: none; }
+.stage[data-look="aurora"] .wheel.aiming path { opacity: .25; }
+.stage[data-look="aurora"] .wheel.aiming path.on { opacity: .95; }
+.stage[data-look="aurora"] .wlabel { background: rgba(255,255,255,.35); border-color: rgba(255,255,255,.7); font-weight: 400; letter-spacing: .2em; color: #2b2b2b; }
+.stage[data-look="aurora"] .wlabel i { display: none; }
+.stage[data-look="aurora"] .pcardx { border-color: rgba(255,255,255,.85); box-shadow: 0 24px 60px rgba(60,40,90,.25); }
+
+/* 5. 和紙：生成りの紙に、くすんだ色と明朝 */
+.stage[data-look="washi"] { background: #f3ede2; }
+.stage[data-look="washi"] .wheel path { opacity: .3; stroke: #f3ede2; stroke-width: 2; filter: saturate(.55); }
+.stage[data-look="washi"] .wheel.aiming path { opacity: .12; }
+.stage[data-look="washi"] .wheel.aiming path.on { opacity: .62; }
+.stage[data-look="washi"] .wlabel { background: rgba(250,246,238,.82); border: 1px solid rgba(120,100,70,.25); border-radius: 2px; box-shadow: none;
+  font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 500; letter-spacing: .3em; color: #3b3328; padding: 4px 10px 4px 12px; }
+.stage[data-look="washi"] .wlabel i { border-radius: 1px; width: 6px; height: 14px; box-shadow: none; }
+.stage[data-look="washi"] .wlabel.on { background: #3b3328; color: #f6f1e7; }
+.stage[data-look="washi"] .pcardx { border-color: #faf7f1; border-radius: 3px; box-shadow: 0 14px 34px rgba(80,60,30,.22); }
+.stage[data-look="washi"] .clabel { font-family: "Shippori Mincho", serif; border-radius: 2px; }

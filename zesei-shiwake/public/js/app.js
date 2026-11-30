@@ -160,25 +160,57 @@ function sizeStage() {
   stage.style.height = `${h}px`;
 }
 
+// 見た目（設定で選ぶ）。glass=すりガラス / night=夜 / line=線 / aurora=オーロラ / washi=和紙
+const LOOKS = ['glass', 'night', 'line', 'aurora', 'washi'];
+function currentLook() {
+  const q = new URLSearchParams(location.search).get('look');
+  return LOOKS.includes(q) ? q : LOOKS.includes(S.look) ? S.look : 'glass';
+}
+
 function renderWheel() {
   const w = stage.clientWidth, h = stage.clientHeight;
   const trades = wheelTrades(S), n = trades.length;
+  const look = currentLook();
+  stage.dataset.look = look;
   wheel.setAttribute('viewBox', `0 0 ${w} ${h}`);
   const cx = w / 2, cy = h / 2, R = Math.hypot(w, h);
-  let svg = '';
-  trades.forEach((t, i) => {
+  const wedge = (i) => {
     const a0 = -90 + (360 / n) * i, a1 = a0 + 360 / n;
     let d = `M${cx},${cy}`;
     for (let a = a0; a <= a1 + 0.01; a += Math.min(3, (a1 - a0) / 4)) {
       d += ` L${(cx + R * Math.cos((a * Math.PI) / 180)).toFixed(1)},${(cy + R * Math.sin((a * Math.PI) / 180)).toFixed(1)}`;
     }
-    svg += `<path d="${d} Z" fill="${t.color}" data-i="${i}"></path>`;
-  });
-  // まん中ほど白く抜けて、透けて見えるように重ねる
-  const glow = `<defs><radialGradient id="wglow" cx="50%" cy="50%" r="${Math.round((R / Math.max(w, h)) * 50)}%">
-    <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".55"/>
-    <stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
-  wheel.innerHTML = glow + svg + `<rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/>`;
+    return `${d} Z`;
+  };
+  const rr = Math.round((R / Math.max(w, h)) * 50);
+  const center = (color, a0, a1, a2) => `<radialGradient id="wglow" cx="50%" cy="50%" r="${rr}%">
+    <stop offset="0" stop-color="${color}" stop-opacity="${a0}"/><stop offset=".35" stop-color="${color}" stop-opacity="${a1}"/>
+    <stop offset="1" stop-color="${color}" stop-opacity="${a2}"/></radialGradient>`;
+  let defs = '', body = '', top = '';
+  if (look === 'line') {
+    // 面は塗らず、縁に色の帯。狙うと面がうっすら色づく
+    trades.forEach((t, i) => {
+      defs += `<clipPath id="wc${i}"><path d="${wedge(i)}"/></clipPath>`;
+      body += `<path d="${wedge(i)}" fill="${t.color}" data-i="${i}"></path>`;
+      top += `<rect class="edge" clip-path="url(#wc${i})" x="0" y="0" width="${w}" height="${h}" fill="none" stroke="${t.color}" stroke-width="14"/>`;
+    });
+  } else {
+    trades.forEach((t, i) => { body += `<path d="${wedge(i)}" fill="${t.color}" data-i="${i}"></path>`; });
+  }
+  if (look === 'glass') { defs += center('#fff', 0.95, 0.55, 0); top += `<rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/>`; }
+  if (look === 'night') { defs += center('#14161b', 1, 0.82, 0.1); top += `<rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/>`; }
+  if (look === 'aurora') {
+    defs += `<filter id="wblur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${Math.round(Math.min(w, h) / 9)}"/></filter>`;
+    defs += center('#fff', 0.9, 0.4, 0);
+    body = `<g filter="url(#wblur)">${body}</g>`;
+    top += `<rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/>`;
+  }
+  if (look === 'washi') {
+    defs += `<filter id="wpaper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  0 0 0 .09 0"/></filter>`;
+    defs += center('#f6f1e7', 0.97, 0.6, 0);
+    top += `<rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/><rect class="paper" width="${w}" height="${h}" filter="url(#wpaper)"/>`;
+  }
+  wheel.innerHTML = `<defs>${defs}</defs>${body}${top}`;
   wlabels.innerHTML = trades.map((t, i) => {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
     const x = Math.min(w - 50, Math.max(50, cx + pt.x * 0.84));
