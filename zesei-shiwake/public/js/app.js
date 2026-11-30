@@ -191,10 +191,16 @@ function drawWheel(box, svgEl, labelsEl) {
     }
     svg += `<path d="${d} Z" fill="${t.color}" data-i="${i}"></path>`;
   });
+  // 色と色の区切りは、オレンジの点線
+  let seps = '';
+  for (let i = 0; i < n; i++) {
+    const a = ((-90 + (360 / n) * i) * Math.PI) / 180;
+    seps += `<line class="sep" x1="${cx}" y1="${cy}" x2="${(cx + R * Math.cos(a)).toFixed(1)}" y2="${(cy + R * Math.sin(a)).toFixed(1)}"/>`;
+  }
   const m = `${svgEl.id}-band`;
   svgEl.innerHTML = `<defs><mask id="${m}"><rect width="${w}" height="${h}" fill="#fff"/>`
     + `<rect x="${band}" y="${band}" width="${w - band * 2}" height="${h - band * 2}" rx="${hole}" fill="#000"/></mask></defs>`
-    + `<g class="tint">${svg}</g><g class="band" mask="url(#${m})">${svg}</g>`;
+    + `<g class="tint">${svg}</g><g class="band" mask="url(#${m})">${svg}${seps}</g>`;
   // 名前は帯の中に。左右の帯は縦書き
   labelsEl.innerHTML = trades.map((t, i) => {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);

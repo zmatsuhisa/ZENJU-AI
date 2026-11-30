@@ -369,11 +369,12 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 /* 北欧：落ち着いた色をべた塗り、すき間は生成り。狙っている色だけ残して、ほかは薄くする */
 .wheel { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* 色の帯（額縁）。まん中はくり抜いて、狙っている色だけうっすら透かす */
-.wheel .band path { opacity: .94; stroke: #f0f0f0; stroke-width: 6; stroke-linejoin: round; transition: opacity .18s; cursor: pointer; }
+.wheel .band path { opacity: .94; stroke: none; transition: opacity .18s; cursor: pointer; }
 .wheel .tint path { opacity: 0; stroke: none; pointer-events: none; transition: opacity .18s; }
 .wheel.aiming .band path { opacity: .3; }
 .wheel.aiming .band path.on { opacity: 1; }
 .wheel.aiming .tint path.on { opacity: .16; }
+.wheel .sep { stroke: var(--orange); stroke-width: 5; stroke-dasharray: .1 10; filter: drop-shadow(0 0 1.5px rgba(255,255,255,.9)); stroke-linecap: round; pointer-events: none; }
 .wlabel {
   position: absolute; z-index: 3; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
   color: var(--t); font-size: 12px; font-weight: 700; letter-spacing: .2em; transition: transform .18s;
@@ -1169,10 +1170,16 @@ function drawWheel(box, svgEl, labelsEl) {
     }
     svg += `<path d="${d} Z" fill="${t.color}" data-i="${i}"></path>`;
   });
+  // 色と色の区切りは、オレンジの点線
+  let seps = '';
+  for (let i = 0; i < n; i++) {
+    const a = ((-90 + (360 / n) * i) * Math.PI) / 180;
+    seps += `<line class="sep" x1="${cx}" y1="${cy}" x2="${(cx + R * Math.cos(a)).toFixed(1)}" y2="${(cy + R * Math.sin(a)).toFixed(1)}"/>`;
+  }
   const m = `${svgEl.id}-band`;
   svgEl.innerHTML = `<defs><mask id="${m}"><rect width="${w}" height="${h}" fill="#fff"/>`
     + `<rect x="${band}" y="${band}" width="${w - band * 2}" height="${h - band * 2}" rx="${hole}" fill="#000"/></mask></defs>`
-    + `<g class="tint">${svg}</g><g class="band" mask="url(#${m})">${svg}</g>`;
+    + `<g class="tint">${svg}</g><g class="band" mask="url(#${m})">${svg}${seps}</g>`;
   // 名前は帯の中に。左右の帯は縦書き
   labelsEl.innerHTML = trades.map((t, i) => {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
