@@ -809,26 +809,27 @@ body.sw-open { overflow: hidden; }
 /* 紙（A4）。中の位置と大きさは紙の幅に合わせて伸び縮みする（--u が 1pt 分） */
 .paper { container-type: inline-size; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 210 / 297; background: #fff;
   box-shadow: 0 2px 10px rgba(0,0,0,.12); overflow: hidden; }
-.letter { --u: calc(100cqw / 612); position: relative; height: 100%; color: #111;
-  font-family: "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif; font-weight: 400; font-size: calc(var(--u) * 8.3); line-height: 1; }
-/* 中身のまとまり（高さ 546pt）を紙の上下・左右の真ん中に置く。中の位置はまとまりの上端から */
-.letter .l-in { position: absolute; left: 0; width: 100%; top: calc(50% - var(--u) * 273); height: calc(var(--u) * 546); }
-.l-in > * { position: absolute; margin: 0; white-space: pre; }
-.letter .l-to { left: calc(var(--u) * 52.3); top: calc(var(--u) * 0); font-size: calc(var(--u) * 10); }
-.letter .l-title { left: calc(var(--u) * 63); width: calc(var(--u) * 486); top: calc(var(--u) * 29.6); padding-bottom: calc(var(--u) * 5);
-  border-bottom: calc(var(--u) * .9) solid #111; text-align: center; font-size: calc(var(--u) * 15.4); font-weight: 400; letter-spacing: 0; }
-.letter .l-body { left: 50%; transform: translateX(-50%); top: calc(var(--u) * 65.1); line-height: calc(var(--u) * 13.47); }
-.letter .l-dots { left: calc(var(--u) * 50); width: calc(var(--u) * 512); top: calc(var(--u) * 319.2); height: 0; border: 0;
-  border-top: calc(var(--u) * 1.1) dotted #111; }
-.letter .l-row { left: calc(var(--u) * 65.8); top: calc(var(--u) * (339 + var(--i) * 21.8)); font-size: calc(var(--u) * 11.7); }
-.letter .l-row span { display: inline-block; width: calc(var(--u) * 107.7); }
+.letter { --u: calc(100cqw / 595); display: flex; flex-direction: column; height: 100%; padding: calc(var(--u) * 60) calc(var(--u) * 62) calc(var(--u) * 56);
+  color: #111; font-family: "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif; font-weight: 400; font-size: calc(var(--u) * 10.5); line-height: 1.8; }
+.letter p { margin: 0; }
+.letter .l-to { font-size: calc(var(--u) * 11.5); }
+.letter .l-title { margin: calc(var(--u) * 18) 0 calc(var(--u) * 22); padding-bottom: calc(var(--u) * 7); border-bottom: calc(var(--u) * .9) solid #111;
+  text-align: center; font-size: calc(var(--u) * 18); font-weight: 400; letter-spacing: .06em; line-height: 1.4; }
+/* 本文と工事名称などの欄は、左の端をそろえて紙の左右の中央に置く */
+.letter .l-mid { display: grid; grid-template-columns: 1fr max-content 1fr; }
+.letter .l-body { grid-column: 2; white-space: pre; line-height: calc(var(--u) * 18.5); }
+.letter .l-dots { grid-column: 1 / -1; width: 100%; height: 0; margin: calc(var(--u) * 18) 0 calc(var(--u) * 14); border: 0; border-top: calc(var(--u) * 1.1) dotted #555; }
+.letter .l-rows { grid-column: 2; font-size: calc(var(--u) * 12.5); line-height: calc(var(--u) * 24); }
+.letter .l-row span { display: inline-block; width: calc(var(--u) * 100); }
 .letter .l-row b { font-weight: 400; }
-.letter .l-logo { left: calc(var(--u) * 306); top: calc(var(--u) * 449.4); width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
+/* 差出人欄は右下。ロゴと会社名を同じ高さに並べ、下の行は左の端をそろえる */
+.letter .l-from { margin: auto 0 0 auto; width: max-content; font-size: calc(var(--u) * 9.5); line-height: 1.7; }
+.letter .l-co { display: flex; align-items: center; gap: calc(var(--u) * 9); font-size: calc(var(--u) * 11); margin-bottom: calc(var(--u) * 6); }
+.letter .l-logo { position: relative; flex: none; width: calc(var(--u) * 20); height: calc(var(--u) * 20); }
 .letter .l-logo i { position: absolute; background: #F6AB00; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.letter .l-co { left: calc(var(--u) * 362.1); top: calc(var(--u) * 450.9); }
-.letter .l-tel { left: calc(var(--u) * 362.1); top: calc(var(--u) * 478.2); font-size: calc(var(--u) * 7.5); }
-.letter .l-staff { right: calc(var(--u) * 112); top: calc(var(--u) * 491.7); }
-.letter .l-thanks { left: calc(var(--u) * 362.1); top: calc(var(--u) * 518.8); font-size: calc(var(--u) * 7.5); line-height: calc(var(--u) * 13.5); }
+.letter .l-tel, .letter .l-staff, .letter .l-thanks { padding-left: calc(var(--u) * 29); }
+.letter .l-staff { font-size: calc(var(--u) * 10.5); }
+.letter .l-thanks { margin-top: calc(var(--u) * 14); }
 @media (max-width: 760px) {
   .l-form { grid-template-columns: 1fr; }
   .l-preview { padding: 8px; margin-left: -6px; margin-right: -6px; }
@@ -1684,7 +1685,7 @@ ${body}
       staff: p.kantoku || ""
     };
   }
-  // スプレッドシートの清書（Noto Serif JP・行の切れ目・位置）に合わせる。位置は紙の幅を 612 とした値（pt）で置く。本文だけは紙の中央に寄せる
+  // スプレッドシートの清書（Noto Serif JP・行の切れ目）に合わせ、A4 全体を使って整える。上のまとまりは上の余白から、差出人欄は下の余白に合わせる
   function letterHTML(v) {
     let e = (k) => esc(v[k] || "【" + LETTER_FIELDS.find((f) => f[0] === k)[1] + "】"), body = [
       "拝啓、時下益々ご清栄のことと、お慶び申し上げます。",
@@ -1706,18 +1707,21 @@ ${body}
       "何かご質問等ございましたらお手数ですが下記の担当まで",
       "ご連絡下さいますようお願い申し上げます。"
     ], rows = [["工事名称：", `${e("name")} ${e("kind")}`], ["工事会社：", "株式会社グランハウス"], ["工事予定日：", `${e("start")}～${e("end")}`], ["上棟予定日：", e("frame")]];
-    return `<div class="paper"><article class="letter" aria-label="近隣挨拶状"><div class="l-in">
+    return `<div class="paper"><article class="letter" aria-label="近隣挨拶状">
     <p class="l-to">ご近隣の皆様へ</p>
     <h2 class="l-title">${e("kind")} 着工のご案内とお願い</h2>
-    <div class="l-body">${body.join("\n")}</div>
-    <hr class="l-dots">
-    ${rows.map(([k, x], i) => `<div class="l-row" style="--i:${i}"><span>${k}</span><b>${x}</b></div>`).join("")}
-    <span class="l-logo" aria-hidden="true"><i style="left:0.000%;top:0.000%;width:100.000%;height:22.917%;border-radius:3.1%/3.1%"></i><i style="left:0.000%;top:0.000%;width:22.917%;height:100.000%;border-radius:3.1%/3.1%"></i><i style="left:36.458%;top:38.542%;width:63.542%;height:22.917%;border-radius:3.1%/3.1%"></i><i style="left:36.458%;top:77.083%;width:63.542%;height:22.917%;border-radius:3.1%/3.1%"></i><i style="left:36.458%;top:38.542%;width:23.958%;height:61.458%;border-radius:0"></i></span>
-    <p class="l-co">グランハウス一級建築士事務所</p>
-    <p class="l-tel">TEL:058-201-2060/FAX:058-201-2061</p>
-    <p class="l-staff">担当者：${e("staff")}</p>
-    <p class="l-thanks">いつも、ご協力頂きありがとうございます。<br>今後とも、何卒よろしくお願いいたします。</p>
-  </div></article></div>`;
+    <div class="l-mid">
+      <div class="l-body">${body.join("\n")}</div>
+      <hr class="l-dots">
+      <div class="l-rows">${rows.map(([k, x]) => `<div class="l-row"><span>${k}</span><b>${x}</b></div>`).join("")}</div>
+    </div>
+    <div class="l-from">
+      <p class="l-co"><span class="l-logo" aria-hidden="true"><i style="left:0.000%;top:0.000%;width:100.000%;height:22.917%;border-radius:3.1%/3.1%"></i><i style="left:0.000%;top:0.000%;width:22.917%;height:100.000%;border-radius:3.1%/3.1%"></i><i style="left:36.458%;top:38.542%;width:63.542%;height:22.917%;border-radius:3.1%/3.1%"></i><i style="left:36.458%;top:77.083%;width:63.542%;height:22.917%;border-radius:3.1%/3.1%"></i><i style="left:36.458%;top:38.542%;width:23.958%;height:61.458%;border-radius:0"></i></span><span>グランハウス一級建築士事務所</span></p>
+      <p class="l-tel">TEL:058-201-2060／FAX:058-201-2061</p>
+      <p class="l-staff">担当者：${e("staff")}</p>
+      <p class="l-thanks">いつも、ご協力頂きありがとうございます。<br>今後とも、何卒よろしくお願いいたします。</p>
+    </div>
+  </article></div>`;
   }
   function openLetter(id) {
     let t = find(id), p = d.project, key = `letter.${p.kouban}`, base = letterDefaults(p), saved = {};
