@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-title" content="工程フロー">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Poppins:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Noto+Serif+JP:wght@400;700&family=Poppins:wght@500;600;700&display=swap">
   <!-- ?v= は直したCSSが携帯やブラウザの控えに残らないようにするための印。見た目を直したら数字を上げる -->
   <style>
 /* 工程フローチャート
@@ -803,44 +803,50 @@ body.sw-open { overflow: hidden; }
 .l-form label small { color: var(--muted); font-weight: 500; }
 .l-form input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fafafa; font-size: 14px; }
 .l-form input:focus { outline: 2px solid var(--orange); outline-offset: 0; background: #fff; }
-.l-preview { margin-bottom: 14px; padding: 14px; border-radius: 14px; background: #e9e9e9; overflow: auto; }
-.letter { max-width: 640px; margin: 0 auto; padding: 36px 44px 40px; background: #fff; color: #111; box-shadow: 0 2px 10px rgba(0,0,0,.12);
-  font-family: "Zen Kaku Gothic New", "Yu Mincho", serif; font-size: 13.5px; line-height: 1.9; }
-.letter p { margin: 0 0 14px; }
-.letter .l-to { font-size: 15px; }
-.letter .l-title { margin: 10px 0 22px; text-align: center; font-size: 19px; font-weight: 700; letter-spacing: .08em; }
-.letter .l-note { padding-left: 1em; text-indent: -1em; }
-.letter .l-info { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 22px 0 26px 1.5em; }
-.letter .l-info dt { margin: 0; }
-.letter .l-info dd { margin: 0; font-weight: 700; }
-.letter .l-from { margin-left: auto; width: fit-content; line-height: 1.7; }
-.letter .l-staff { display: inline-block; margin-top: 6px; font-weight: 700; }
-.letter .l-thanks { margin: 22px 0 0; text-align: right; }
+.l-preview { margin-bottom: 14px; padding: 14px; border-radius: 14px; background: #e9e9e9; }
 .tpl-letter .tpl-acts { flex-wrap: wrap; }
+
+/* 紙（A4）。中の位置と大きさは紙の幅に合わせて伸び縮みする（--u が 1pt 分） */
+.paper { container-type: inline-size; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 210 / 297; background: #fff;
+  box-shadow: 0 2px 10px rgba(0,0,0,.12); overflow: hidden; }
+.letter { --u: calc(100cqw / 612); position: relative; height: 100%; color: #111;
+  font-family: "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", serif; font-weight: 400; font-size: calc(var(--u) * 8.3); line-height: 1; }
+.letter > * { position: absolute; margin: 0; white-space: pre; }
+.letter .l-to { left: calc(var(--u) * 52.3); top: calc(var(--u) * 55.8); font-size: calc(var(--u) * 10); }
+.letter .l-title { left: calc(var(--u) * 63); width: calc(var(--u) * 486); top: calc(var(--u) * 85.4); padding-bottom: calc(var(--u) * 5);
+  border-bottom: calc(var(--u) * .9) solid #111; text-align: center; font-size: calc(var(--u) * 15.4); font-weight: 400; letter-spacing: 0; }
+.letter .l-body { left: 50%; transform: translateX(-50%); top: calc(var(--u) * 120.9); line-height: calc(var(--u) * 13.47); }
+.letter .l-dots { left: calc(var(--u) * 50); width: calc(var(--u) * 512); top: calc(var(--u) * 375); height: 0; border: 0;
+  border-top: calc(var(--u) * 1.1) dotted #111; }
+.letter .l-row { left: calc(var(--u) * 65.8); top: calc(var(--u) * (394.8 + var(--i) * 21.8)); font-size: calc(var(--u) * 11.7); }
+.letter .l-row span { display: inline-block; width: calc(var(--u) * 107.7); }
+.letter .l-row b { font-weight: 400; }
+.letter .l-logo { left: calc(var(--u) * 306); top: calc(var(--u) * 527); width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
+.letter .l-logo i { position: absolute; background: #F6AB00; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.letter .l-co { left: calc(var(--u) * 362.1); top: calc(var(--u) * 528.5); }
+.letter .l-tel { left: calc(var(--u) * 362.1); top: calc(var(--u) * 555.8); font-size: calc(var(--u) * 7.5); }
+.letter .l-staff { right: calc(var(--u) * 112); top: calc(var(--u) * 569.3); }
+.letter .l-thanks { left: calc(var(--u) * 362.1); top: calc(var(--u) * 596.4); font-size: calc(var(--u) * 7.5); line-height: calc(var(--u) * 13.5); }
 @media (max-width: 760px) {
   .l-form { grid-template-columns: 1fr; }
   .l-preview { padding: 8px; margin-left: -6px; margin-right: -6px; }
-  .letter { padding: 22px 18px 26px; font-size: 12.5px; }
-  .letter .l-title { font-size: 16px; }
   .tpl-letter .tpl-acts .btn, .tpl-letter .tpl-acts .btn-ghost { flex: 1 1 40%; min-height: 44px; }
 }
 /* 印刷するのは挨拶状の1枚だけ（挨拶状を開いているときは、共有メニューの印刷でもこの形になる） */
 @media print {
-  @page { size: A4; margin: 18mm 20mm; }
+  @page { size: A4; margin: 0; }
   body:has(.tpl-letter) { background: #fff; padding: 0; }
   body:has(.tpl-letter)::before { display: none; }
   body:has(.tpl-letter) > :not(.tpl-backdrop) { display: none !important; }
   body:has(.tpl-letter) .tpl-backdrop { position: static; display: block; padding: 0; background: none; }
   body:has(.tpl-letter) .tpl { width: auto; max-height: none; overflow: visible; padding: 0; box-shadow: none; border-radius: 0; }
   body:has(.tpl-letter) .tpl > :not(.l-preview) { display: none !important; }
-  body:has(.tpl-letter) .l-preview { padding: 0; background: none; overflow: visible; }
-  body:has(.tpl-letter) .letter { max-width: none; padding: 0; box-shadow: none; font-size: 11.5pt; line-height: 2; }
-  body:has(.tpl-letter) .letter .l-title { font-size: 16pt; }
+  body:has(.tpl-letter) .l-preview { margin: 0; padding: 0; background: none; }
+  body:has(.tpl-letter) .paper { width: 210mm; max-width: none; height: 297mm; box-shadow: none; }
 }
-/* PDF にするときの A4 の紙（画面の外で描いて写す） */
-.letter-pdf { position: fixed; left: -10000px; top: 0; width: 794px; min-height: 1123px; padding: 68px 76px; background: #fff; }
-.letter-pdf .letter { max-width: none; padding: 0; box-shadow: none; font-size: 15px; line-height: 2; }
-.letter-pdf .letter .l-title { font-size: 21px; }
+/* PDF にするときの A4 の紙（画面の外で描いて写す。96dpi の A4 幅） */
+.letter-pdf { position: fixed; left: -10000px; top: 0; width: 794px; }
+.letter-pdf .paper { max-width: none; box-shadow: none; }
 
 /* デモ版の帯 */
 .demo-banner{margin:10px auto 0;max-width:1180px;padding:9px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f9c13c;color:#6b4a00;font-size:12px;line-height:1.6}
@@ -1678,25 +1684,40 @@ ${body}
       staff: p.kantoku || ""
     };
   }
+  // スプレッドシートの清書（Noto Serif JP・行の切れ目・位置）に合わせる。位置は紙の幅を 612 とした値（pt）で置く。本文だけは紙の中央に寄せる
   function letterHTML(v) {
-    let e = (k) => esc(v[k] || "【" + LETTER_FIELDS.find((f) => f[0] === k)[1] + "】");
-    return `<article class="letter" aria-label="近隣挨拶状">
+    let e = (k) => esc(v[k] || "【" + LETTER_FIELDS.find((f) => f[0] === k)[1] + "】"), body = [
+      "拝啓、時下益々ご清栄のことと、お慶び申し上げます。",
+      "平素は格別のご高配を賜り、厚くお礼申し上げます。",
+      "",
+      `この度、${e("start")}から着工の運びとなりましたので`,
+      "ご挨拶にお伺い致しました。工事期間中は細心の注意を払い、",
+      "安全を最優先に心掛けますが、騒音やホコリ、工事関係車両など",
+      "ご迷惑をお掛けする場合もあるかと思います。",
+      "何卒ご協力お願い致します。また、都合により祝日にも",
+      "作業を行う場合がありますが、重ねてお願い申し上げます。",
+      "",
+      "※上棟日は、クレーン車などの大型車両が出入りし、朝早くから",
+      "　作業を行います。道路を一時的に使わせていただく場合が",
+      "　ございますので、ご協力をお願いいたします。",
+      "※天候などにより、日程が変わる場合がございます。",
+      "",
+      "※お留守の場合、この書面でのご挨拶にさせて頂いておりますので、",
+      "何かご質問等ございましたらお手数ですが下記の担当まで",
+      "ご連絡下さいますようお願い申し上げます。"
+    ], rows = [["工事名称：", `${e("name")} ${e("kind")}`], ["工事場所：", e("place")], ["工事会社：", "株式会社グランハウス"], ["工事予定日：", `${e("start")}～${e("end")}`], ["上棟予定日：", e("frame")]];
+    return `<div class="paper"><article class="letter" aria-label="近隣挨拶状">
     <p class="l-to">ご近隣の皆様へ</p>
     <h2 class="l-title">${e("kind")} 着工のご案内とお願い</h2>
-    <p>拝啓、時下益々ご清栄のことと、お慶び申し上げます。<br>平素は格別のご高配を賜り、厚くお礼申し上げます。</p>
-    <p>この度、${e("start")}から着工の運びとなりましたのでご挨拶にお伺い致しました。工事期間中は細心の注意を払い、安全を最優先に心掛けますが、騒音やホコリ、工事関係車両などご迷惑をお掛けする場合もあるかと思います。何卒ご協力お願い致します。また、都合により祝日にも作業を行う場合がありますが、重ねてお願い申し上げます。</p>
-    <p class="l-note">※上棟日は、クレーン車などの大型車両が出入りし、朝早くから作業を行います。道路を一時的に使わせていただく場合がございますので、ご協力をお願いいたします。<br>※天候などにより、日程が変わる場合がございます。</p>
-    <p>※お留守の場合、この書面でのご挨拶にさせて頂いておりますので、何かご質問等ございましたらお手数ですが下記の担当までご連絡下さいますようお願い申し上げます。</p>
-    <dl class="l-info">
-      <dt>工事名称：</dt><dd>${e("name")} ${e("kind")}</dd>
-      <dt>工事場所：</dt><dd>${e("place")}</dd>
-      <dt>工事会社：</dt><dd>株式会社グランハウス</dd>
-      <dt>工事予定日：</dt><dd>${e("start")}～${e("end")}</dd>
-      <dt>上棟予定日：</dt><dd>${e("frame")}</dd>
-    </dl>
-    <div class="l-from">グランハウス一級建築士事務所<br>TEL:058-201-2060/FAX:058-201-2061<br><span class="l-staff">担当者：${e("staff")}</span></div>
+    <div class="l-body">${body.join("\n")}</div>
+    <hr class="l-dots">
+    ${rows.map(([k, x], i) => `<div class="l-row" style="--i:${i}"><span>${k}</span><b>${x}</b></div>`).join("")}
+    <span class="l-logo" aria-hidden="true"><i style="left:0.000%;top:0.000%;width:100.000%;height:22.917%;border-radius:3.1%/3.1%"></i><i style="left:0.000%;top:0.000%;width:22.917%;height:100.000%;border-radius:3.1%/3.1%"></i><i style="left:36.458%;top:38.542%;width:63.542%;height:22.917%;border-radius:3.1%/3.1%"></i><i style="left:36.458%;top:77.083%;width:63.542%;height:22.917%;border-radius:3.1%/3.1%"></i><i style="left:36.458%;top:38.542%;width:23.958%;height:61.458%;border-radius:0"></i></span>
+    <p class="l-co">グランハウス一級建築士事務所</p>
+    <p class="l-tel">TEL:058-201-2060/FAX:058-201-2061</p>
+    <p class="l-staff">担当者：${e("staff")}</p>
     <p class="l-thanks">いつも、ご協力頂きありがとうございます。<br>今後とも、何卒よろしくお願いいたします。</p>
-  </article>`;
+  </article></div>`;
   }
   function openLetter(id) {
     let t = find(id), p = d.project, key = `letter.${p.kouban}`, base = letterDefaults(p), saved = {};
@@ -1754,7 +1775,8 @@ ${body}
     try {
       await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"), await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"), await document.fonts?.ready;
       page.className = "letter-pdf", page.innerHTML = letterHTML(v), document.body.append(page);
-      let canvas = await window.html2canvas(page, { scale: 2.5, backgroundColor: "#ffffff", useCORS: !0 }), pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), w = 210, h = w * canvas.height / canvas.width;
+      let paper = page.querySelector(".paper");
+      let canvas = await window.html2canvas(paper, { scale: 2.5, backgroundColor: "#ffffff", useCORS: !0 }), pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), w = 210, h = w * canvas.height / canvas.width;
       h > 297 && (w = 297 * canvas.width / canvas.height, h = 297), pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", (210 - w) / 2, 0, w, h);
       let blob = pdf.output("blob"), filename = `近隣挨拶状_${v.name || "物件"}.pdf`, downloads = window.claude?.use ? await window.claude.use("downloads") : null;
       if (downloads) {
