@@ -795,6 +795,49 @@ body.sw-open { overflow: hidden; }
 @media (max-width: 760px) { .sw-nm { font-size: 20px; } }
 @media (prefers-reduced-motion: reduce) { .sw-card { transition: none !important; } }
 
+/* ---------- 2026-12-01 近隣挨拶状（A4・1枚） ---------- */
+.tpl-letter { width: min(820px, 100%); }
+.l-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin: 10px 0 14px; }
+.l-form label { display: grid; gap: 4px; min-width: 0; }
+.l-form label span { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.l-form label small { color: var(--muted); font-weight: 500; }
+.l-form input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fafafa; font-size: 14px; }
+.l-form input:focus { outline: 2px solid var(--orange); outline-offset: 0; background: #fff; }
+.l-preview { margin-bottom: 14px; padding: 14px; border-radius: 14px; background: #e9e9e9; overflow: auto; }
+.letter { max-width: 640px; margin: 0 auto; padding: 36px 44px 40px; background: #fff; color: #111; box-shadow: 0 2px 10px rgba(0,0,0,.12);
+  font-family: "Zen Kaku Gothic New", "Yu Mincho", serif; font-size: 13.5px; line-height: 1.9; }
+.letter p { margin: 0 0 14px; }
+.letter .l-to { font-size: 15px; }
+.letter .l-title { margin: 10px 0 22px; text-align: center; font-size: 19px; font-weight: 700; letter-spacing: .08em; }
+.letter .l-note { padding-left: 1em; text-indent: -1em; }
+.letter .l-info { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 22px 0 26px 1.5em; }
+.letter .l-info dt { margin: 0; }
+.letter .l-info dd { margin: 0; font-weight: 700; }
+.letter .l-from { margin-left: auto; width: fit-content; line-height: 1.7; }
+.letter .l-staff { display: inline-block; margin-top: 6px; font-weight: 700; }
+.letter .l-thanks { margin: 22px 0 0; text-align: right; }
+.tpl-letter .tpl-acts { flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .l-form { grid-template-columns: 1fr; }
+  .l-preview { padding: 8px; margin-left: -6px; margin-right: -6px; }
+  .letter { padding: 22px 18px 26px; font-size: 12.5px; }
+  .letter .l-title { font-size: 16px; }
+  .tpl-letter .tpl-acts .btn, .tpl-letter .tpl-acts .btn-ghost { flex: 1 1 40%; min-height: 44px; }
+}
+/* 印刷するのは挨拶状の1枚だけ */
+@media print {
+  @page { size: A4; margin: 18mm 20mm; }
+  body.printing { background: #fff; padding: 0; }
+  body.printing::before { display: none; }
+  body.printing > :not(.tpl-backdrop) { display: none !important; }
+  body.printing .tpl-backdrop { position: static; display: block; padding: 0; background: none; }
+  body.printing .tpl { width: auto; max-height: none; overflow: visible; padding: 0; box-shadow: none; border-radius: 0; }
+  body.printing .tpl > :not(.l-preview) { display: none !important; }
+  body.printing .l-preview { padding: 0; background: none; overflow: visible; }
+  body.printing .letter { max-width: none; padding: 0; box-shadow: none; font-size: 11.5pt; line-height: 2; }
+  body.printing .letter .l-title { font-size: 16pt; }
+}
+
 /* デモ版の帯 */
 .demo-banner{margin:10px auto 0;max-width:1180px;padding:9px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f9c13c;color:#6b4a00;font-size:12px;line-height:1.6}
 .demo-banner button{margin-left:6px;border:1px solid #f7890a;background:#fff;color:#c86a00;border-radius:999px;padding:2px 10px;font:inherit;cursor:pointer}
@@ -1603,7 +1646,99 @@ ${body}
 施主様名義へのライフラインの切り替えをお願いいたします。`)
     };
   })();
+  // 近隣挨拶状（A4・1枚）。もとは Drive の「近隣挨拶状 清書テンプレート（上棟日追加・1枚版）」。
+  // 【項目】は工程表から自動で入れ、直した値はこの端末に案件ごとに残す
+  var LETTER_TASKS = /* @__PURE__ */ new Set(["t034", "t065"]), LETTER_FIELDS = [
+    ["kind", "工事種別", "設定"],
+    ["name", "物件名", "工程表のお客様名"],
+    ["place", "工事場所", "工程表の建築地"],
+    ["start", "着工時期", "工程表の着工"],
+    ["end", "完成時期", "工程表の引渡"],
+    ["frame", "上棟日", "工程表の上棟"],
+    ["staff", "担当者", "工程表の監督"]
+  ];
+  function jun(iso) {
+    if (!iso) return "";
+    let day = Number(iso.slice(8, 10));
+    return `${Number(iso.slice(0, 4))}年${Number(iso.slice(5, 7))}月${day <= 10 ? "上旬" : day <= 20 ? "中旬" : "下旬"}`;
+  }
+  function letterDefaults(p) {
+    let sur = String(p.customer || "").trim().split(/[\s　]+/)[0].replace(/様.*$/, "");
+    return {
+      kind: "新築工事",
+      name: sur ? `${sur}様邸` : "",
+      place: p.address || "",
+      start: jun(p.chakkou),
+      end: jun(p.hikiwatashi),
+      frame: jun(p.joutou) || "決まり次第ご案内いたします",
+      staff: p.kantoku || ""
+    };
+  }
+  function letterHTML(v) {
+    let e = (k) => esc(v[k] || "【" + LETTER_FIELDS.find((f) => f[0] === k)[1] + "】");
+    return `<article class="letter" aria-label="近隣挨拶状">
+    <p class="l-to">ご近隣の皆様へ</p>
+    <h2 class="l-title">${e("kind")} 着工のご案内とお願い</h2>
+    <p>拝啓、時下益々ご清栄のことと、お慶び申し上げます。<br>平素は格別のご高配を賜り、厚くお礼申し上げます。</p>
+    <p>この度、${e("start")}から着工の運びとなりましたのでご挨拶にお伺い致しました。工事期間中は細心の注意を払い、安全を最優先に心掛けますが、騒音やホコリ、工事関係車両などご迷惑をお掛けする場合もあるかと思います。何卒ご協力お願い致します。また、都合により祝日にも作業を行う場合がありますが、重ねてお願い申し上げます。</p>
+    <p class="l-note">※上棟日は、クレーン車などの大型車両が出入りし、朝早くから作業を行います。道路を一時的に使わせていただく場合がございますので、ご協力をお願いいたします。<br>※天候などにより、日程が変わる場合がございます。</p>
+    <p>※お留守の場合、この書面でのご挨拶にさせて頂いておりますので、何かご質問等ございましたらお手数ですが下記の担当までご連絡下さいますようお願い申し上げます。</p>
+    <dl class="l-info">
+      <dt>工事名称：</dt><dd>${e("name")} ${e("kind")}</dd>
+      <dt>工事場所：</dt><dd>${e("place")}</dd>
+      <dt>工事会社：</dt><dd>株式会社グランハウス</dd>
+      <dt>工事予定日：</dt><dd>${e("start")}～${e("end")}</dd>
+      <dt>上棟予定日：</dt><dd>${e("frame")}</dd>
+    </dl>
+    <div class="l-from">グランハウス一級建築士事務所<br>岐阜県岐阜市茜部新所一丁目223<br>TEL:058-201-2060/FAX:058-201-2061<br><span class="l-staff">担当者：${e("staff")}</span></div>
+    <p class="l-thanks">いつも、ご協力頂きありがとうございます。<br>今後とも、何卒よろしくお願いいたします。</p>
+  </article>`;
+  }
+  function openLetter(id) {
+    let t = find(id), p = d.project, key = `letter.${p.kouban}`, base = letterDefaults(p), saved = {};
+    try {
+      saved = JSON.parse(localGet(key, "{}")) || {};
+    } catch {
+    }
+    let v = { ...base, ...saved }, back = document.createElement("div");
+    back.className = "tpl-backdrop", back.innerHTML = `<div class="card tpl tpl-letter" role="dialog" aria-modal="true" aria-label="近隣挨拶状">
+      <div class="tpl-h"><strong>${esc(t.name)}：近隣挨拶状</strong><button class="list-drawer-close" type="button" data-close aria-label="閉じる">×</button></div>
+      <p class="small muted">工程表から自動で入れています。違うところは下で直してください（直した値はこの端末に残ります）。上棟日が決まっていないときは「決まり次第ご案内いたします」と入ります。</p>
+      <div class="l-form">${LETTER_FIELDS.map(([k, label, src]) => `<label><span>${label}<small>${saved[k] !== void 0 && saved[k] !== base[k] ? "手で直した値" : src}</small></span><input data-lf="${k}" value="${esc(v[k])}"></label>`).join("")}</div>
+      <div class="l-preview">${letterHTML(v)}</div>
+      <div class="tpl-acts"><button class="btn" type="button" data-reset>工程表の値に戻す</button><button class="btn" type="button" data-copy>文章をコピー</button><button class="btn-ghost" type="button" data-print>印刷する</button></div>
+    </div>`, document.body.append(back);
+    let preview = back.querySelector(".l-preview"), opener = document.activeElement, close = () => {
+      back.remove(), document.body.classList.remove("printing"), opener?.focus?.();
+    }, store = () => {
+      let diff = Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== base[k]));
+      localSet(key, JSON.stringify(diff));
+    };
+    back.querySelectorAll("[data-lf]").forEach((input) => {
+      input.oninput = () => {
+        v[input.dataset.lf] = input.value, preview.innerHTML = letterHTML(v), store();
+      };
+    }), back.onclick = async (e) => {
+      if (e.target === back || e.target.closest("[data-close]")) return close();
+      if (e.target.closest("[data-reset]"))
+        return v = { ...base }, store(), back.querySelectorAll("[data-lf]").forEach((i) => i.value = v[i.dataset.lf]), back.querySelectorAll(".l-form small").forEach((s, i) => s.textContent = LETTER_FIELDS[i][2]), preview.innerHTML = letterHTML(v), toast("工程表の値に戻しました");
+      if (e.target.closest("[data-copy]")) {
+        let text = preview.querySelector(".letter").innerText;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          let ta = document.createElement("textarea");
+          ta.value = text, back.append(ta), ta.select(), document.execCommand("copy"), ta.remove();
+        }
+        return toast("文章をコピーしました");
+      }
+      e.target.closest("[data-print]") && (document.body.classList.add("printing"), window.print(), setTimeout(() => document.body.classList.remove("printing"), 500));
+    }, back.onkeydown = (e) => {
+      e.key === "Escape" && close();
+    }, back.querySelector("[data-close]").focus();
+  }
   function openTemplate(id) {
+    if (LETTER_TASKS.has(id)) return openLetter(id);
     let t = find(id), make = TEMPLATES[id];
     if (!t || !make) return;
     let back = document.createElement("div");
