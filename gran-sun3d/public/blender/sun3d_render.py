@@ -39,6 +39,11 @@ def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+# 色をはっきり決める部品（色は Blender の色：0〜1 の明るさ）
+FLAT = {'roads', 'road_lines', 'curbs', 'lot', 'water', 'ground', 'terrain'}
+FIXED = {'roads': (.075, .078, .082), 'road_lines': (.75, .74, .7), 'curbs': (.45, .44, .42), 'lot': (.16, .26, .1)}
+
+
 def material_tune():
     """名前で質感を整える（日照3Dで付けた名前：plan_glass・city_roofs など）"""
     for m in bpy.data.materials:
@@ -49,19 +54,20 @@ def material_tune():
         if not p:
             continue
         name = m.name.lower()
-        # 頂点の色（まわりの建物の外壁・屋根の色）を、元の色にかける
-        obj_has_color = any(o.data and getattr(o.data, 'color_attributes', None) and len(o.data.color_attributes) and m.name in [s.material.name for s in o.material_slots if s.material]
-                            for o in bpy.data.objects if o.type == 'MESH')
-        if obj_has_color and not any(n.type in ('VERTEX_COLOR', 'ATTRIBUTE', 'COLOR_ATTRIBUTE') for n in nt.nodes):
-            ca = nt.nodes.new('ShaderNodeVertexColor')
-            mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
-            src = p.inputs['Base Color'].links[0].from_socket if p.inputs['Base Color'].is_linked else None
-            if src:
-                nt.links.new(src, mix.inputs[6])
-            else:
-                mix.inputs[6].default_value = p.inputs['Base Color'].default_value
-            nt.links.new(ca.outputs['Color'], mix.inputs[7])
-            nt.links.new(mix.outputs[2], p.inputs['Base Color'])
+        # 道路・縁石・中央線・敷地は色をはっきり決める（読み込んだ色や透けを使わない）
+        if name in FIXED:
+            for inp in ('Base Color',) if name == 'lot' else ('Base Color', 'Alpha'):  # 敷地は形の切り抜き（透け）を残す
+                for l in list(p.inputs[inp].links):
+                    nt.links.remove(l)
+            p.inputs['Base Color'].default_value = (*FIXED[name], 1)
+            if name != 'lot':
+                p.inputs['Alpha'].default_value = 1
+            p.inputs['Roughness'].default_value = .85
+            try:
+                m.surface_render_method = 'DITHERED'
+            except Exception:
+                pass
+            continue
         if 'glass' in name:
             p.inputs['Roughness'].default_value = .04
             p.inputs['Metallic'].default_value = 0.0
@@ -77,8 +83,6 @@ def material_tune():
             p.inputs['Roughness'].default_value = .9
             if 'Subsurface Weight' in p.inputs:
                 p.inputs['Subsurface Weight'].default_value = .15
-        elif 'lot' in name:
-            p.inputs['Alpha'].default_value = min(p.inputs['Alpha'].default_value, .55)
 
 
 def setup(o):
@@ -106,6 +110,24 @@ def setup(o):
     out = nt.nodes.new('ShaderNodeOutputWorld')
     nt.links.new(sky.outputs['Color'], bg.inputs['Color']); nt.links.new(bg.outputs['Background'], out.inputs['Surface'])
 
+    # 道路・縁石・敷地・水路などの平らな部品で、下を向いた面を上向きに直す（裏から光が当たって真っ黒になるのを防ぐ）
+    for ob in bpy.data.objects:
+        if ob.type != 'MESH' or ob.name.split('.')[0] not in FLAT:
+            continue
+        me = ob.data
+        m3 = ob.matrix_world.to_3x3()
+        for poly in me.polygons:
+            if (m3 @ poly.normal).z < 0:
+                poly.flip()
+        up = (m3.inverted() @ Vector((0, 0, 1))).normalized()
+        try:  # 読み込んだ向きの情報（カスタム法線）も上向きにそろえる。地面の起伏はそのまま
+            if ob.name.split('.')[0] in ('terrain',):
+                me.normals_split_custom_set([(0, 0, 0)] * len(me.loops))
+            else:
+                me.normals_split_custom_set([tuple(up)] * len(me.loops))
+        except Exception:
+            pass
+        me.update()
     material_tune()
 
     # カメラ：日照3Dの今の視点（main）、または敷地の鳥の目（bird）・目線（eye）・南から（front）

@@ -44,6 +44,13 @@
   画面では Scripting で実行 → F12。コマンドでは `blender -b -P sun3d_render.py -- --out パース.png --view main|bird|eye|front --samples 64`
 - claude.ai の公開版では `downloads` の仕組みで保存する（ページが勝手には保存できないため。保存の前に確かめの画面が出る）
 
+### アプリの中で Blender に描かせる（パソコンで `npm start` したとき）
+- このパソコンに Blender（4.2 以降・無料）があれば、3Dページの下に「Blender で描き出す」が出る。視点（今の視点・鳥の目・南から・目線）と仕上がり（はやい 16・ふつう 48・きれい 160）を選んで押すと、
+  サーバーが `blender -b -P public/blender/sun3d_render.py` を動かし、できた絵をページに出す（「画像を保存」で png）
+- Blender の場所は環境変数 `BLENDER`（なければ PATH の `blender`）。描き出しは一度に1つ・20分で打ち切り。データはこのパソコンの外へ出ない
+- 目安：1600×1000・48 で数分（CPU）。道路・敷地など平らな部品は、裏向きの面を上向きに直してから描く（黒くならないように）
+- `GET /api/blender` … 使えるか・進み具合 ／ `POST /api/blender/render?view=&samples=&w=&h=` … 本文が glb、`X-Meta` に scene.json（base64）
+
 ## 動かし方
 ```
 cd gran-sun3d

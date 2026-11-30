@@ -782,11 +782,13 @@ async function renderBlender() {
     paused = false;
     const view = $('bview').value, samples = +$('bqual').value, t0 = Date.now();
     say('Blender で描いています…');
-    poll = setInterval(async () => { try { const j = await (await fetch('api/blender')).json(); const sec = Math.round((Date.now() - t0) / 1000); say(j.job && j.job.sample ? `Blender で描いています… ${j.job.sample}/${j.job.samples}（${sec}秒）` : `Blender で準備しています…（${sec}秒）`); } catch (e) {} }, 2000);
+    let running = true;
+    poll = setInterval(async () => { try { const j = await (await fetch('api/blender')).json(); if (!running) return; const sec = Math.round((Date.now() - t0) / 1000); say(j.job && j.job.sample ? `Blender で描いています… ${j.job.sample}/${j.job.samples}（${sec}秒）` : `Blender で準備しています…（${sec}秒）`); } catch (e) {} }, 2000);
     const meta64 = btoa(unescape(encodeURIComponent(JSON.stringify(meta))));
     const w = 1600, h = Math.round(w / Math.max(.6, Math.min(2.2, cam.aspect)));
     const r = await fetch(`api/blender/render?view=${view}&samples=${samples}&w=${w}&h=${h}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Meta': meta64 }, body: glb });
-    if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.error || ''; console.warn(j.log); } catch (e) {} throw new Error(m || r.status); }
+    if (!r.ok) { running = false; let m = ''; try { const j = await r.json(); m = j.error || ''; console.warn(j.log); } catch (e) {} throw new Error(m || r.status); }
+    running = false; clearInterval(poll);
     const blob = await r.blob(); if (bImgUrl) URL.revokeObjectURL(bImgUrl); bImgUrl = URL.createObjectURL(blob);
     $('bimg').src = bImgUrl; $('bout').hidden = false;
     $('bcap').textContent = `${meta.site}　${ds} ${meta.time}（太陽 ${dirName(s.az)}・高さ ${s.alt.toFixed(1)}°）・${$('bview').selectedOptions[0].textContent}・${Math.round((Date.now() - t0) / 1000)}秒`;
@@ -805,5 +807,5 @@ $('bsave').addEventListener('click', async () => {
 // 画質の切り替え（読み込み直して反映）
 document.querySelectorAll('[data-q]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.q === QUAL); b.addEventListener('click', () => { if (b.dataset.q === QUAL) return; try { localStorage.setItem('gos-sun-q', JSON.stringify(b.dataset.q)); } catch (e) {} location.reload(); }); });
 // 確認用（画面の操作には使わない）
-window.__sun3d = { cam, orbit, planArgs: () => planArgs(), select, setHeight, plan, planChanged, comparePlans, get B() { return B; }, get H() { return H; } };
+window.__sun3d = { cam, orbit, buildExport: () => buildExport(), planArgs: () => planArgs(), select, setHeight, plan, planChanged, comparePlans, get B() { return B; }, get H() { return H; } };
 })();
