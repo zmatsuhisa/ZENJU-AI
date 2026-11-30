@@ -805,6 +805,8 @@ body.sw-open { overflow: hidden; }
 .l-form input:focus { outline: 2px solid var(--orange); outline-offset: 0; background: #fff; }
 .l-preview { margin-bottom: 14px; padding: 14px; border-radius: 14px; background: #e9e9e9; }
 .tpl-letter .tpl-acts { flex-wrap: wrap; }
+.l-type { margin-top: 10px; }
+.l-type button { border: 1px solid var(--line); }
 
 /* 紙（A4）。中の位置と大きさは紙の幅に合わせて伸び縮みする（--u が 1pt 分） */
 .paper { container-type: inline-size; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 210 / 297; background: #fff;
@@ -1717,8 +1719,29 @@ ${body}
     };
   }
   // スプレッドシートの清書（Noto Serif JP・行の切れ目）に合わせ、A4 全体を使って整える。上のまとまりは上の余白から、差出人欄は下の余白に合わせる
-  function letterHTML(v) {
-    let e = (k) => esc(v[k] || "【" + LETTER_FIELDS.find((f) => f[0] === k)[1] + "】"), body = [
+  // type: "start"（着工のご案内）／"frame"（上棟のご案内。上棟の前に配る）
+  function letterHTML(v, type = "start") {
+    let e = (k) => esc(v[k] || "【" + LETTER_FIELDS.find((f) => f[0] === k)[1] + "】"), frameDate = v.frame && v.frame !== "決まり次第ご案内いたします" ? e("frame") : "", body = type === "frame" ? [
+      "拝啓、時下益々ご清栄のことと、お慶び申し上げます。",
+      "平素は格別のご高配を賜り、厚くお礼申し上げます。",
+      "",
+      "工事期間中は、何かとご迷惑をお掛けしております。",
+      frameDate ? `この度、${frameDate}に上棟を行う運びとなりましたので` : "この度、上棟を行う運びとなりましたので",
+      "ご挨拶にお伺い致しました。",
+      "上棟日は、クレーン車などの大型車両が出入りし、朝早くから",
+      "作業を行います。道路を一時的に使わせていただく場合が",
+      "ございますので、ご協力をお願いいたします。",
+      "作業中は細心の注意を払い、安全を最優先に心掛けますが、",
+      "騒音や工事関係車両など、ご迷惑をお掛けする場合もあるかと",
+      "思います。何卒ご協力お願い致します。",
+      "",
+      "※天候などにより、日程が変わる場合がございます。",
+      "※変更の際は、あらためてお知らせいたします。",
+      "",
+      "※お留守の場合、この書面でのご挨拶にさせて頂いておりますので、",
+      "何かご質問等ございましたらお手数ですが下記の担当まで",
+      "ご連絡下さいますようお願い申し上げます。"
+    ] : [
       "拝啓、時下益々ご清栄のことと、お慶び申し上げます。",
       "平素は格別のご高配を賜り、厚くお礼申し上げます。",
       "",
@@ -1737,10 +1760,10 @@ ${body}
       "※お留守の場合、この書面でのご挨拶にさせて頂いておりますので、",
       "何かご質問等ございましたらお手数ですが下記の担当まで",
       "ご連絡下さいますようお願い申し上げます。"
-    ], rows = [["工事名称：", `${e("name")} ${e("kind")}`], ["工事会社：", "株式会社グランハウス"], ["工事予定日：", `${e("start")}～${e("end")}`], ["上棟予定日：", e("frame")]];
+    ], rows = type === "frame" ? [["工事名称：", `${e("name")} ${e("kind")}`], ["工事会社：", "株式会社グランハウス"], ["上棟予定日：", e("frame")], ["工事予定日：", `${e("start")}～${e("end")}`]] : [["工事名称：", `${e("name")} ${e("kind")}`], ["工事会社：", "株式会社グランハウス"], ["工事予定日：", `${e("start")}～${e("end")}`], ["上棟予定日：", e("frame")]];
     return `<div class="paper"><article class="letter" aria-label="近隣挨拶状">
     <p class="l-to">ご近隣の皆様へ</p>
-    <h2 class="l-title">${e("kind")} 着工のご案内とお願い</h2>
+    <h2 class="l-title">${e("kind")} ${type === "frame" ? "上棟" : "着工"}のご案内とお願い</h2>
     <div class="l-mid">
       <div class="l-body">${body.join("\n")}</div>
       <hr class="l-dots">
@@ -1760,12 +1783,13 @@ ${body}
       saved = JSON.parse(localGet(key, "{}")) || {};
     } catch {
     }
-    let v = { ...base, ...saved }, back = document.createElement("div");
+    let v = { ...base, ...saved }, type = id === "t065" ? "frame" : "start", back = document.createElement("div");
     back.className = "tpl-backdrop", back.innerHTML = `<div class="card tpl tpl-letter" role="dialog" aria-modal="true" aria-label="近隣挨拶状">
       <div class="tpl-h"><strong>${esc(t.name)}：近隣挨拶状</strong><button class="list-drawer-close" type="button" data-close aria-label="閉じる">×</button></div>
       <p class="small muted">工程表から自動で入れています。違うところは下で直してください（直した値はこの端末に残ります）。上棟日が決まっていないときは「決まり次第ご案内いたします」と入ります。「印刷する」で動かないときは、共有メニューの印刷を使ってください（どちらも挨拶状の1枚だけが出ます）。</p>
+      <div class="seg l-type" role="group" aria-label="挨拶状の種類"><button type="button" data-lt="start" class="${type === "start" ? "on" : ""}" aria-pressed="${type === "start"}">着工のご案内</button><button type="button" data-lt="frame" class="${type === "frame" ? "on" : ""}" aria-pressed="${type === "frame"}">上棟のご案内</button></div>
       <div class="l-form">${LETTER_FIELDS.map(([k, label, src]) => `<label><span>${label}<small>${saved[k] !== void 0 && saved[k] !== base[k] ? "手で直した値" : src}</small></span><input data-lf="${k}" value="${esc(v[k])}"></label>`).join("")}</div>
-      <div class="l-preview">${letterHTML(v)}</div>
+      <div class="l-preview">${letterHTML(v, type)}</div>
       <div class="tpl-acts"><button class="btn" type="button" data-reset>工程表の値に戻す</button><button class="btn" type="button" data-copy>文章をコピー</button><button class="btn-ghost" type="button" data-print>印刷する</button></div>
     </div>`, document.body.append(back);
     let preview = back.querySelector(".l-preview"), opener = document.activeElement, close = () => {
@@ -1776,12 +1800,14 @@ ${body}
     };
     back.querySelectorAll("[data-lf]").forEach((input) => {
       input.oninput = () => {
-        v[input.dataset.lf] = input.value, preview.innerHTML = letterHTML(v), store();
+        v[input.dataset.lf] = input.value, preview.innerHTML = letterHTML(v, type), store();
       };
     }), back.onclick = async (e) => {
       if (e.target === back || e.target.closest("[data-close]")) return close();
+      let lt = e.target.closest("[data-lt]");
+      if (lt) return type = lt.dataset.lt, back.querySelectorAll("[data-lt]").forEach((x) => (x.classList.toggle("on", x === lt), x.setAttribute("aria-pressed", String(x === lt)))), preview.innerHTML = letterHTML(v, type);
       if (e.target.closest("[data-reset]"))
-        return v = { ...base }, store(), back.querySelectorAll("[data-lf]").forEach((i) => i.value = v[i.dataset.lf]), back.querySelectorAll(".l-form small").forEach((s, i) => s.textContent = LETTER_FIELDS[i][2]), preview.innerHTML = letterHTML(v), toast("工程表の値に戻しました");
+        return v = { ...base }, store(), back.querySelectorAll("[data-lf]").forEach((i) => i.value = v[i.dataset.lf]), back.querySelectorAll(".l-form small").forEach((s, i) => s.textContent = LETTER_FIELDS[i][2]), preview.innerHTML = letterHTML(v, type), toast("工程表の値に戻しました");
       if (e.target.closest("[data-copy]")) {
         let text = preview.querySelector(".letter").innerText;
         try {
@@ -2310,7 +2336,7 @@ ${body}
   setReload(route);
   // デモ版の帯（demoBanner）と各ページの見出し（pageHead）は、画面を広く使うため出さない
   window.addEventListener("hashchange", () => {
-    window.scrollTo(0, 0), route();
+    document.querySelectorAll(".tpl-backdrop").forEach((x) => x.remove()), window.scrollTo(0, 0), route();
   });
   route();
 })();
