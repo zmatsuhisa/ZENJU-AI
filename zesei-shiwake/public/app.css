@@ -185,3 +185,58 @@
 .stage[data-look="washi"] .wlabel.on { background: #3b3328; color: #f6f1e7; }
 .stage[data-look="washi"] .pcardx { border-color: #faf7f1; border-radius: 3px; box-shadow: 0 14px 34px rgba(80,60,30,.22); }
 .stage[data-look="washi"] .clabel { font-family: "Shippori Mincho", serif; border-radius: 2px; }
+
+/* ---------- 第2弾（配色も見直し） ---------- */
+/* A 北欧：落ち着いた色をべた塗り、すき間は白、真ん中は白い円 */
+.stage[data-look="nordic"] { background: #f7f5f0; }
+.stage[data-look="nordic"] .wheel path { opacity: .92; stroke: #f7f5f0; stroke-width: 7; stroke-linejoin: round; }
+.stage[data-look="nordic"] .wheel.aiming path { opacity: .3; }
+.stage[data-look="nordic"] .wheel.aiming path.on { opacity: 1; }
+.stage[data-look="nordic"] .wlabel { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  color: var(--t); font-weight: 700; letter-spacing: .2em; font-size: 12px; }
+.stage[data-look="nordic"] .wlabel i { display: none; }
+.stage[data-look="nordic"] .wlabel.on { background: none; color: var(--t); transform: translate(-50%, -50%) scale(1.15); }
+.stage[data-look="nordic"] .pcardx { border-color: #fff; border-radius: 18px; box-shadow: 0 18px 44px rgba(40,40,30,.22); }
+
+/* B パステル：明るい色をべた塗り、白い名札に色の丸 */
+.stage[data-look="pastel"] { background: #fff; }
+.stage[data-look="pastel"] .wheel path { opacity: .8; stroke: #fff; stroke-width: 5; }
+.stage[data-look="pastel"] .wheel.aiming path { opacity: .28; }
+.stage[data-look="pastel"] .wheel.aiming path.on { opacity: 1; }
+.stage[data-look="pastel"] .wlabel { background: #fff; border: 0; color: var(--ink-2); font-weight: 700; letter-spacing: .1em; box-shadow: 0 6px 16px rgba(0,0,0,.1); padding: 5px 13px 5px 10px; }
+.stage[data-look="pastel"] .wlabel i { width: 10px; height: 10px; box-shadow: none; }
+.stage[data-look="pastel"] .wlabel.on { background: var(--c); color: var(--t); }
+.stage[data-look="pastel"] .pcardx { border-color: #fff; border-radius: 22px; box-shadow: 0 16px 40px rgba(120,120,160,.28); }
+
+/* C バウハウス：生成りに原色、黒い線、角ばった黒い名札 */
+.stage[data-look="bauhaus"] { background: #f2ece1; }
+.stage[data-look="bauhaus"] .wheel path { opacity: 1; stroke: #1a1a1a; stroke-width: 3; }
+.stage[data-look="bauhaus"] .wheel.aiming path { opacity: .35; }
+.stage[data-look="bauhaus"] .wheel.aiming path.on { opacity: 1; }
+.stage[data-look="bauhaus"] .wlabel { background: #1a1a1a; border: 0; border-radius: 0; color: #fff; font-weight: 700; letter-spacing: .12em; box-shadow: 3px 3px 0 rgba(0,0,0,.25); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.stage[data-look="bauhaus"] .wlabel i { border-radius: 0; box-shadow: none; }
+.stage[data-look="bauhaus"] .wlabel.on { background: #fff; color: #1a1a1a; }
+.stage[data-look="bauhaus"] .pcardx { border: 8px solid #fff; border-radius: 0; box-shadow: 0 0 0 3px #1a1a1a, 10px 10px 0 3px #1a1a1a; }
+
+/* D ネオン：濃紺の面に、縁の色が光る */
+.stage[data-look="neon"] { background: #0d1020; box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.06); }
+.stage[data-look="neon"] .wheel path[data-i] { fill-opacity: .14; stroke: rgba(255,255,255,.08); stroke-width: 1; }
+.stage[data-look="neon"] .wheel .edge { stroke-width: 8; }
+.stage[data-look="neon"] .wheel.aiming path[data-i] { fill-opacity: .05; }
+.stage[data-look="neon"] .wheel.aiming path.on { fill-opacity: .5; }
+.stage[data-look="neon"] .wlabel { background: rgba(13,16,32,.6); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); color: #fff; font-weight: 500; letter-spacing: .18em; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 35%, transparent); }
+.stage[data-look="neon"] .wlabel i { box-shadow: 0 0 8px 2px var(--c); }
+.stage[data-look="neon"] .wlabel.on { background: var(--c); color: var(--t); }
+.stage[data-look="neon"] .pcardx { border-color: #1b2036; box-shadow: 0 20px 60px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.1); }
+
+/* E 土と木：伝統色を紙の上に、明朝の名札 */
+.stage[data-look="earth"] { background: #efe7d8; }
+.stage[data-look="earth"] .wheel path { opacity: .82; stroke: #efe7d8; stroke-width: 4; }
+.stage[data-look="earth"] .wheel.aiming path { opacity: .25; }
+.stage[data-look="earth"] .wheel.aiming path.on { opacity: 1; }
+.stage[data-look="earth"] .wlabel { background: #f7f2e8; border: 0; border-radius: 1px; box-shadow: 0 2px 8px rgba(60,40,20,.18); -webkit-backdrop-filter: none; backdrop-filter: none;
+  font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 700; letter-spacing: .3em; color: #33291f; padding: 4px 10px 4px 12px; }
+.stage[data-look="earth"] .wlabel i { border-radius: 0; width: 5px; height: 15px; box-shadow: none; }
+.stage[data-look="earth"] .wlabel.on { background: #33291f; color: #f7f2e8; }
+.stage[data-look="earth"] .pcardx { border-color: #fbf8f2; border-radius: 2px; box-shadow: 0 14px 34px rgba(60,40,20,.3); }
+.stage[data-look="earth"] .clabel { font-family: "Shippori Mincho", serif; border-radius: 1px; }

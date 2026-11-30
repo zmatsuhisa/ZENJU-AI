@@ -1,5 +1,5 @@
 // 是正写真しわけ：画面の動き。写真はこの端末の中だけで扱い、どこへも送らない。
-import { loadSettings, saveSettings, normalizeSettings, cloneDefaults, wheelTrades, resolveMark, textColorOn, MAX_WHEEL } from './trades.js';
+import { loadSettings, saveSettings, normalizeSettings, cloneDefaults, wheelTrades, resolveMark, textColorOn, MAX_WHEEL, PALETTES } from './trades.js';
 import { wedgeIndex, wedgeMidDeg, rayToRect, isFlick, formatDate, parseYmd, labelText, orderForPdf, paginate, cellRects, fitImage, tradeGroups, safeName } from './layout.js';
 import { exifDate } from './exif.js';
 import { buildPdf } from './pdf.js';
@@ -8,6 +8,10 @@ const $ = (s) => document.querySelector(s);
 const store = (() => { try { return window.localStorage; } catch { return null; } })();
 
 let S = loadSettings(store);
+{ // 見本用：?pal= で色を差し替える（保存している設定は書きかえない）
+  const pal = PALETTES[new URLSearchParams(location.search).get('pal')];
+  if (pal) S.trades.forEach((t) => { if (pal[t.id]) t.color = pal[t.id]; });
+}
 const st = {
   photos: [], // {id,url,w,h,date,marks:[{id}|{name,color}],excluded,decided}
   cur: -1, // しわけ中の写真の番号
@@ -161,7 +165,7 @@ function sizeStage() {
 }
 
 // 見た目（設定で選ぶ）。glass=すりガラス / night=夜 / line=線 / aurora=オーロラ / washi=和紙
-const LOOKS = ['glass', 'night', 'line', 'aurora', 'washi'];
+const LOOKS = ['glass', 'night', 'line', 'aurora', 'washi', 'nordic', 'pastel', 'bauhaus', 'neon', 'earth'];
 function currentLook() {
   const q = new URLSearchParams(location.search).get('look');
   return LOOKS.includes(q) ? q : LOOKS.includes(S.look) ? S.look : 'glass';
@@ -187,7 +191,7 @@ function renderWheel() {
     <stop offset="0" stop-color="${color}" stop-opacity="${a0}"/><stop offset=".35" stop-color="${color}" stop-opacity="${a1}"/>
     <stop offset="1" stop-color="${color}" stop-opacity="${a2}"/></radialGradient>`;
   let defs = '', body = '', top = '';
-  if (look === 'line') {
+  if (look === 'line' || look === 'neon') {
     // 面は塗らず、縁に色の帯。狙うと面がうっすら色づく
     trades.forEach((t, i) => {
       defs += `<clipPath id="wc${i}"><path d="${wedge(i)}"/></clipPath>`;
@@ -196,6 +200,16 @@ function renderWheel() {
     });
   } else {
     trades.forEach((t, i) => { body += `<path d="${wedge(i)}" fill="${t.color}" data-i="${i}"></path>`; });
+  }
+  if (look === 'neon') {
+    defs += `<filter id="wneon" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+    defs += center('#0d1020', 0.95, 0.7, 0);
+    top = `<g filter="url(#wneon)">${top}</g><rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/>`;
+  }
+  if (look === 'nordic') top += `<circle class="wglow" cx="${cx}" cy="${cy}" r="${Math.min(w, h) * 0.2}" fill="#f7f5f0"/>`;
+  if (look === 'earth') {
+    defs += `<filter id="wpaper"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  0 0 0 .1 0"/></filter>`;
+    top += `<rect class="paper" width="${w}" height="${h}" filter="url(#wpaper)"/>`;
   }
   if (look === 'glass') { defs += center('#fff', 0.95, 0.55, 0); top += `<rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/>`; }
   if (look === 'night') { defs += center('#14161b', 1, 0.82, 0.1); top += `<rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/>`; }
@@ -215,7 +229,7 @@ function renderWheel() {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
     const x = Math.min(w - 50, Math.max(50, cx + pt.x * 0.84));
     const y = Math.min(h - 18, Math.max(18, cy + pt.y * 0.86));
-    return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px;--c:${t.color}"><i></i>${esc(t.name)}</span>`;
+    return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px;--c:${t.color};--t:${textColorOn(t.color)}"><i></i>${esc(t.name)}</span>`;
   }).join('');
 }
 

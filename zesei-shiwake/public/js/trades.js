@@ -86,3 +86,12 @@ export function textColorOn(hex) {
   const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
   return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#222222' : '#ffffff';
 }
+
+// 色の組み合わせ（どの2色も見分けやすいよう、色の差 ΔE2000 を20以上にしてある）
+export const PALETTES = {
+  nordic: { cross: '#3a62b0', denki: '#f0c04a', daiku: '#9a958c', suido: '#56bcc4', clean: '#c071b8', sakan: '#5fa16f', toso: '#e06a4e', tategu: '#8a6447' },
+  pastel: { cross: '#7f9ef0', denki: '#f7d66a', daiku: '#a8a39b', suido: '#86dbe0', clean: '#e69ad6', sakan: '#94d58c', toso: '#f7867a', tategu: '#9c6f4c' },
+  bauhaus: { cross: '#1d4fc4', denki: '#f5c518', daiku: '#4a4a4a', suido: '#12a7c9', clean: '#b0379c', sakan: '#2c9e57', toso: '#e2462f', tategu: '#8a5a35' },
+  neon: { cross: '#5a7cff', denki: '#ffe14d', daiku: '#b9c2cf', suido: '#26e8e0', clean: '#f06bff', sakan: '#3ee07f', toso: '#ff5f6d', tategu: '#ff9f43' },
+  earth: { cross: '#2f5f9e', denki: '#e0aa3e', daiku: '#8c8a84', suido: '#58a9ab', clean: '#a1608f', sakan: '#6e9e4f', toso: '#c0472f', tategu: '#5e4130' },
+};
