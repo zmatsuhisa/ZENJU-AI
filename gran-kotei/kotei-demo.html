@@ -824,19 +824,23 @@ body.sw-open { overflow: hidden; }
   .letter .l-title { font-size: 16px; }
   .tpl-letter .tpl-acts .btn, .tpl-letter .tpl-acts .btn-ghost { flex: 1 1 40%; min-height: 44px; }
 }
-/* 印刷するのは挨拶状の1枚だけ */
+/* 印刷するのは挨拶状の1枚だけ（挨拶状を開いているときは、共有メニューの印刷でもこの形になる） */
 @media print {
   @page { size: A4; margin: 18mm 20mm; }
-  body.printing { background: #fff; padding: 0; }
-  body.printing::before { display: none; }
-  body.printing > :not(.tpl-backdrop) { display: none !important; }
-  body.printing .tpl-backdrop { position: static; display: block; padding: 0; background: none; }
-  body.printing .tpl { width: auto; max-height: none; overflow: visible; padding: 0; box-shadow: none; border-radius: 0; }
-  body.printing .tpl > :not(.l-preview) { display: none !important; }
-  body.printing .l-preview { padding: 0; background: none; overflow: visible; }
-  body.printing .letter { max-width: none; padding: 0; box-shadow: none; font-size: 11.5pt; line-height: 2; }
-  body.printing .letter .l-title { font-size: 16pt; }
+  body:has(.tpl-letter) { background: #fff; padding: 0; }
+  body:has(.tpl-letter)::before { display: none; }
+  body:has(.tpl-letter) > :not(.tpl-backdrop) { display: none !important; }
+  body:has(.tpl-letter) .tpl-backdrop { position: static; display: block; padding: 0; background: none; }
+  body:has(.tpl-letter) .tpl { width: auto; max-height: none; overflow: visible; padding: 0; box-shadow: none; border-radius: 0; }
+  body:has(.tpl-letter) .tpl > :not(.l-preview) { display: none !important; }
+  body:has(.tpl-letter) .l-preview { padding: 0; background: none; overflow: visible; }
+  body:has(.tpl-letter) .letter { max-width: none; padding: 0; box-shadow: none; font-size: 11.5pt; line-height: 2; }
+  body:has(.tpl-letter) .letter .l-title { font-size: 16pt; }
 }
+/* PDF にするときの A4 の紙（画面の外で描いて写す） */
+.letter-pdf { position: fixed; left: -10000px; top: 0; width: 794px; min-height: 1123px; padding: 68px 76px; background: #fff; }
+.letter-pdf .letter { max-width: none; padding: 0; box-shadow: none; font-size: 15px; line-height: 2; }
+.letter-pdf .letter .l-title { font-size: 21px; }
 
 /* デモ版の帯 */
 .demo-banner{margin:10px auto 0;max-width:1180px;padding:9px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f9c13c;color:#6b4a00;font-size:12px;line-height:1.6}
@@ -1654,7 +1658,7 @@ ${body}
     ["place", "工事場所", "工程表の建築地"],
     ["start", "着工時期", "工程表の着工"],
     ["end", "完成時期", "工程表の引渡"],
-    ["frame", "上棟日", "工程表の上棟"],
+    ["frame", "上棟日", "工程表の上棟（月/日）"],
     ["staff", "担当者", "工程表の監督"]
   ];
   function jun(iso) {
@@ -1670,7 +1674,7 @@ ${body}
       place: p.address || "",
       start: jun(p.chakkou),
       end: jun(p.hikiwatashi),
-      frame: jun(p.joutou) || "決まり次第ご案内いたします",
+      frame: p.joutou ? `${Number(p.joutou.slice(5, 7))}月${Number(p.joutou.slice(8, 10))}日（${"日月火水木金土"[(/* @__PURE__ */ new Date(p.joutou + "T00:00:00")).getDay()]}）` : "決まり次第ご案内いたします",
       staff: p.kantoku || ""
     };
   }
@@ -1690,7 +1694,7 @@ ${body}
       <dt>工事予定日：</dt><dd>${e("start")}～${e("end")}</dd>
       <dt>上棟予定日：</dt><dd>${e("frame")}</dd>
     </dl>
-    <div class="l-from">グランハウス一級建築士事務所<br>岐阜県岐阜市茜部新所一丁目223<br>TEL:058-201-2060/FAX:058-201-2061<br><span class="l-staff">担当者：${e("staff")}</span></div>
+    <div class="l-from">グランハウス一級建築士事務所<br>TEL:058-201-2060/FAX:058-201-2061<br><span class="l-staff">担当者：${e("staff")}</span></div>
     <p class="l-thanks">いつも、ご協力頂きありがとうございます。<br>今後とも、何卒よろしくお願いいたします。</p>
   </article>`;
   }
@@ -1703,13 +1707,13 @@ ${body}
     let v = { ...base, ...saved }, back = document.createElement("div");
     back.className = "tpl-backdrop", back.innerHTML = `<div class="card tpl tpl-letter" role="dialog" aria-modal="true" aria-label="近隣挨拶状">
       <div class="tpl-h"><strong>${esc(t.name)}：近隣挨拶状</strong><button class="list-drawer-close" type="button" data-close aria-label="閉じる">×</button></div>
-      <p class="small muted">工程表から自動で入れています。違うところは下で直してください（直した値はこの端末に残ります）。上棟日が決まっていないときは「決まり次第ご案内いたします」と入ります。</p>
+      <p class="small muted">工程表から自動で入れています。違うところは下で直してください（直した値はこの端末に残ります）。上棟日が決まっていないときは「決まり次第ご案内いたします」と入ります。印刷は「PDFにする」か、共有メニューの印刷から（挨拶状の1枚だけが出ます）。</p>
       <div class="l-form">${LETTER_FIELDS.map(([k, label, src]) => `<label><span>${label}<small>${saved[k] !== void 0 && saved[k] !== base[k] ? "手で直した値" : src}</small></span><input data-lf="${k}" value="${esc(v[k])}"></label>`).join("")}</div>
       <div class="l-preview">${letterHTML(v)}</div>
-      <div class="tpl-acts"><button class="btn" type="button" data-reset>工程表の値に戻す</button><button class="btn" type="button" data-copy>文章をコピー</button><button class="btn-ghost" type="button" data-print>印刷する</button></div>
+      <div class="tpl-acts"><button class="btn" type="button" data-reset>工程表の値に戻す</button><button class="btn" type="button" data-copy>文章をコピー</button><button class="btn-ghost" type="button" data-pdf>PDFにする</button></div>
     </div>`, document.body.append(back);
     let preview = back.querySelector(".l-preview"), opener = document.activeElement, close = () => {
-      back.remove(), document.body.classList.remove("printing"), opener?.focus?.();
+      back.remove(), opener?.focus?.();
     }, store = () => {
       let diff = Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== base[k]));
       localSet(key, JSON.stringify(diff));
@@ -1732,10 +1736,42 @@ ${body}
         }
         return toast("文章をコピーしました");
       }
-      e.target.closest("[data-print]") && (document.body.classList.add("printing"), window.print(), setTimeout(() => document.body.classList.remove("printing"), 500));
+      let pdfBtn = e.target.closest("[data-pdf]");
+      pdfBtn && !pdfBtn.disabled && letterPdf(v, pdfBtn);
     }, back.onkeydown = (e) => {
       e.key === "Escape" && close();
     }, back.querySelector("[data-close]").focus();
+  }
+  // 挨拶状を A4 の PDF にする。部品（html2canvas・jsPDF）は押したときだけ読み込み、PDF は端末の中で作る
+  var loadScript = (src) => new Promise((ok, ng) => {
+    if (document.querySelector(`script[src="${src}"]`)) return ok();
+    let el = document.createElement("script");
+    el.src = src, el.onload = () => ok(), el.onerror = () => ng(new Error("部品を読み込めませんでした")), document.head.append(el);
+  });
+  async function letterPdf(v, btn) {
+    let label = btn.textContent, page = document.createElement("div");
+    btn.disabled = !0, btn.textContent = "PDFを作っています…";
+    try {
+      await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"), await loadScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"), await document.fonts?.ready;
+      page.className = "letter-pdf", page.innerHTML = letterHTML(v), document.body.append(page);
+      let canvas = await window.html2canvas(page, { scale: 2.5, backgroundColor: "#ffffff", useCORS: !0 }), pdf = new window.jspdf.jsPDF({ unit: "mm", format: "a4" }), w = 210, h = w * canvas.height / canvas.width;
+      h > 297 && (w = 297 * canvas.width / canvas.height, h = 297), pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", (210 - w) / 2, 0, w, h);
+      let blob = pdf.output("blob"), filename = `近隣挨拶状_${v.name || "物件"}.pdf`, downloads = window.claude?.use ? await window.claude.use("downloads") : null;
+      if (downloads) {
+        try {
+          await downloads.save({ filename, data: blob }), toast("PDFを渡しました。開いて共有から印刷できます");
+        } catch (err) {
+          toast(err?.code === "declined" ? "保存をやめました" : err?.code === "host_unavailable" ? "このアプリでは保存できません。ブラウザで開いてください" : "PDFを保存できませんでした");
+        }
+      } else {
+        let a = document.createElement("a");
+        a.href = URL.createObjectURL(blob), a.download = filename, document.body.append(a), a.click(), a.remove(), setTimeout(() => URL.revokeObjectURL(a.href), 6e4), toast("PDFを保存しました");
+      }
+    } catch (err) {
+      toast("PDFを作れませんでした：" + err.message);
+    } finally {
+      page.remove(), btn.disabled = !1, btn.textContent = label;
+    }
   }
   function openTemplate(id) {
     if (LETTER_TASKS.has(id)) return openLetter(id);
