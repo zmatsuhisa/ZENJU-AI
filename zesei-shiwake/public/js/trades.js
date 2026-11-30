@@ -1,15 +1,16 @@
-// 業者さんと色の設定。最初の8つは、是正報告の凡例（手書きの色の丸）の色に合わせている。
+// 業者さんと色の設定。最初の8つは「北欧」の配色（どの2色も見分けやすいよう、色の差 ΔE2000 を20以上にしてある）。
+// 是正報告の凡例と同じ色の系統（クロス＝青、電気＝黄 …）で、建具屋さんだけ木の茶色にした。
 // 設定画面で 名前・色・輪に出すか・並び を変えられる。保存先はこの端末のブラウザの中だけ。
 
 export const DEFAULT_TRADES = [
-  { id: 'cross', name: 'クロス屋さん', color: '#5b5ce0' },
-  { id: 'denki', name: '電気屋さん', color: '#f3e23a' },
-  { id: 'daiku', name: '大工さん', color: '#9a9a9a' },
-  { id: 'suido', name: '水道屋さん', color: '#4fe0ef' },
-  { id: 'clean', name: 'クリーニング', color: '#9450c0' },
-  { id: 'sakan', name: '左官屋さん', color: '#5fd65a' },
-  { id: 'toso', name: '塗装屋さん', color: '#a4544e' },
-  { id: 'tategu', name: '建具屋さん', color: '#86a457' },
+  { id: 'cross', name: 'クロス屋さん', color: '#3a62b0' },
+  { id: 'denki', name: '電気屋さん', color: '#f0c04a' },
+  { id: 'daiku', name: '大工さん', color: '#9a958c' },
+  { id: 'suido', name: '水道屋さん', color: '#56bcc4' },
+  { id: 'clean', name: 'クリーニング', color: '#c071b8' },
+  { id: 'sakan', name: '左官屋さん', color: '#5fa16f' },
+  { id: 'toso', name: '塗装屋さん', color: '#e06a4e' },
+  { id: 'tategu', name: '建具屋さん', color: '#8a6447' },
 ].map((t) => ({ ...t, wheel: true }));
 
 export const DEFAULT_SETTINGS = {
@@ -21,7 +22,7 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const MAX_WHEEL = 12;
-const KEY = 'zesei-shiwake.settings.v1';
+const KEY = 'zesei-shiwake.settings.v2';
 
 export function cloneDefaults() {
   return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
@@ -87,11 +88,3 @@ export function textColorOn(hex) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#222222' : '#ffffff';
 }
 
-// 色の組み合わせ（どの2色も見分けやすいよう、色の差 ΔE2000 を20以上にしてある）
-export const PALETTES = {
-  nordic: { cross: '#3a62b0', denki: '#f0c04a', daiku: '#9a958c', suido: '#56bcc4', clean: '#c071b8', sakan: '#5fa16f', toso: '#e06a4e', tategu: '#8a6447' },
-  pastel: { cross: '#7f9ef0', denki: '#f7d66a', daiku: '#a8a39b', suido: '#86dbe0', clean: '#e69ad6', sakan: '#94d58c', toso: '#f7867a', tategu: '#9c6f4c' },
-  bauhaus: { cross: '#1d4fc4', denki: '#f5c518', daiku: '#4a4a4a', suido: '#12a7c9', clean: '#b0379c', sakan: '#2c9e57', toso: '#e2462f', tategu: '#8a5a35' },
-  neon: { cross: '#5a7cff', denki: '#ffe14d', daiku: '#b9c2cf', suido: '#26e8e0', clean: '#f06bff', sakan: '#3ee07f', toso: '#ff5f6d', tategu: '#ff9f43' },
-  earth: { cross: '#2f5f9e', denki: '#e0aa3e', daiku: '#8c8a84', suido: '#58a9ab', clean: '#a1608f', sakan: '#6e9e4f', toso: '#c0472f', tategu: '#5e4130' },
-};

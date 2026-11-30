@@ -344,26 +344,22 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .progress b { font-size: 20px; }
 .btn:disabled { opacity: .4; cursor: default; }
 .stage {
-  position: relative; overflow: hidden; border-radius: var(--radius); background: #fbfaf8;
-  box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.7);
+  position: relative; overflow: hidden; border-radius: var(--radius); background: #f7f5f0;
+  box-shadow: var(--shadow);
   height: 640px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-/* 色は薄く透かして、狙っている色だけ濃くする */
+/* 北欧：落ち着いた色をべた塗り、すき間は生成り。狙っている色だけ残して、ほかは薄くする */
 .wheel { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wheel path { opacity: .34; stroke: rgba(255,255,255,.9); stroke-width: 1.5; transition: opacity .18s; cursor: pointer; }
-.wheel .wglow { pointer-events: none; }
-.wheel.aiming path { opacity: .14; }
-.wheel.aiming path.on { opacity: .78; }
+.wheel path { opacity: .92; stroke: #f7f5f0; stroke-width: 7; stroke-linejoin: round; transition: opacity .18s; cursor: pointer; }
+.wheel .hub { pointer-events: none; }
+.wheel.aiming path { opacity: .3; }
+.wheel.aiming path.on { opacity: 1; }
 .wlabel {
-  position: absolute; z-index: 3; transform: translate(-50%, -50%); pointer-events: none;
-  display: inline-flex; align-items: center; gap: 6px;
-  background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4);
-  border: 1px solid rgba(255,255,255,.85); color: var(--ink-2); border-radius: var(--pill); padding: 4px 12px 4px 9px;
-  font-size: 11.5px; font-weight: 500; letter-spacing: .14em; white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(0,0,0,.08); transition: background .18s, color .18s, transform .18s;
+  position: absolute; z-index: 3; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  color: var(--t); font-size: 12px; font-weight: 700; letter-spacing: .2em; transition: transform .18s;
+  text-shadow: 0 0 6px var(--s), 0 1px 2px var(--s);
 }
-.wlabel i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(255,255,255,.9); flex: none; }
-.wlabel.on { background: rgba(39,39,39,.82); color: #fff; border-color: transparent; transform: translate(-50%, -50%) scale(1.08); }
+.wlabel.on { transform: translate(-50%, -50%) scale(1.15); }
 
 .pcardx {
   position: absolute; left: 50%; top: 50%; background: #f4f4f4; border: 10px solid #fff; border-radius: 12px;
@@ -610,18 +606,19 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 
   <script type="module">
 // ---- trades.js ----
-// 業者さんと色の設定。最初の8つは、是正報告の凡例（手書きの色の丸）の色に合わせている。
+// 業者さんと色の設定。最初の8つは「北欧」の配色（どの2色も見分けやすいよう、色の差 ΔE2000 を20以上にしてある）。
+// 是正報告の凡例と同じ色の系統（クロス＝青、電気＝黄 …）で、建具屋さんだけ木の茶色にした。
 // 設定画面で 名前・色・輪に出すか・並び を変えられる。保存先はこの端末のブラウザの中だけ。
 
 const DEFAULT_TRADES = [
-  { id: 'cross', name: 'クロス屋さん', color: '#5b5ce0' },
-  { id: 'denki', name: '電気屋さん', color: '#f3e23a' },
-  { id: 'daiku', name: '大工さん', color: '#9a9a9a' },
-  { id: 'suido', name: '水道屋さん', color: '#4fe0ef' },
-  { id: 'clean', name: 'クリーニング', color: '#9450c0' },
-  { id: 'sakan', name: '左官屋さん', color: '#5fd65a' },
-  { id: 'toso', name: '塗装屋さん', color: '#a4544e' },
-  { id: 'tategu', name: '建具屋さん', color: '#86a457' },
+  { id: 'cross', name: 'クロス屋さん', color: '#3a62b0' },
+  { id: 'denki', name: '電気屋さん', color: '#f0c04a' },
+  { id: 'daiku', name: '大工さん', color: '#9a958c' },
+  { id: 'suido', name: '水道屋さん', color: '#56bcc4' },
+  { id: 'clean', name: 'クリーニング', color: '#c071b8' },
+  { id: 'sakan', name: '左官屋さん', color: '#5fa16f' },
+  { id: 'toso', name: '塗装屋さん', color: '#e06a4e' },
+  { id: 'tategu', name: '建具屋さん', color: '#8a6447' },
 ].map((t) => ({ ...t, wheel: true }));
 
 const DEFAULT_SETTINGS = {
@@ -633,7 +630,7 @@ const DEFAULT_SETTINGS = {
 };
 
 const MAX_WHEEL = 12;
-const KEY = 'zesei-shiwake.settings.v1';
+const KEY = 'zesei-shiwake.settings.v2';
 
 function cloneDefaults() {
   return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
@@ -698,6 +695,7 @@ function textColorOn(hex) {
   const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
   return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#222222' : '#ffffff';
 }
+
 
 // ---- layout.js ----
 // 画面とPDFの「位置と並び」の計算。描く処理（canvas）は app.js 側。
@@ -1111,16 +1109,13 @@ function renderWheel() {
     }
     svg += `<path d="${d} Z" fill="${t.color}" data-i="${i}"></path>`;
   });
-  // まん中ほど白く抜けて、透けて見えるように重ねる
-  const glow = `<defs><radialGradient id="wglow" cx="50%" cy="50%" r="${Math.round((R / Math.max(w, h)) * 50)}%">
-    <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".55"/>
-    <stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
-  wheel.innerHTML = glow + svg + `<rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/>`;
+  // まん中の生成りの円（払っている途中に見える）
+  wheel.innerHTML = `${svg}<circle class="hub" cx="${cx}" cy="${cy}" r="${Math.min(w, h) * 0.2}" fill="#f7f5f0"/>`;
   wlabels.innerHTML = trades.map((t, i) => {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
     const x = Math.min(w - 50, Math.max(50, cx + pt.x * 0.84));
     const y = Math.min(h - 18, Math.max(18, cy + pt.y * 0.86));
-    return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px;--c:${t.color}"><i></i>${esc(t.name)}</span>`;
+    return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px;--t:${textColorOn(t.color)};--s:${textColorOn(t.color) === "#ffffff" ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.7)"}">${esc(t.name)}</span>`;
   }).join('');
 }
 
@@ -1217,7 +1212,6 @@ function snapBack() {
 function toggleTwo() {
   if (st.pick.length) return; // 1つ目を選んだあとは切り替えない
   st.two = !st.two;
-  toast(st.two ? '2つ選べます。1つ目の色へ払ってください' : '1つだけ選ぶに戻しました', 1600);
   showCard(curPhoto());
 }
 
@@ -1244,7 +1238,6 @@ function pick(mark) {
   const dup = st.pick.some((m) => sameMark(m, mark));
   if (!dup) st.pick.push(mark);
   if (st.two && st.pick.length < 2) {
-    toast(`1つ目：${(resolveMark(mark, S) || {}).name}。2つ目の色へ払ってください`, 1800);
     showCard(p); snapBack();
     $('#undo-btn').disabled = false;
     return;
