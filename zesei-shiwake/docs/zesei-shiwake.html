@@ -331,12 +331,29 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .app > section > .card + .card { margin-top: 12px; }
 
 /* ---------- はじめ（写真を選ぶ） ---------- */
-.pick { max-width: 620px; margin: 30px auto; text-align: center; }
-.pick h1 { font-size: 22px; }
-.pick .sub { color: var(--sub); margin: 8px 0 20px; }
-.big-btn { font-size: 16px; padding: 16px 44px; }
-.howto { text-align: left; display: inline-block; margin: 22px 0 0; padding-left: 1.2em; color: var(--ink-2); }
-.howto li { margin: 3px 0; }
+.hero { display: grid; gap: 14px; }
+.hero-k { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .24em; color: var(--orange); }
+.hero-t { margin: 4px 0 0; font-size: 30px; font-weight: 900; line-height: 1.3; letter-spacing: .06em; color: var(--ink); text-wrap: balance; }
+.hero-stage { height: 460px; }
+.hero-stage .wheel path { cursor: default; animation: wedge-in .7s cubic-bezier(.2,.7,.2,1) both; transform-origin: 50% 50%; }
+@keyframes wedge-in { from { opacity: 0; transform: scale(.9); } to { opacity: .92; transform: none; } }
+.drop {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4;
+  display: grid; justify-items: center; gap: 4px; width: min(58%, 260px); aspect-ratio: 4 / 3.2;
+  align-content: center; border: 10px solid #fff; border-radius: 22px; background: #fff; color: var(--ink);
+  box-shadow: 0 22px 50px rgba(40,40,30,.28); transition: transform .18s, box-shadow .18s;
+}
+.drop:hover { transform: translate(-50%, -50%) scale(1.03); box-shadow: 0 26px 60px rgba(40,40,30,.32); }
+.drop:active { transform: translate(-50%, -50%) scale(.97); }
+.drop-i { width: 46px; height: 46px; color: var(--orange); }
+.drop b { font-size: 19px; letter-spacing: .1em; }
+.drop small { font-size: 11px; color: var(--muted); letter-spacing: .14em; }
+.gest { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gest li { display: grid; justify-items: center; gap: 2px; padding: 12px 6px; background: #fff; border-radius: 16px; box-shadow: var(--shadow); text-align: center; }
+.gest svg { width: 30px; height: 30px; color: var(--ink-2); margin-bottom: 2px; }
+.gest b { font-size: 13px; letter-spacing: .08em; }
+.gest span { font-size: 11px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .hero-stage .wheel path { animation: none; } }
 
 /* ---------- しわけ ---------- */
 .sortbar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
@@ -489,14 +506,24 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
   <main class="app">
     <!-- ===== しわけ ===== -->
     <section id="view-sort" data-view="sort">
-      <div id="pick" class="card pad pick">
-        <h1>是正写真しわけ</h1>
-        <p class="sub">是正の写真をまとめて選んで、1枚ずつ業者さんの色の方へ指で払います。最後に1つのPDFにまとめます。</p>
-        <button class="btn-primary big-btn" type="button" data-act="add">写真を選ぶ</button>
-        <ul class="howto small">
-          <li><b>払う</b>…業者さんの色の方へ写真を指で払う</li>
-          <li><b>2回たたいてから払う</b>…業者さんを2つ選べる</li>
-          <li><b>長押し</b>…ほかの業者さんの名前と色を選ぶ・PDFに入れない</li>
+      <div id="pick" class="hero">
+        <div class="hero-head">
+          <p class="hero-k">仕上げ検査・施主検査の是正写真</p>
+          <h1 class="hero-t">業者さんの色へ、<br>払って仕分ける。</h1>
+        </div>
+        <div class="stage hero-stage" id="hero-stage">
+          <svg class="wheel" id="hero-wheel" aria-hidden="true"></svg>
+          <div id="hero-labels" aria-hidden="true"></div>
+          <button class="drop" type="button" data-act="add">
+            <svg class="drop-i" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="12" width="38" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 12l3-5h8l3 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="26" r="7.5" fill="none" stroke="currentColor" stroke-width="3"/></svg>
+            <b>写真を選ぶ</b>
+            <small>まとめて何枚でも</small>
+          </button>
+        </div>
+        <ul class="gest">
+          <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="18" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M27 14l8-6M30 8h5v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>払う</b><span>色の方へ</span></li>
+          <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="5" fill="currentColor"/><circle cx="20" cy="20" r="10" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".45"/></svg><b>2回たたく</b><span>2つ選べる</span></li>
+          <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".3"/><path d="M20 6a14 14 0 0 1 14 14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="20" r="5" fill="currentColor"/></svg><b>長押し</b><span>ほかの業者さん</span></li>
         </ul>
       </div>
 
@@ -1098,7 +1125,7 @@ function renderSort(layout = true) {
   const has = st.photos.length > 0;
   $('#pick').hidden = has || st.loading > 0;
   $('#sorter').hidden = !has && !st.loading;
-  if ($('#sorter').hidden) return;
+  if ($('#sorter').hidden) { renderHero(); return; }
   if (layout) sizeStage();
   renderWheel();
   const p = curPhoto();
@@ -1122,10 +1149,13 @@ function sizeStage() {
   stage.style.height = `${h}px`;
 }
 
-function renderWheel() {
-  const w = stage.clientWidth, h = stage.clientHeight;
+function renderWheel() { drawWheel(stage, wheel, wlabels); }
+
+// 色の輪を描く（しわけ画面と、はじめの画面で使う）
+function drawWheel(box, svgEl, labelsEl) {
+  const w = box.clientWidth, h = box.clientHeight;
   const trades = wheelTrades(S), n = trades.length;
-  wheel.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
   const cx = w / 2, cy = h / 2, R = Math.hypot(w, h);
   let svg = '';
   trades.forEach((t, i) => {
@@ -1137,13 +1167,23 @@ function renderWheel() {
     svg += `<path d="${d} Z" fill="${t.color}" data-i="${i}"></path>`;
   });
   // まん中の生成りの円（払っている途中に見える）
-  wheel.innerHTML = `${svg}<circle class="hub" cx="${cx}" cy="${cy}" r="${Math.min(w, h) * 0.2}" fill="#f7f5f0"/>`;
-  wlabels.innerHTML = trades.map((t, i) => {
+  svgEl.innerHTML = `${svg}<circle class="hub" cx="${cx}" cy="${cy}" r="${Math.min(w, h) * 0.2}" fill="#f7f5f0"/>`;
+  labelsEl.innerHTML = trades.map((t, i) => {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
     const x = Math.min(w - 50, Math.max(50, cx + pt.x * 0.84));
     const y = Math.min(h - 18, Math.max(18, cy + pt.y * 0.86));
     return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px;--t:${textColorOn(t.color)};--s:${textColorOn(t.color) === "#ffffff" ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.7)"}">${esc(t.name)}</span>`;
   }).join('');
+}
+
+// はじめの画面：画面の高さいっぱいに色の輪を出す
+function renderHero() {
+  const hs = $('#hero-stage');
+  const top = hs.getBoundingClientRect().top + window.scrollY;
+  const rest = window.innerHeight - top - $('.gest').offsetHeight - 40;
+  hs.style.height = `${Math.max(340, Math.min(620, rest))}px`;
+  drawWheel(hs, $('#hero-wheel'), $('#hero-labels'));
+  $('#hero-wheel').querySelectorAll('path').forEach((p, i) => { p.style.animationDelay = `${i * 45}ms`; });
 }
 
 function showCard(p) {

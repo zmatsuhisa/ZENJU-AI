@@ -148,7 +148,7 @@ function renderSort(layout = true) {
   const has = st.photos.length > 0;
   $('#pick').hidden = has || st.loading > 0;
   $('#sorter').hidden = !has && !st.loading;
-  if ($('#sorter').hidden) return;
+  if ($('#sorter').hidden) { renderHero(); return; }
   if (layout) sizeStage();
   renderWheel();
   const p = curPhoto();
@@ -172,10 +172,13 @@ function sizeStage() {
   stage.style.height = `${h}px`;
 }
 
-function renderWheel() {
-  const w = stage.clientWidth, h = stage.clientHeight;
+function renderWheel() { drawWheel(stage, wheel, wlabels); }
+
+// 色の輪を描く（しわけ画面と、はじめの画面で使う）
+function drawWheel(box, svgEl, labelsEl) {
+  const w = box.clientWidth, h = box.clientHeight;
   const trades = wheelTrades(S), n = trades.length;
-  wheel.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
   const cx = w / 2, cy = h / 2, R = Math.hypot(w, h);
   let svg = '';
   trades.forEach((t, i) => {
@@ -187,13 +190,23 @@ function renderWheel() {
     svg += `<path d="${d} Z" fill="${t.color}" data-i="${i}"></path>`;
   });
   // まん中の生成りの円（払っている途中に見える）
-  wheel.innerHTML = `${svg}<circle class="hub" cx="${cx}" cy="${cy}" r="${Math.min(w, h) * 0.2}" fill="#f7f5f0"/>`;
-  wlabels.innerHTML = trades.map((t, i) => {
+  svgEl.innerHTML = `${svg}<circle class="hub" cx="${cx}" cy="${cy}" r="${Math.min(w, h) * 0.2}" fill="#f7f5f0"/>`;
+  labelsEl.innerHTML = trades.map((t, i) => {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
     const x = Math.min(w - 50, Math.max(50, cx + pt.x * 0.84));
     const y = Math.min(h - 18, Math.max(18, cy + pt.y * 0.86));
     return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px;--t:${textColorOn(t.color)};--s:${textColorOn(t.color) === "#ffffff" ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.7)"}">${esc(t.name)}</span>`;
   }).join('');
+}
+
+// はじめの画面：画面の高さいっぱいに色の輪を出す
+function renderHero() {
+  const hs = $('#hero-stage');
+  const top = hs.getBoundingClientRect().top + window.scrollY;
+  const rest = window.innerHeight - top - $('.gest').offsetHeight - 40;
+  hs.style.height = `${Math.max(340, Math.min(620, rest))}px`;
+  drawWheel(hs, $('#hero-wheel'), $('#hero-labels'));
+  $('#hero-wheel').querySelectorAll('path').forEach((p, i) => { p.style.animationDelay = `${i * 45}ms`; });
 }
 
 function showCard(p) {
