@@ -737,6 +737,14 @@ a.act-shogo:hover { color: #2c4fc4; }
   .tpl-acts .btn, .tpl-acts .btn-ghost { flex: 1; min-height: 44px; }
 }
 
+/* ---------- 2026-11-30 引渡し済みの物件 ---------- */
+.drawer-link { display: flex; align-items: center; justify-content: space-between; padding: 13px 15px; border: 1px solid var(--line);
+  border-radius: 12px; background: #fafafa; color: var(--ink); font-size: 14px; font-weight: 700; }
+.drawer-link:hover { color: var(--ink); border-color: var(--orange); }
+.drawer-link b { color: var(--green); font-size: 14px; }
+.done-card .nowph .warn { color: var(--amber-ink); }
+.done-card .nowph .ok { color: var(--green); }
+
 /* デモ版の帯 */
 .demo-banner{margin:10px auto 0;max-width:1180px;padding:9px 14px;border-radius:12px;background:#fff7e6;border:1px solid #f9c13c;color:#6b4a00;font-size:12px;line-height:1.6}
 .demo-banner button{margin-left:6px;border:1px solid #f7890a;background:#fff;color:#c86a00;border-radius:999px;padding:2px 10px;font:inherit;cursor:pointer}
@@ -1096,12 +1104,21 @@ a.act-shogo:hover { color: #2c4fc4; }
   function setNav(name, { settings = !0 } = {}) {
     document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === name));
     let listMenu = document.getElementById("list-menu-button");
-    listMenu && (listMenu.hidden = !settings || !["list", "months", "all", "ki"].includes(name), listMenu.onclick = null, listMenu.setAttribute("aria-expanded", "false"));
+    listMenu && (listMenu.hidden = !settings || !["list", "months", "all", "ki", "done"].includes(name), listMenu.onclick = null, listMenu.setAttribute("aria-expanded", "false"));
   }
+  // 引渡し日を過ぎた案件は、一覧・全体から外して「引渡し済みの物件」（右上の三本線から開く）で扱う
+  var handedOver = (p, today) => !!(p.hikiwatashi && p.hikiwatashi < today);
   function matchFilter(p, today, filter) {
+    if (handedOver(p, today)) return !1;
     if (filter === "all") return !0;
     let started = !!(p.chakkou && p.chakkou <= today);
-    return filter === "before" ? !started : started && (!p.hikiwatashi || p.hikiwatashi >= today);
+    return filter === "before" ? !started : started;
+  }
+  var mine = (p) => !ui.kantoku || (p.people || []).includes(ui.kantoku);
+  function doneLink(data5) {
+    let n = data5.projects.filter((p) => handedOver(p, data5.today) && mine(p)).length;
+    return `<div class="drawer-field"><span class="drawer-label">引渡しが終わった案件</span>
+    <a class="drawer-link" href="#/done">引渡し済みの物件<b class="num">${n}件</b></a></div>`;
   }
   var defaultsDone = !1;
   function applyDefaults(data5) {
@@ -1111,14 +1128,14 @@ a.act-shogo:hover { color: #2c4fc4; }
     let q = ui.q.trim();
     return data5.projects.filter((p) => !(ui.kantoku && !(p.people || []).includes(ui.kantoku) || !matchFilter(p, data5.today, ui.filter) || q && !`${p.kouban} ${p.customer} ${p.address} ${p.kantoku}`.includes(q)));
   }
-  function toolbar(data5, { search = !0, views = !1, drawer = !1 } = {}) {
+  function toolbar(data5, { search = !0, views = !1, drawer = !1, states = !0, done = !0 } = {}) {
     let opt = (v, label) => `<option value="${esc(v)}"${ui.kantoku === v ? " selected" : ""}>${esc(label)}</option>`, seg = (v, label) => `<button type="button" data-f="${v}" class="${ui.filter === v ? "on" : ""}" aria-pressed="${ui.filter === v}">${label}</button>`, vseg = (v, label) => `<button type="button" data-v="${v}" class="${ui.view === v ? "on" : ""}" aria-pressed="${ui.view === v}">${label}</button>`;
     return views || drawer ? `<div class="toolbar drawer-controls">
     <div class="drawer-field"><label for="q">案件を検索</label><input class="search" id="q" type="search" placeholder="お客様名・建築地で探す" value="${esc(ui.q)}"></div>
     <div class="drawer-field"><label for="kantoku">監督</label><select class="pick" id="kantoku">
       ${opt("", "全員")}${data5.kantokus.map((k) => opt(k, k)).join("")}
     </select></div>
-    <div class="drawer-field"><span class="drawer-label">案件の状態</span><div class="seg" role="group" aria-label="案件の状態">${seg("active", "進行中")}${seg("before", "着工前")}${seg("all", "すべて")}</div></div>
+    ${states ? `<div class="drawer-field"><span class="drawer-label">案件の状態（引渡し済みは下から）</span><div class="seg" role="group" aria-label="案件の状態">${seg("active", "進行中")}${seg("before", "着工前")}${seg("all", "すべて")}</div></div>` : ""}
     ${views ? `<div class="drawer-field"><label for="sort">並び順</label><select class="pick" id="sort">
       <option value="default"${ui.sort === "default" ? " selected" : ""}>標準の並び</option>
       <option value="chakkou"${ui.sort === "chakkou" ? " selected" : ""}>着工日が近い順</option>
@@ -1128,6 +1145,7 @@ a.act-shogo:hover { color: #2c4fc4; }
       <option value="customer"${ui.sort === "customer" ? " selected" : ""}>お客様名順</option>
     </select></div>
     <div class="drawer-field"><span class="drawer-label">表示方法</span><div class="seg seg-view" role="group" aria-label="表示方法">${vseg("card", "カード")}${vseg("text", "テキスト")}</div></div>` : ""}
+    ${done ? doneLink(data5) : ""}
   </div>` : `<div class="toolbar">
     <select class="pick" id="kantoku" aria-label="監督">
       ${opt("", "監督：全員")}${data5.kantokus.map((k) => opt(k, `監督：${k}`)).join("")}
@@ -1210,7 +1228,7 @@ a.act-shogo:hover { color: #2c4fc4; }
     if (!source) return;
     let time = (s) => s ? new Date(s).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) : "—", note = (source.error ? `⚠ ${source.error}` : `全社シート：${time(source.fetchedAt)} 取得${source.stale ? "（前回分）" : ""}`) + (source.via === "kanri" ? `／管理スプシ経由（会社シートから写した時刻 ${source.kanriSyncedAt || "不明"}）` : "") + (source.tejunUpdated ? `／工程表シートの更新日 ${source.tejunUpdated}` : "");
     renderSync.last = source;
-    let menuPage = !location.hash || ["#/", "#/months", "#/all", "#/ki"].includes(location.hash);
+    let menuPage = /^#\/(|months|all|ki|done)$/.test(location.hash || "#/");
     $sync.innerHTML = `<span title="${esc(note)}"><i class="dot ${source.error || source.stale ? "warn" : ""}"></i>${time(source.fetchedAt)} 取得</span>
     ${menuPage ? "" : '<button class="btn btn-sm" id="refresh">再読込</button>'}`;
     let refresh = document.getElementById("refresh");
@@ -1335,7 +1353,7 @@ a.act-shogo:hover { color: #2c4fc4; }
   function draw2() {
     let p = d.project, hidden = ui.hideDone ? d.phases.filter((ph) => ph.done === ph.total) : [], shown = ui.hideDone ? d.phases.filter((ph) => ph.done < ph.total) : d.phases, current = currentPhase(shown);
     $app.innerHTML = `
-    <a class="back" href="#/">← 案件一覧</a>
+    ${handedOver(p, d.today) ? '<a class="back" href="#/done">← 引渡し済みの物件</a>' : '<a class="back" href="#/">← 案件一覧</a>'}
     <div class="card flowhead">
       <div class="row1">
         <div class="who">
@@ -1655,6 +1673,55 @@ ${body}
     return `<td class="c ${done === 0 ? "v-no" : done === total ? "v-ok" : "v-todo"}">${done === 0 ? "—" : `${done}/${total}`}</td>`;
   }
 
+  // public/js/pages/done.js
+  // 引渡し済みの物件。一覧からは消し、ここで残りのタスクと2か月点検の時期を見る
+  var data6 = null, doneView = localGet("doneView", "left");
+  async function renderDone() {
+    setNav("done"), data6 = await api("/api/projects"), applyDefaults(data6), renderSync(data6.source), draw6();
+  }
+  var plusDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+  function draw6() {
+    let today = data6.today, q = ui.q.trim(), all = data6.projects.filter((p) => handedOver(p, today) && mine(p) && (!q || `${p.kouban} ${p.customer} ${p.address} ${p.kantoku}`.includes(q))).sort((a, b) => b.hikiwatashi.localeCompare(a.hikiwatashi)), left = all.filter((p) => p.done < p.total || p.hikiwatashiGuess), soon = all.filter((p) => {
+      let t = plusDays(p.hikiwatashi, 60);
+      return t >= today && t <= plusDays(today, 30);
+    }), list = doneView === "left" ? left : all, seg = (v, label) => `<button type="button" data-dv="${v}" class="${doneView === v ? "on" : ""}" aria-pressed="${doneView === v}">${label}</button>`;
+    $app.innerHTML = `
+    <a class="back" href="#/">← 案件一覧</a>
+    ${pageHead("Delivered", "引渡し済みの物件", "")}
+    ${settingsDrawer(toolbar(data6, { drawer: !0, states: !1, done: !1 }))}
+    <div class="summary">
+      <div class="card stat"><div class="n">${all.length}<span class="u">件</span></div><div class="l">引渡し済み</div></div>
+      <div class="card stat${left.length ? " alert" : ""}"><div class="n">${left.length}<span class="u">件</span></div><div class="l">やり残し・要確認あり</div></div>
+      <div class="card stat"><div class="n">${soon.length}<span class="u">件</span></div><div class="l">2か月点検が30日以内</div></div>
+    </div>
+    <div class="toolbar"><div class="seg" role="group" aria-label="表示する物件">${seg("left", "やり残しがある物件")}${seg("all", "すべて")}</div></div>
+    ${list.length ? `<div class="pgrid">${list.map((p) => doneCard(p, today)).join("")}</div>` : `<div class="card pad muted">${doneView === "left" ? "やり残しのある引渡し済み物件はありません" : "引渡し済みの物件はありません"}</div>`}
+    <p class="small muted">引渡し日を過ぎた案件は、案件一覧・全体からは外れ、ここに移ります。月別予定と期別棟数には残ります。</p>`, $app.querySelectorAll("[data-dv]").forEach((b) => {
+      b.onclick = () => {
+        doneView = b.dataset.dv, localSet("doneView", doneView), draw6();
+      };
+    }), bindToolbar(draw6), bindSettingsDrawer((fresh) => {
+      data6 = fresh, applyDefaults(data6), renderSync(data6.source), draw6();
+    });
+  }
+  function doneCard(p, today) {
+    let days = daysBetween(p.hikiwatashi, today), tenken = plusDays(p.hikiwatashi, 60), rest = p.total - p.done, d2 = narrow() ? fmtMD : (x) => fmt(x, !0);
+    return `<a class="card pcard done-card" href="#/p/${esc(p.kouban)}">
+    <div class="row1">
+      <div class="who">
+        <div class="pname">${esc(p.customer || "（お客様名なし）")}</div>
+        ${!ui.kantoku && p.kantoku ? `<div class="paddr">監督 ${esc(p.kantoku)}</div>` : ""}
+      </div>
+      ${ring(p.done, p.total, narrow() ? 38 : 42)}
+    </div>
+    <div class="cdates">
+      <span class="hand-c">引 <b class="num">${d2(p.hikiwatashi)}</b>${p.hikiwatashiGuess ? '<i class="est">目安</i>' : ""}</span>
+      <span>引渡しから <b class="num">${days}</b>日</span>
+    </div>
+    <div class="nowph">${p.hikiwatashiGuess ? '<b class="warn">引渡日を工程表で確認</b>' : rest ? `<b class="warn">残り ${rest}件</b>` : '<b class="ok">全部済み</b>'}　2か月点検 <b class="num">${fmtMD(tenken)}</b>${tenken < today ? "（時期を過ぎています）" : ""}</div>
+  </a>`;
+  }
+
   // public/js/pages/months.js
   var data3 = null, start = null;
   async function renderMonths() {
@@ -1666,6 +1733,7 @@ ${body}
       `<option value=""${ui.kantoku ? "" : " selected"}>監督：全員</option>`,
       ...data3.kantokus.map((name) => `<option value="${esc(name)}"${ui.kantoku === name ? " selected" : ""}>監督：${esc(name)}</option>`)
     ].join("")}</select></div>
+    ${doneLink(data3)}
   </div>`;
     $app.innerHTML = `
     ${pageHead("Calendar", "月別予定", "")}
@@ -1750,6 +1818,7 @@ ${body}
       `<option value=""${ui.kantoku ? "" : " selected"}>監督：全員</option>`,
       ...data4.kantokus.map((name) => `<option value="${esc(name)}"${ui.kantoku === name ? " selected" : ""}>監督：${esc(name)}</option>`)
     ].join("")}</select></div>
+    ${doneLink(data4)}
   </div>`, done = rows[0].items.filter((x) => x.date <= data4.today).length, total = rows[0].items.length, target = Number(localGet(targetKey(), "")) || 0, diff = total - target, plans = rows.flatMap((r) => r.items).filter((x) => x.p.plan);
     $app.innerHTML = `
     ${pageHead("Count", "期別棟数", "")}
@@ -1839,7 +1908,8 @@ ${body}
     [/^#\/p\/([A-Z]\d{3,})/, renderFlow],
     [/^#\/months/, renderMonths],
     [/^#\/ki/, renderKi],
-    [/^#\/all/, renderOverview]
+    [/^#\/all/, renderOverview],
+    [/^#\/done/, renderDone]
   ];
   async function route() {
     let hash = location.hash || "#/", hit = ROUTES.find(([re]) => re.test(hash));
