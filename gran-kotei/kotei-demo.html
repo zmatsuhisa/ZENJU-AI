@@ -746,7 +746,7 @@ a.act-shogo:hover { color: #2c4fc4; }
 .done-card .nowph .ok { color: var(--green); }
 
 /* ---------- 2026-11-30 スワイプでチェック（WK・MOチェックと同じ動き） ---------- */
-.sw-open-btn { margin-left: auto; }
+button.drawer-link { width: 100%; text-align: left; }
 body.sw-open { overflow: hidden; }
 .sw { position: fixed; inset: 0; z-index: 45; display: flex; flex-direction: column; overflow: hidden;
   padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
@@ -1278,7 +1278,7 @@ body.sw-open { overflow: hidden; }
     if (!source) return;
     let time = (s) => s ? new Date(s).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) : "—", note = (source.error ? `⚠ ${source.error}` : `全社シート：${time(source.fetchedAt)} 取得${source.stale ? "（前回分）" : ""}`) + (source.via === "kanri" ? `／管理スプシ経由（会社シートから写した時刻 ${source.kanriSyncedAt || "不明"}）` : "") + (source.tejunUpdated ? `／工程表シートの更新日 ${source.tejunUpdated}` : "");
     renderSync.last = source;
-    let menuPage = /^#\/(|months|all|ki|done)$/.test(location.hash || "#/");
+    let menuPage = /^#\/(|months|all|ki|done|p\/.*)$/.test(location.hash || "#/");
     $sync.innerHTML = `<span title="${esc(note)}"><i class="dot ${source.error || source.stale ? "warn" : ""}"></i>${time(source.fetchedAt)} 取得</span>
     ${menuPage ? "" : '<button class="btn btn-sm" id="refresh">再読込</button>'}`;
     let refresh = document.getElementById("refresh");
@@ -1384,13 +1384,13 @@ body.sw-open { overflow: hidden; }
   // public/js/pages/flow.js
   var d = null, kouban = "", timer = null, pendingSaves = 0, scrollOnDraw = !1;
   async function renderFlow(id) {
-    setNav("list", { settings: !1 }), kouban = id, scrollOnDraw = !0, d = await api(`/api/projects/${encodeURIComponent(id)}`), renderSync.last ? renderSync(renderSync.last) : api("/api/projects").then((x) => renderSync(x.source)).catch(() => {
+    setNav("list"), kouban = id, scrollOnDraw = !0, d = await api(`/api/projects/${encodeURIComponent(id)}`), renderSync.last ? renderSync(renderSync.last) : api("/api/projects").then((x) => renderSync(x.source)).catch(() => {
     }), draw2(), watch();
   }
   function watch() {
     clearInterval(timer), timer = setInterval(async () => {
       if (!location.hash.includes(`/p/${kouban}`)) return clearInterval(timer);
-      if (!(document.hidden || pendingSaves || document.querySelector(".note-edit")))
+      if (!(document.hidden || pendingSaves || settingsDrawerOpen || sw || document.querySelector(".note-edit")))
         try {
           let current = d, currentId = kouban, fresh = await api("/api/projects/" + encodeURIComponent(currentId));
           if (d !== current || pendingSaves || document.querySelector(".note-edit") || location.hash !== "#/p/" + currentId || JSON.stringify(fresh.phases) === JSON.stringify(d.phases)) return;
@@ -1403,6 +1403,7 @@ body.sw-open { overflow: hidden; }
     let p = d.project, hidden = ui.hideDone ? d.phases.filter((ph) => ph.done === ph.total) : [], shown = ui.hideDone ? d.phases.filter((ph) => ph.done < ph.total) : d.phases, current = currentPhase(shown);
     $app.innerHTML = `
     ${handedOver(p, d.today) ? '<a class="back" href="#/done">← 引渡し済みの物件</a>' : '<a class="back" href="#/">← 案件一覧</a>'}
+    ${flowDrawer()}
     <div class="card flowhead">
       <div class="row1">
         <div class="who">
@@ -1425,7 +1426,6 @@ body.sw-open { overflow: hidden; }
         <button data-h="true" class="${ui.hideDone ? "on" : ""}">残りだけ</button>
         <button data-h="false" class="${ui.hideDone ? "" : "on"}">すべて</button>
       </div>
-      ${d.phases.some((ph) => ph.items.some((t) => !t.done && !t.auto)) ? '<button class="btn-ghost sw-open-btn" type="button" id="sw-open">スワイプでチェック</button>' : ""}
     </div>
 
     ${doneNote(hidden)}
@@ -1434,7 +1434,7 @@ body.sw-open { overflow: hidden; }
       b.onclick = () => {
         ui.hideDone = b.dataset.h === "true", localSet("hideDone", String(ui.hideDone)), draw2();
       };
-    }), document.getElementById("sw-open") && (document.getElementById("sw-open").onclick = openSwipe), bind(), placeJumpBar(), scrollOnDraw && (scrollOnDraw = !1, current && current !== shown[0] && document.getElementById(phaseId(current))?.scrollIntoView({ block: "start" }));
+    }), bindFlowDrawer(), bind(), placeJumpBar(), scrollOnDraw && (scrollOnDraw = !1, current && current !== shown[0] && document.getElementById(phaseId(current))?.scrollIntoView({ block: "start" }));
   }
   var phaseId = (ph) => `ph-${d.phases.indexOf(ph)}`;
   function currentPhase(shown) {
@@ -1678,6 +1678,24 @@ ${body}
         control.disabled = pendingSaves > 0;
       });
     }
+  }
+
+  // 工程フローの三本線（表示設定）。スワイプでチェックはここから開く
+  function flowDrawer() {
+    let left = d.phases.reduce((n, ph) => n + ph.items.filter((t) => !t.done && !t.auto).length, 0);
+    return settingsDrawer(`<div class="toolbar drawer-controls">
+    <div class="drawer-field"><span class="drawer-label">1件ずつ片付ける</span>
+      ${left ? `<button class="drawer-link" type="button" id="sw-open">スワイプでチェック<b class="num">残り ${left}件</b></button>` : '<p class="small muted" style="margin:0">手でチェックする項目は、全部済んでいます</p>'}
+    </div>
+  </div>`);
+  }
+  function bindFlowDrawer() {
+    let open = document.getElementById("sw-open");
+    open && (open.onclick = () => {
+      document.getElementById("list-drawer-close")?.click(), openSwipe();
+    }), bindSettingsDrawer(async () => {
+      d = await api("/api/projects/" + encodeURIComponent(kouban)), draw2();
+    });
   }
 
   // public/js/pages/swipe.js
