@@ -123,7 +123,15 @@
 
   <section class="card about">
     <div class="qrow"><span class="k">画質</span><div class="seg" role="group" aria-label="画質"><button type="button" data-q="hi">きれい</button><button type="button" data-q="lo">軽い</button></div><span class="tip">「きれい」は細かい影・建物の輪郭線・木の形を細かく出します。動きが重いときは「軽い」に（切り替えると読み込み直します）。</span></div>
-    <div class="qrow"><span class="k">Blender で仕上げる</span><button type="button" class="btn btn-sm" id="blendb">Blender 用に書き出す</button><span class="tip" id="blendmsg">今の3D（地形・街並み・計画の建物）と太陽の向き・視点を zip で保存します。無料の Blender で開くと、同じ日時のパースを写真のように描き出せます。</span></div>
+    <div class="qrow blendrow"><span class="k">Blender で仕上げる</span>
+      <span class="brun" id="brun" hidden>
+        <select id="bview" class="sitesel" aria-label="視点"><option value="main">今の視点</option><option value="bird">敷地の鳥の目</option><option value="front">南から</option><option value="eye">目線</option></select>
+        <select id="bqual" class="sitesel" aria-label="仕上がり"><option value="16">下書き（速い）</option><option value="48" selected>ふつう</option><option value="160">きれい（遅い）</option></select>
+        <button type="button" class="btn btn-primary btn-sm" id="brender">Blender で描き出す</button>
+      </span>
+      <button type="button" class="btn btn-sm" id="blendb">Blender 用に書き出す（zip）</button>
+      <span class="tip" id="blendmsg">今の3D（地形・街並み・計画の建物）と太陽の向き・視点を、無料の Blender で写真のようなパースに仕上げます。</span></div>
+    <figure class="bout" id="bout" hidden><img id="bimg" alt="Blender で描き出したパース"><figcaption><span id="bcap">-</span><button type="button" class="btn btn-sm" id="bsave">画像を保存</button></figcaption></figure>
     <ul class="notes">
       <li>道路・水路は国土地理院ベクトルタイルから、建物は国土地理院ベクトルタイルまたは3D都市モデル（Project PLATEAU・国土交通省）から、半径約330mを取得</li>
       <li id="hnote">高さは推定</li>

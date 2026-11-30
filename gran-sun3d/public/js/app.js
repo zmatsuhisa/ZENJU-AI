@@ -707,7 +707,8 @@ addEventListener('pageshow', drawnChanged);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) drawnChanged(); });
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-function loop(t) { requestAnimationFrame(loop); if (playing && t - last > (reduce ? 200 : 40)) { last = t; let m = +$('time').value + 5; if (m > 1260) m = 300; $('time').value = m; update(); } orbit.update(); fitShadow(); sky.position.copy(cam.position); rnd.render(scene, cam); }
+let paused = false; // 書き出しの間は3Dを描き直さない（重い処理を先に終わらせる）
+function loop(t) { requestAnimationFrame(loop); if (paused) return; if (playing && t - last > (reduce ? 200 : 40)) { last = t; let m = +$('time').value + 5; if (m > 1260) m = 300; $('time').value = m; update(); } orbit.update(); fitShadow(); sky.position.copy(cam.position); rnd.render(scene, cam); }
 size(); update(); requestAnimationFrame(loop);
 // ---------- Blender へ書き出す ----------
 // 3D（地形・街並み・計画の建物）を glTF（.glb）にし、太陽とカメラ（scene.json）・Blender のスクリプトと一緒に zip にする
@@ -725,39 +726,82 @@ function flatten(im) {
   const mat = im.material.clone(); mat.vertexColors = true; mat.color.set(0xffffff); mat.name = im.name;
   const m = new THREE.Mesh(merge(parts), mat); m.name = im.name; parts.forEach(g => g.dispose()); g0.dispose(); return m;
 }
-async function exportBlender() {
-  const btn = $('blendb'), say = t => { $('blendmsg').textContent = t; };
-  btn.disabled = true; say('書き出しています…（数十秒かかることがあります）');
-  try {
-    await loadScript(LIB.gltf); await loadScript(LIB.zip);
+// 3D を glb にし、太陽とカメラ（meta）を添える
+async function buildExport() {
+    const T0 = performance.now(), step = t => console.info('[書き出し]', t, Math.round(performance.now() - T0) + 'ms');
+    await loadScript(LIB.gltf); await loadScript(LIB.zip); step('読み込み');
     scene.updateMatrixWorld(true);
     const root = new THREE.Group(), keep = o => { const m = new THREE.Mesh(o.geometry, o.material); m.name = o.name || 'part'; m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); root.add(m); };
     [terrMesh, ground].forEach(o => { if (o && o.visible) keep(o); });
     const flat = [];
     siteG.traverse(o => { if (!o.visible) return; if (o.isInstancedMesh) { const f = flatten(o); flat.push(f); root.add(f); } else if (o.isMesh && !o.isSprite) keep(o); });
+    step('部品 ' + root.children.length);
     const glb = await new Promise((ok, ng) => new THREE.GLTFExporter().parse(root, ok, { binary: true, embedImages: true, maxTextureSize: 1024 }));
+    step('glb ' + (glb.byteLength / 1e6).toFixed(1) + 'MB');
     flat.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
     const ds = curDay(), mi = +$('time').value, s = sunAt(ds, mi), v = vec(s);
     const meta = { app: '日照3D', site: D.name || SITE, date: ds, time: hm(mi), sun: { alt: +s.alt.toFixed(2), az: +s.az.toFixed(2) }, sunDir: [v.x, v.y, v.z],
       camera: { pos: cam.position.toArray(), target: orbit.target.toArray(), fov: cam.fov }, lotCenter: [lotC.x, S.lotGround(lotC.x, lotC.z), lotC.z],
       note: '座標は m。three.js（x=東・y=上・z=南）。Blender に読み込むと x=東・y=北・z=上になる' };
+  return { glb, meta, s, ds };
+}
+async function exportBlender() {
+  const btn = $('blendb'), say = t => { $('blendmsg').textContent = t; };
+  btn.disabled = true; say('書き出しています…（数十秒かかることがあります）'); paused = true;
+  try {
+    const step = t => console.info('[書き出し]', t);
+    const { glb, meta, s, ds } = await buildExport();
     const py = await (await fetch('blender/sun3d_render.py')).text();
+    step('スクリプト');
     const readme = ['日照3D → Blender', '', `敷地：${meta.site}　日時：${ds} ${meta.time}（太陽 ${dirName(s.az)}・高さ ${s.alt.toFixed(1)}°）`, '',
       '■ 画面で使う（Blender 4.2 以降）', '1. この zip を開いて、どこかのフォルダに置く', '2. Blender を開き、上の「Scripting」を押す', '3. sun3d_render.py を開いて ▶（実行）を押す',
       '   → 3D を読み込み、太陽・空・質感・カメラを日照3Dと同じ日時と視点に整えます', '4. F12 で描き出す（きれいに描くまで数分かかります）', '',
       '■ まとめて描き出す（コマンド）', 'blender -b -P sun3d_render.py -- --out パース.png --view main', '  --view は main（日照3Dの今の視点）・bird（鳥の目）・eye（目線）・front（南から）', '  --samples 64（大きいほどきれい・遅い）、--width 1920 --height 1200', '',
       '中身：scene.glb（3D）、scene.json（太陽とカメラ）、sun3d_render.py（このスクリプト）'].join('\r\n');
+    step('zip を作る');
     const zip = new JSZip(); zip.file('scene.glb', glb); zip.file('scene.json', JSON.stringify(meta, null, 2)); zip.file('sun3d_render.py', py); zip.file('はじめに.txt', readme);
-    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }); step('zip');
     const name = `日照3D_Blender_${ds}_${meta.time.replace(':', '')}.zip`;
     const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
     if (dl) { try { await dl.save({ filename: name, data: blob }); say('保存しました。zip の中の「はじめに.txt」を見てください'); } catch (e) { say(e && e.code === 'declined' ? '保存をやめました' : '保存できませんでした（' + ((e && e.code) || e) + '）'); } }
     else { const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); say('保存しました。zip の中の「はじめに.txt」を見てください'); }
     window.__lastExport = { glb, meta };
   } catch (e) { console.error(e); say('書き出せませんでした：' + (e.message || e)); }
-  btn.disabled = false;
+  paused = false; btn.disabled = false;
 }
 $('blendb').addEventListener('click', exportBlender);
+// このパソコンの Blender で描き出す（手元のサーバー server.js があるときだけ。外へは送らない）
+let bImgUrl = null;
+fetch('api/blender').then(r => r.ok ? r.json() : null).then(j => { if (j && j.ok) { $('brun').hidden = false; $('brender').title = 'Blender ' + j.version; } }).catch(() => {});
+async function renderBlender() {
+  const btn = $('brender'), say = t => { $('blendmsg').textContent = t; };
+  btn.disabled = true; paused = true; say('3Dをまとめています…');
+  let poll = 0;
+  try {
+    const { glb, meta, s, ds } = await buildExport();
+    paused = false;
+    const view = $('bview').value, samples = +$('bqual').value, t0 = Date.now();
+    say('Blender で描いています…');
+    poll = setInterval(async () => { try { const j = await (await fetch('api/blender')).json(); const sec = Math.round((Date.now() - t0) / 1000); say(j.job && j.job.sample ? `Blender で描いています… ${j.job.sample}/${j.job.samples}（${sec}秒）` : `Blender で準備しています…（${sec}秒）`); } catch (e) {} }, 2000);
+    const meta64 = btoa(unescape(encodeURIComponent(JSON.stringify(meta))));
+    const w = 1600, h = Math.round(w / Math.max(.6, Math.min(2.2, cam.aspect)));
+    const r = await fetch(`api/blender/render?view=${view}&samples=${samples}&w=${w}&h=${h}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Meta': meta64 }, body: glb });
+    if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.error || ''; console.warn(j.log); } catch (e) {} throw new Error(m || r.status); }
+    const blob = await r.blob(); if (bImgUrl) URL.revokeObjectURL(bImgUrl); bImgUrl = URL.createObjectURL(blob);
+    $('bimg').src = bImgUrl; $('bout').hidden = false;
+    $('bcap').textContent = `${meta.site}　${ds} ${meta.time}（太陽 ${dirName(s.az)}・高さ ${s.alt.toFixed(1)}°）・${$('bview').selectedOptions[0].textContent}・${Math.round((Date.now() - t0) / 1000)}秒`;
+    $('bout').dataset.name = `日照3D_パース_${ds}_${meta.time.replace(':', '')}.png`;
+    say('描き出しました。下に出ています'); $('bout').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) { console.error(e); say('描き出せませんでした：' + (e.message || e)); }
+  clearInterval(poll); paused = false; btn.disabled = false;
+}
+$('brender').addEventListener('click', renderBlender);
+$('bsave').addEventListener('click', async () => {
+  if (!bImgUrl) return; const blob = await (await fetch(bImgUrl)).blob(), name = $('bout').dataset.name || 'パース.png';
+  const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
+  if (dl) { try { await dl.save({ filename: name, data: blob }); } catch (e) {} return; }
+  const a = document.createElement('a'); a.href = bImgUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+});
 // 画質の切り替え（読み込み直して反映）
 document.querySelectorAll('[data-q]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.q === QUAL); b.addEventListener('click', () => { if (b.dataset.q === QUAL) return; try { localStorage.setItem('gos-sun-q', JSON.stringify(b.dataset.q)); } catch (e) {} location.reload(); }); });
 // 確認用（画面の操作には使わない）
