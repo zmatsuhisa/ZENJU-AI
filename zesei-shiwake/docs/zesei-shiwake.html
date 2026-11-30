@@ -344,19 +344,26 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .progress b { font-size: 20px; }
 .btn:disabled { opacity: .4; cursor: default; }
 .stage {
-  position: relative; overflow: hidden; border-radius: var(--radius); background: #fff; box-shadow: var(--shadow);
+  position: relative; overflow: hidden; border-radius: var(--radius); background: #fbfaf8;
+  box-shadow: var(--shadow), inset 0 0 0 1px rgba(255,255,255,.7);
   height: 640px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
+/* 色は薄く透かして、狙っている色だけ濃くする */
 .wheel { position: absolute; inset: 0; width: 100%; height: 100%; }
-.wheel path { transition: opacity .15s; cursor: pointer; }
-.wheel.aiming path { opacity: .35; }
-.wheel.aiming path.on { opacity: 1; }
+.wheel path { opacity: .34; stroke: rgba(255,255,255,.9); stroke-width: 1.5; transition: opacity .18s; cursor: pointer; }
+.wheel .wglow { pointer-events: none; }
+.wheel.aiming path { opacity: .14; }
+.wheel.aiming path.on { opacity: .78; }
 .wlabel {
   position: absolute; z-index: 3; transform: translate(-50%, -50%); pointer-events: none;
-  background: rgba(255,255,255,.92); color: var(--ink); border-radius: var(--pill); padding: 3px 11px;
-  font-size: 12px; font-weight: 700; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.15);
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4);
+  border: 1px solid rgba(255,255,255,.85); color: var(--ink-2); border-radius: var(--pill); padding: 4px 12px 4px 9px;
+  font-size: 11.5px; font-weight: 500; letter-spacing: .14em; white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0,0,0,.08); transition: background .18s, color .18s, transform .18s;
 }
-.wlabel.on { background: var(--ink); color: #fff; }
+.wlabel i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px rgba(255,255,255,.9); flex: none; }
+.wlabel.on { background: rgba(39,39,39,.82); color: #fff; border-color: transparent; transform: translate(-50%, -50%) scale(1.08); }
 
 .pcardx {
   position: absolute; left: 50%; top: 50%; background: #f4f4f4; border: 10px solid #fff; border-radius: 12px;
@@ -367,7 +374,8 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .ring2 { position: absolute; inset: 0; pointer-events: none; }
 .clabel {
   position: absolute; left: 6px; top: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  background: rgba(255,255,255,.94); color: #111; font-weight: 700; font-size: 12px; padding: 2px 8px; border-radius: 6px; pointer-events: none;
+  background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  color: #111; font-weight: 700; font-size: 11.5px; letter-spacing: .06em; padding: 2px 9px; border-radius: 6px; pointer-events: none;
 }
 .cmode {
   position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
@@ -378,7 +386,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .done-t { font-size: 18px; font-weight: 700; margin: 0; }
 .done .btn-primary { display: inline-block; margin: 10px 6px 0; }
 .done .btn { margin-top: 10px; }
-.hint { text-align: center; color: var(--sub); margin: 8px 0 0; }
+.hint { text-align: center; color: var(--muted); margin: 8px 0 0; letter-spacing: .12em; font-size: 11px; }
 
 /* ---------- 一覧・PDF ---------- */
 .pdfbox { margin-bottom: 14px; }
@@ -433,6 +441,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
   .app { padding-bottom: 20px; }
   .pick { margin: 12px auto; }
   .stage { border-radius: 14px; }
+  .hint { letter-spacing: .02em; font-size: 10.5px; }
   .thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .trow { flex-wrap: wrap; }
   .trow input[type=text] { flex-basis: calc(100% - 56px); }
@@ -1100,14 +1109,18 @@ function renderWheel() {
     for (let a = a0; a <= a1 + 0.01; a += Math.min(3, (a1 - a0) / 4)) {
       d += ` L${(cx + R * Math.cos((a * Math.PI) / 180)).toFixed(1)},${(cy + R * Math.sin((a * Math.PI) / 180)).toFixed(1)}`;
     }
-    svg += `<path d="${d} Z" fill="${t.color}" stroke="#fff" stroke-width="3" data-i="${i}"></path>`;
+    svg += `<path d="${d} Z" fill="${t.color}" data-i="${i}"></path>`;
   });
-  wheel.innerHTML = svg;
+  // まん中ほど白く抜けて、透けて見えるように重ねる
+  const glow = `<defs><radialGradient id="wglow" cx="50%" cy="50%" r="${Math.round((R / Math.max(w, h)) * 50)}%">
+    <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".55"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+  wheel.innerHTML = glow + svg + `<rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/>`;
   wlabels.innerHTML = trades.map((t, i) => {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
     const x = Math.min(w - 50, Math.max(50, cx + pt.x * 0.84));
     const y = Math.min(h - 18, Math.max(18, cy + pt.y * 0.86));
-    return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px">${esc(t.name)}</span>`;
+    return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px;--c:${t.color}"><i></i>${esc(t.name)}</span>`;
   }).join('');
 }
 

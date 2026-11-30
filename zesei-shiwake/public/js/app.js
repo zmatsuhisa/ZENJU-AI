@@ -172,14 +172,18 @@ function renderWheel() {
     for (let a = a0; a <= a1 + 0.01; a += Math.min(3, (a1 - a0) / 4)) {
       d += ` L${(cx + R * Math.cos((a * Math.PI) / 180)).toFixed(1)},${(cy + R * Math.sin((a * Math.PI) / 180)).toFixed(1)}`;
     }
-    svg += `<path d="${d} Z" fill="${t.color}" stroke="#fff" stroke-width="3" data-i="${i}"></path>`;
+    svg += `<path d="${d} Z" fill="${t.color}" data-i="${i}"></path>`;
   });
-  wheel.innerHTML = svg;
+  // まん中ほど白く抜けて、透けて見えるように重ねる
+  const glow = `<defs><radialGradient id="wglow" cx="50%" cy="50%" r="${Math.round((R / Math.max(w, h)) * 50)}%">
+    <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#fff" stop-opacity=".55"/>
+    <stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>`;
+  wheel.innerHTML = glow + svg + `<rect class="wglow" width="${w}" height="${h}" fill="url(#wglow)"/>`;
   wlabels.innerHTML = trades.map((t, i) => {
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
     const x = Math.min(w - 50, Math.max(50, cx + pt.x * 0.84));
     const y = Math.min(h - 18, Math.max(18, cy + pt.y * 0.86));
-    return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px">${esc(t.name)}</span>`;
+    return `<span class="wlabel" data-i="${i}" style="left:${x}px;top:${y}px;--c:${t.color}"><i></i>${esc(t.name)}</span>`;
   }).join('');
 }
 
