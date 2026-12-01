@@ -28,7 +28,7 @@ Next.js（App Router）  ── 画面・API（server actions）
   │    ├─ mail/  MailAdapter（send / fetchNew）: SmtpImapAdapter（Nodemailer+imapflow）、
   │    │         開発は Mailpit 向け設定。後から Gmail API / Graph API 実装を足せる
   │    ├─ storage/ StorageAdapter（put / get / delete）: LocalStorage、S3互換
-  │    └─ notify/  NotificationAdapter: InApp（MVP）。LINE WORKS 等は後で
+  │    └─ notify/  NotificationAdapter: InApp ＋ LINE WORKS（D-05。施主名・金額は送らない）
   └─ src/jobs/      受信ポーリング・期限超過の検出・URL取得（枠のみ）
        （MVP はアプリと同じプロセス内のタイマー。docker compose の worker サービスに分けられる形にしておく）
 ```
@@ -74,7 +74,7 @@ Next.js（App Router）  ── 画面・API（server actions）
 - 解決順: 候補のうち **一致する項目が多い（具体的な）行** を採用。チーム指定 > 全チーム、商材指定 > 商材なし。同点が2行以上なら自動で決めず、画面で選ばせる（勝手に仮置きしない＝出来栄え基準）
 - 宛先 = `RouteRecipient`（固定の TO/CC。取引先の担当者・窓口アドレス）＋ `ccPropertyRoles`（物件の担当設計・実施設計など、物件ごとに変わる社内CC）
 - 担当者の異動・窓口アドレスの変更は `VendorContact` を `active=false` にして新しい行を足す（例: あかりプランの個人宛て → 共通アドレス）。過去の依頼は `RequestRecipient` に送信時点の宛先を写して持つので、マスタを直しても履歴は変わらない
-- `channel = ANDPAD` のルート（TOTO）は、アプリからは送らず「ANDPADで依頼済み」の記録だけ作る（フェーズ2 追加4）
+- TOTO も窓口アドレスからメールで頼む（D-06）。`channel = ANDPAD` は列挙型に残すが、今は使わない
 - **実在の宛先はリポジトリに入れない**。シードは example アドレスで作り、実データはリポジトリ外のファイルから取り込む（`ASSUMPTIONS.md` A-01）
 
 ### 2.4 管理番号
@@ -131,7 +131,7 @@ Next.js（App Router）  ── 画面・API（server actions）
 
 ### 3.4 通知
 
-紐付いたら、依頼者＋物件の担当設計＋担当監督（`PropertyMember`）へアプリ内通知（重複は1人1件）。未振り分けは管理者と、候補に挙がった依頼の担当者へ通知。
+紐付いたら、依頼者＋物件の担当設計＋担当監督（`PropertyMember`）へアプリ内通知と LINE WORKS（重複は1人1件）。LINE WORKS には依頼IDとリンクだけを送り、施主名・金額・添付は送らない（D-05 / A-17）。未振り分けは管理者と、候補に挙がった依頼の担当者へ通知。
 
 ## 4. 状態遷移
 
@@ -169,7 +169,7 @@ stateDiagram-v2
 3. ヘッダ: `From` = 窓口アドレス（表示名「グランハウス 見積窓口」）、`Reply-To` = 窓口アドレス（+記号が使える基盤なら `mitsumori+M-2026-0123@…`）、`Message-ID` = 自分で採番
 4. 本文は §3.2 の型で自動生成し、画面で編集できる。宛名は社外の TO だけ（CCの名前は書かない）。名乗りは依頼者の姓（「グランハウスの◯◯です」）
 5. 送信前の検査（どれか欠けたら送れない）: 宛先が決まっている／回答期限（日付か「最短」）／変更依頼なら親の版と変更内容が1行以上／「仕様書のメーカー欄が検討中ではない」の確認
-6. 承認必須の運用（未決 #2）に備え、`APPROVAL_REQUIRED` 設定を置く。MVP は false（作成者が送信できる）
+6. 流れは「フォームに入力 → アプリが本文を作る → 本人が確かめて送信」（D-02）。上長の承認は不要。`APPROVAL_REQUIRED` 設定は false 固定で、切り替えの余地だけ残す
 
 ## 6. 権限
 
