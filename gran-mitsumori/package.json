@@ -1,0 +1,13 @@
+{
+  "name": "gran-mitsumori",
+  "version": "0.0.1",
+  "private": true,
+  "description": "見積依頼 一元管理アプリ（グランOS）",
+  "scripts": {
+    "prisma:validate": "prisma validate",
+    "prisma:format": "prisma format"
+  },
+  "devDependencies": {
+    "prisma": "^6.19.0"
+  }
+}

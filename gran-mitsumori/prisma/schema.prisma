@@ -1,0 +1,647 @@
+// 見積依頼 一元管理アプリ（gran-mitsumori）— Step 0 スキーマ案
+// 設計の説明は docs/DESIGN.md、仮定は ASSUMPTIONS.md を参照。
+// 列名・型名は英語、画面の言葉は日本語（表示用の対応表は src/lib/labels.ts に置く予定）。
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// 列挙型
+// ============================================================
+
+/// 利用者の役割（権限）
+enum Role {
+  ADMIN // 管理者: すべての物件・マスタを扱える
+  DESIGNER // 設計
+  SUPERVISOR // 監督
+  VIEWER // 閲覧（担当物件のみ・送信不可）
+}
+
+/// 物件での担当の役割。CCルールの「担当設計を毎回」などはこれで解決する
+enum PropertyMemberRole {
+  DESIGNER // 担当設計
+  EXEC_DESIGNER // 実施設計（24換気のCC）
+  SUPERVISOR // 担当監督
+}
+
+/// 商材の大分類（ルーティングのキーの1つ）。§2.1 の8分類は Category × RequestKind で表す（DESIGN.md §2.2）
+enum Category {
+  HOUSING_EQUIPMENT // 住設（キッチン／カップボード／UB／洗面／トイレ）
+  AKARI_PLAN // あかりプラン（照明）
+  VENTILATION_PLAN // 24時間換気プラン
+  LIGHTING_FIXTURE // 照明器具の単品
+  SPECIAL_MATERIAL // 特殊材・都度見積（タイル・床材・特殊パネル・スノコ材 等）
+  AIR_CONDITIONER // エアコン単品
+  BUILDING_MATERIAL // 建材・サッシ 等
+  GAS_WORK // ガス工事・給湯
+  OTHER
+}
+
+/// 依頼の種別
+enum RequestKind {
+  INITIAL_PLAN // 初回プラン依頼（プラン作成＋見積）
+  CHANGE // 変更依頼（親の版が必須。プラン図＋見積が新しくなる）
+  SINGLE_QUOTE // 単品見積・都度見積
+  CHASE // 経理システムに乗らない見積の催促（相手側起点の見積を追いかける。§2.1 #8）
+}
+
+/// 依頼の状態。「催促済み」は状態ではなく followUps の有無から表示で出す（DESIGN.md §4）
+enum RequestStatus {
+  DRAFT // 下書き
+  SENT // 送信済み（依頼中）
+  PARTIAL // 一部回答（プランのみ／見積のみ）
+  ANSWERED // 回答済み（期待した回答がそろった）
+  CONFIRMED // 確定
+  SUPERSEDED // 再変更依頼で次の版に引き継いだ
+  WITHDRAWN // 取下げ
+  ORDERED // 発注済み（見積→発注の境界。§2.2）
+}
+
+/// 送り方
+enum Channel {
+  MAIL // 窓口アドレスから送信
+  ANDPAD // ANDPAD個別チャット（アプリからは送らず記録のみ）
+  GRAN_LINK // 経理システム（記録のみ）
+}
+
+/// 回答期限の種類
+enum DueType {
+  DATE // 日付指定
+  ASAP // 最短で
+}
+
+/// 管理番号の種類
+enum ReferenceKind {
+  QUOTE_NO // 見積No.
+  PLAN_NO // プランNo.
+  DRAWING_NO // 図面No.
+  SITE_NO // 現場番号
+  INQUIRY_NO // 照会No.
+  MGMT_NO // 管理番号（24換気・あかりの管理No 等）
+}
+
+enum ReferenceSource {
+  MANUAL // 依頼作成時に人が入力
+  EXTRACTED // 受信メールから拾った（新しい版の番号など）
+}
+
+/// 変更内容の種別
+enum ChangeType {
+  CHANGE // 変更
+  DELETE // 削除
+  ADD // 追加
+  OWNER_SUPPLIED // 施主支給へ変更
+}
+
+enum RecipientType {
+  TO
+  CC
+}
+
+enum MailDirection {
+  OUTBOUND
+  INBOUND
+}
+
+/// 受信メールの振り分け状態
+enum MatchStatus {
+  MATCHED // 依頼に紐付いた
+  UNASSIGNED // 未振り分け箱
+  IGNORED // 対象外（自動応答・迷惑メール等。人が判断）
+}
+
+/// どの方法で紐付いたか（優先順位は DESIGN.md §3）
+enum MatchMethod {
+  THREAD_HEADER // 1. In-Reply-To / References
+  REQUEST_ID // 2. 件名・本文・宛先（+記号）中の依頼ID
+  REFERENCE_NO // 3. 件名・本文・添付名中の管理番号
+  SENDER_PROPERTY // 4. 送信元ドメイン＋物件名
+  MANUAL // 5. 人が未振り分け箱から紐付け
+}
+
+/// 回答の届き方
+enum ResponseRoute {
+  ATTACHMENT // メール添付
+  DOWNLOAD_URL // ダウンロードURL（期限つき。GuardianWall 等）
+  GRAN_LINK_NOTICE // 経理システムで提出する、という予告のみ
+  BODY_ONLY // 本文のみ（可否の回答・質問 等）
+}
+
+/// 添付の種類
+enum DocType {
+  PLAN // プラン図・承認図
+  QUOTE // 見積書
+  DRAWING // 図面（意匠図・部分詳細図 等）
+  OTHER
+}
+
+/// 添付の版の印
+enum VersionFlag {
+  NONE
+  IN_CHANGE // 変更依頼中
+  CONFIRMED // 確定
+}
+
+enum DownloadStatus {
+  PENDING // 取得待ち
+  FETCHED // 取得済み（Attachment に保存）
+  EXPIRED // 期限切れ
+  FAILED // 取得失敗（人が手で取りに行く）
+}
+
+enum MatchLogAction {
+  AUTO_MATCH
+  MANUAL_LINK
+  UNLINK
+  RELINK
+  IGNORE
+}
+
+enum FollowUpStatus {
+  DRAFT // 下書き（自動生成）
+  APPROVED // 承認済み（送信待ち）
+  SENT
+  DISCARDED
+}
+
+enum NotificationType {
+  REPLY_MATCHED // 返信が紐付いた
+  UNASSIGNED_MAIL // 未振り分けのメールが届いた（管理者向け）
+  OVERDUE // 期限超過
+  DOWNLOAD_EXPIRING // ダウンロード期限が近い
+  STATUS_CHANGED
+}
+
+// ============================================================
+// 人・チーム・物件
+// ============================================================
+
+/// チーム／エリア（例: 岐阜チーム）。ルーティングの適用範囲に使う
+model Team {
+  id     String        @id @default(cuid())
+  name   String        @unique
+  users  User[]
+  routes VendorRoute[]
+  props  Property[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String // 表示名（本文の「グランハウスの◯◯です」には familyName を使う）
+  familyName   String?
+  passwordHash String
+  role         Role     @default(VIEWER)
+  teamId       String?
+  team         Team?    @relation(fields: [teamId], references: [id])
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships     PropertyMember[]
+  requestsCreated EstimateRequest[] @relation("RequestCreatedBy")
+  requestsSent    EstimateRequest[] @relation("RequestSentBy")
+  notifications   Notification[]
+  matchLogs       MatchLog[]
+  statusChanges   StatusHistory[]
+  followUpsMade   FollowUp[]        @relation("FollowUpCreatedBy")
+  followUpsOk     FollowUp[]        @relation("FollowUpApprovedBy")
+  uploads         Attachment[]
+}
+
+/// 物件。施主名は個人情報なので、閲覧は物件の担当者＋管理者に限る（DESIGN.md §6）
+model Property {
+  id        String   @id @default(cuid())
+  ownerName String // 施主名（件名の「○○様邸」に使う）
+  kojiNo    String?  @unique // 工事番号 KOJ-
+  andpadId  String?  @unique // ANDPAD案件ID
+  teamId    String?
+  team      Team?    @relation(fields: [teamId], references: [id])
+  active    Boolean  @default(true) // 引渡し後などは false
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members  PropertyMember[]
+  requests EstimateRequest[]
+}
+
+/// 物件の担当（担当設計・実施設計・担当監督）。1物件に同じ役割が複数いてもよい
+model PropertyMember {
+  propertyId String
+  userId     String
+  role       PropertyMemberRole
+  property   Property           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user       User               @relation(fields: [userId], references: [id])
+
+  @@id([propertyId, userId, role])
+  @@index([userId])
+}
+
+// ============================================================
+// 取引先・ルーティングマスタ
+// ============================================================
+
+/// 取引先（商社・メーカー窓口・工事会社）
+model Vendor {
+  id      String   @id @default(cuid())
+  name    String   @unique // 例: 佐合木材
+  /// 送信元ドメイン（マッチング 4 で使う）。例: ["example.co.jp"]
+  domains String[]
+  note    String?
+  active  Boolean  @default(true)
+
+  contacts VendorContact[]
+  routes   VendorRoute[]
+  requests EstimateRequest[]
+}
+
+/// 取引先の担当者・窓口アドレス。異動・窓口変更は active=false にして新しい行を足す（履歴を残す）
+model VendorContact {
+  id         String    @id @default(cuid())
+  vendorId   String
+  vendor     Vendor    @relation(fields: [vendorId], references: [id])
+  name       String // 個人名 or 窓口名（例: あかりプラン依頼窓口）。氏名が未確定なら「（要確認）」を付ける
+  email      String
+  label      String? // 役割（プラン変更担当／発注担当／回答アドレス 等）
+  /// この窓口から来るメールが何を含むことが多いか（二段構えの判定の手がかり）
+  sendsPlan  Boolean   @default(false)
+  sendsQuote Boolean   @default(false)
+  active     Boolean   @default(true)
+  validFrom  DateTime?
+  validTo    DateTime?
+
+  routeRecipients RouteRecipient[]
+
+  @@index([email])
+}
+
+/// ルーティング: (チーム, カテゴリ, メーカー, 商材) → 取引先＋宛先＋CCルール
+/// team が null なら全チーム共通。より具体的な行（チーム指定・商材指定あり）が優先（DESIGN.md §2.3）
+model VendorRoute {
+  id              String               @id @default(cuid())
+  teamId          String?
+  team            Team?                @relation(fields: [teamId], references: [id])
+  category        Category
+  maker           String? // メーカー（例: タカラスタンダード）。null なら商材だけで決まる
+  itemType        String? // 商材（例: キッチン／UB／タイル）。null ならメーカーの全商材
+  vendorId        String
+  vendor          Vendor               @relation(fields: [vendorId], references: [id])
+  channel         Channel              @default(MAIL)
+  /// 物件の担当の誰を CC に入れるか（例: [DESIGNER] / [DESIGNER, EXEC_DESIGNER]）
+  ccPropertyRoles PropertyMemberRole[]
+  /// 返信にプラン・見積のどちらが来るか（回答済みの判定に使う既定値。依頼ごとに上書き可）
+  expectsPlan     Boolean              @default(true)
+  expectsQuote    Boolean              @default(true)
+  note            String? // 例: 「後藤木材経由では買えない」「前回メールへの返信で追加する運用」
+  active          Boolean              @default(true)
+  updatedAt       DateTime             @updatedAt
+
+  recipients RouteRecipient[]
+  requests   EstimateRequest[]
+
+  @@index([category, maker])
+}
+
+/// ルートの固定宛先（TO/CC）。物件ごとに変わる CC は VendorRoute.ccPropertyRoles で表す
+model RouteRecipient {
+  id        String        @id @default(cuid())
+  routeId   String
+  route     VendorRoute   @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  contactId String
+  contact   VendorContact @relation(fields: [contactId], references: [id])
+  type      RecipientType
+  /// 返信で別の役割を担う宛先（例: あかりのミューハウス回答アドレス＝見積を作る側）
+  role      String?
+
+  @@unique([routeId, contactId, type])
+}
+
+// ============================================================
+// 見積依頼（管理の最小単位）と版
+// ============================================================
+
+/// 見積依頼。1通の依頼メール（＋その返信群）＝1レコード。
+/// 変更依頼は親の版を parentId に持ち、同じ系統は lineageId（初回依頼の id）でまとめる（DESIGN.md §2.1）
+model EstimateRequest {
+  id         String       @id @default(cuid())
+  requestNo  String       @unique // 依頼ID（例: M-2026-0123）。件名に入れる
+  propertyId String
+  property   Property     @relation(fields: [propertyId], references: [id])
+  category   Category
+  kind       RequestKind
+  maker      String?
+  itemType   String?
+  routeId    String?
+  route      VendorRoute? @relation(fields: [routeId], references: [id])
+  vendorId   String?
+  vendor     Vendor?      @relation(fields: [vendorId], references: [id])
+  channel    Channel      @default(MAIL)
+
+  // ---- 版 ----
+  parentId  String?
+  parent    EstimateRequest?  @relation("RequestVersion", fields: [parentId], references: [id])
+  children  EstimateRequest[] @relation("RequestVersion")
+  /// 系統（プラン）の id。初回依頼は自分自身の id、変更依頼は親の lineageId を引き継ぐ
+  lineageId String
+  /// 系統の中の何回目か（初回=1）。メーカーの版番号（-02 等）とは別。メーカーの版は ReferenceNumber に持つ
+  versionNo Int               @default(1)
+
+  // ---- 中身 ----
+  title         String // 件名の本体（依頼IDを除く）。例: 「ot様邸 UB変更依頼」
+  body          String // 送信本文（自動生成→人が編集）
+  dueType       DueType? // 下書きでは null 可。送信時に必須（アプリ側で検査）
+  dueDate       DateTime? @db.Date
+  /// 仕様書のメーカー欄が「検討中」でないことを確認した（§9-5）
+  specConfirmed Boolean   @default(false)
+
+  // ---- 状態 ----
+  status           RequestStatus @default(DRAFT)
+  expectsPlan      Boolean       @default(true)
+  expectsQuote     Boolean       @default(true)
+  planReceivedAt   DateTime?
+  quoteReceivedAt  DateTime?
+  /// 「経理システムで提出します」の予告を受けた（見積そのものはまだ）
+  granLinkNoticeAt DateTime?
+  sentAt           DateTime?
+  confirmedAt      DateTime?
+  withdrawnAt      DateTime?
+  /// 送信時に作った Message-ID（スレッドの根。マッチング 1 で使う）
+  rootMessageId    String?       @unique
+
+  // ---- 金額（フェーズ2で本格利用） ----
+  quoteAmount       Decimal? @db.Decimal(14, 0)
+  diffAmount        Decimal? @db.Decimal(14, 0) // 前版との差額（追加=正、減額=負）
+  budgetReflected   Boolean  @default(false) // 実行予算へ反映済み
+  contractReflected Boolean  @default(false) // 施主向け変更契約へ反映済み
+
+  createdById String
+  createdBy   User     @relation("RequestCreatedBy", fields: [createdById], references: [id])
+  sentById    String?
+  sentBy      User?    @relation("RequestSentBy", fields: [sentById], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  recipients    RequestRecipient[]
+  references    ReferenceNumber[]
+  changeItems   ChangeItem[]
+  messages      MailMessage[]
+  attachments   Attachment[]
+  followUps     FollowUp[]
+  statusHistory StatusHistory[]
+  matchLogs     MatchLog[]
+  notifications Notification[]
+
+  @@index([propertyId])
+  @@index([lineageId])
+  @@index([status, dueDate])
+  @@index([createdById])
+}
+
+/// 実際に送った宛先（送信時点の写し。マスタが後で変わっても残る）
+model RequestRecipient {
+  id        String          @id @default(cuid())
+  requestId String
+  request   EstimateRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  type      RecipientType
+  email     String
+  name      String?
+  /// 社内（担当設計など）か社外か。本文の宛名には社外 TO だけを使う
+  internal  Boolean         @default(false)
+
+  @@index([email])
+}
+
+/// 管理番号（見積No.／プランNo.／図面No.／現場番号／照会No.／管理番号）
+/// normalized: 全角→半角・大文字・空白除去。base: 版の枝番（-02 等）を除いたもの（DESIGN.md §3.4）
+model ReferenceNumber {
+  id         String          @id @default(cuid())
+  requestId  String
+  request    EstimateRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  kind       ReferenceKind
+  value      String // 入力・受信のまま
+  normalized String
+  base       String // 枝番を除いた系統キー（枝番がない番号は normalized と同じ）
+  revision   String? // 枝番（例: "02", "01A"）
+  source     ReferenceSource @default(MANUAL)
+  /// 拾ったメール（source=EXTRACTED のとき）
+  messageId  String?
+  createdAt  DateTime        @default(now())
+
+  @@unique([requestId, kind, normalized])
+  @@index([normalized])
+  @@index([base])
+}
+
+/// 変更内容（構造化）。本文の「■変更内容」はここから作る
+model ChangeItem {
+  id          String          @id @default(cuid())
+  requestId   String
+  request     EstimateRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  sortOrder   Int
+  itemName    String // 品目（例: 食洗機、ダウンライトA）
+  productCode String? // 品番
+  changeType  ChangeType
+  before      String? // 変更前（例: 深型、×8）
+  after       String? // 変更後（例: 浅型、×3）
+  note        String?
+
+  @@index([requestId])
+}
+
+// ============================================================
+// メール・添付
+// ============================================================
+
+/// 送受信メール。受信は振り分け前でも保存する（requestId が null＝未振り分け）
+model MailMessage {
+  id          String           @id @default(cuid())
+  direction   MailDirection
+  requestId   String?
+  request     EstimateRequest? @relation(fields: [requestId], references: [id])
+  /// RFC 5322 Message-ID（<> を除いて保存）
+  messageId   String           @unique
+  inReplyTo   String?
+  references  String[]
+  subject     String
+  fromAddr    String
+  fromName    String?
+  toAddrs     String[]
+  ccAddrs     String[]
+  /// 受け取った窓口アドレス（+記号つき宛先の依頼IDを拾うため。Delivered-To / X-Original-To）
+  deliveredTo String?
+  date        DateTime
+  textBody    String?
+  htmlBody    String?
+  /// 原本（.eml）の保管キー（StorageAdapter）
+  rawKey      String?
+  /// 自動応答・不達通知（Auto-Submitted 等）
+  isAutoReply Boolean          @default(false)
+
+  // ---- 受信の振り分け ----
+  matchStatus MatchStatus? // 受信のみ
+  matchMethod MatchMethod?
+  /// 判定の根拠（どの番号に当たったか、候補が複数あったか 等）
+  matchDetail Json?
+  /// この1通で何が届いたか（二段構えの判定。人が直せる）
+  hasPlan     Boolean        @default(false)
+  hasQuote    Boolean        @default(false)
+  route       ResponseRoute?
+
+  // ---- 受信の取り込み元 ----
+  mailbox String?
+  imapUid Int?
+
+  createdAt DateTime @default(now())
+
+  attachments   Attachment[]
+  downloadLinks DownloadLink[]
+  matchLogs     MatchLog[]
+  followUp      FollowUp?
+  notifications Notification[]
+
+  @@unique([mailbox, imapUid])
+  @@index([requestId])
+  @@index([matchStatus])
+  @@index([inReplyTo])
+}
+
+/// 添付ファイル（依頼時に付けたもの・受信したもの・URLから取得したもの）
+model Attachment {
+  id           String           @id @default(cuid())
+  requestId    String?
+  request      EstimateRequest? @relation(fields: [requestId], references: [id])
+  messageId    String?
+  message      MailMessage?     @relation(fields: [messageId], references: [id])
+  fileName     String
+  mimeType     String
+  size         Int
+  sha256       String
+  storageKey   String // StorageAdapter のキー
+  docType      DocType          @default(OTHER)
+  versionFlag  VersionFlag      @default(NONE)
+  uploadedById String?
+  uploadedBy   User?            @relation(fields: [uploadedById], references: [id])
+  createdAt    DateTime         @default(now())
+
+  downloadLink DownloadLink?
+
+  @@index([requestId])
+  @@index([sha256])
+}
+
+/// ダウンロードURL型の回答（GuardianWall 等）。取得ジョブの対象（実取得はフェーズ2）
+model DownloadLink {
+  id           String         @id @default(cuid())
+  messageId    String
+  message      MailMessage    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  url          String
+  expiresAt    DateTime? // 本文から拾った期限（拾えなければ null → 早めに人へ通知）
+  status       DownloadStatus @default(PENDING)
+  attempts     Int            @default(0)
+  lastError    String?
+  attachmentId String?        @unique
+  attachment   Attachment?    @relation(fields: [attachmentId], references: [id])
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([status, expiresAt])
+}
+
+// ============================================================
+// 履歴・通知・催促
+// ============================================================
+
+/// 振り分けの記録（自動・手動とも）。手動の紐付けは今後の判定改善の学習データにもなる
+model MatchLog {
+  id        String           @id @default(cuid())
+  messageId String
+  message   MailMessage      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  requestId String?
+  request   EstimateRequest? @relation(fields: [requestId], references: [id])
+  action    MatchLogAction
+  method    MatchMethod?
+  actorId   String? // null = 自動
+  actor     User?            @relation(fields: [actorId], references: [id])
+  detail    Json?
+  createdAt DateTime         @default(now())
+
+  @@index([messageId])
+  @@index([requestId])
+}
+
+model StatusHistory {
+  id         String          @id @default(cuid())
+  requestId  String
+  request    EstimateRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  fromStatus RequestStatus?
+  toStatus   RequestStatus
+  actorId    String? // null = 自動（受信による変化）
+  actor      User?           @relation(fields: [actorId], references: [id])
+  note       String?
+  createdAt  DateTime        @default(now())
+
+  @@index([requestId])
+}
+
+/// 催促（依頼の子レコード）。自動では送らない。人が承認したときだけ送る
+model FollowUp {
+  id            String          @id @default(cuid())
+  requestId     String
+  request       EstimateRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  body          String
+  newDueDate    DateTime?       @db.Date
+  status        FollowUpStatus  @default(DRAFT)
+  createdById   String? // null = 期限超過で自動下書き
+  createdBy     User?           @relation("FollowUpCreatedBy", fields: [createdById], references: [id])
+  approvedById  String?
+  approvedBy    User?           @relation("FollowUpApprovedBy", fields: [approvedById], references: [id])
+  approvedAt    DateTime?
+  sentMessageId String?         @unique
+  sentMessage   MailMessage?    @relation(fields: [sentMessageId], references: [id])
+  createdAt     DateTime        @default(now())
+
+  @@index([requestId])
+}
+
+/// アプリ内通知（MVP はアプリ内のみ。LINE WORKS 等は後で NotificationAdapter を足す）
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  requestId String?
+  request   EstimateRequest? @relation(fields: [requestId], references: [id])
+  messageId String?
+  message   MailMessage?     @relation(fields: [messageId], references: [id])
+  text      String
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt])
+}
+
+// ============================================================
+// 仕組み用
+// ============================================================
+
+/// 依頼IDの採番（年ごとの連番）。M-2026-0001 形式
+model RequestNoCounter {
+  year Int @id
+  last Int @default(0)
+}
+
+/// 受信ポーリングの位置（IMAP の UIDVALIDITY / 最後に読んだ UID）
+model MailboxState {
+  mailbox      String    @id
+  uidValidity  BigInt?
+  lastUid      Int       @default(0)
+  lastPolledAt DateTime?
+  lastError    String?
+}
