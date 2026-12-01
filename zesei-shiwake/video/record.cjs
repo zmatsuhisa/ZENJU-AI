@@ -133,8 +133,8 @@ async function recordOne(browser, port, v) {
       await app.locator(sel).first().evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }, value);
       await sleep(300);
     },
-    async scroll(sel) {
-      await app.locator(sel).first().evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    async scroll(sel, block = 'start') {
+      await app.locator(sel).first().evaluate((el, b) => el.scrollIntoView({ behavior: 'smooth', block: b }), block);
       await sleep(900);
     },
     async waitfor(sel) { await app.locator(sel).first().waitFor(); await sleep(300); },
