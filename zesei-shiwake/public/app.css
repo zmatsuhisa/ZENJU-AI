@@ -158,3 +158,19 @@
 
 /* 【業種】日付：日付は途中で切らずに、入らなければ次の行へ */
 .ld { display: inline-block; white-space: nowrap; }
+
+/* ---------- 3本線：使い方と安全 ---------- */
+.help { width: min(440px, 100vw); }
+.help-toc { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 18px; }
+.help-toc a { font-size: 12px; font-weight: 700; color: var(--ink-2); border: 1px solid var(--line); border-radius: var(--pill); padding: 4px 11px; }
+.help-sec { padding: 16px 0; border-top: 1px solid var(--line); }
+.help-sec h3 { font-size: 16px; margin: 0 0 8px; letter-spacing: .06em; }
+.help-sec h4 { font-size: 13px; margin: 12px 0 4px; color: var(--sub); }
+.help-sec ul { margin: 0; padding-left: 1.2em; display: grid; gap: 5px; font-size: 13px; }
+.help-sec.safe { border-top: 0; padding-top: 0; }
+.help-lead { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--green-soft); font-size: 13px; }
+.help-dl { margin: 0; display: grid; gap: 2px; font-size: 13px; }
+.help-dl dt { font-weight: 700; margin-top: 8px; }
+.help-dl dd { margin: 0; color: var(--ink-2); }
+.help-note { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--amber-soft); font-size: 13px; }
+.help-note ul { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }

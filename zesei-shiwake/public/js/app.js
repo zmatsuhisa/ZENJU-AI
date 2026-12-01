@@ -864,6 +864,30 @@ try { $('#h-person').value = (store && store.getItem(HEAD_KEY)) || ''; } catch {
 $('#h-person').addEventListener('change', (e) => { try { store && store.setItem(HEAD_KEY, e.target.value.trim()); } catch { /* 保存できなくても動く */ } });
 ['#h-code', '#h-kind', '#h-date', '#h-person'].forEach((s) => $(s).addEventListener('change', () => { if (st.pdfs) { st.pdfs = null; renderList(); } }));
 
+/* ================= 3本線：使い方と安全 ================= */
+const help = $('#help'), helpBtn = $('#help-button'), helpBack = $('#help-backdrop');
+function openHelp(open) {
+  help.classList.toggle('open', open);
+  help.setAttribute('aria-hidden', String(!open));
+  help.inert = !open;
+  helpBack.hidden = !open;
+  helpBtn.setAttribute('aria-expanded', String(open));
+  document.body.classList.toggle('list-drawer-open', open);
+  if (open) $('#help-close').focus(); else helpBtn.focus();
+}
+helpBtn.addEventListener('click', () => openHelp(true));
+$('#help-close').addEventListener('click', () => openHelp(false));
+helpBack.addEventListener('click', () => openHelp(false));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && help.classList.contains('open')) openHelp(false); });
+// 目次は、画面を切り替えずにメニューの中で動かす
+$('.help-toc').addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault();
+  const to = help.querySelector(a.getAttribute('href'));
+  if (to) help.scrollTo({ top: to.offsetTop - 12, behavior: 'smooth' });
+});
+
 let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
