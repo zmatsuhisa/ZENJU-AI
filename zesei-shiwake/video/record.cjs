@@ -142,7 +142,7 @@ async function recordOne(browser, port, v) {
     async zoom(sel, k = 1.8) {
       if (!sel) { await page.evaluate(() => window.zoom(0, 0, 1)); await sleep(700); return; }
       const b = await app.locator(sel).first().boundingBox();
-      await page.evaluate(([x, y, kk]) => window.zoom(x, y, kk), [b.x + Math.min(b.width / 2, 90), b.y + 24, k]);
+      await page.evaluate(([x, y, kk]) => window.zoom(x, y, kk), [b.x + Math.min(b.width / 2, 14), b.y + 24, k]);
       await sleep(800);
     },
   };

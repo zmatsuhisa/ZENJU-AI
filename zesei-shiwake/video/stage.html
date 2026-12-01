@@ -32,7 +32,8 @@
 
   .phone { position: absolute; left: 103px; top: 124px; width: 406px; height: 806px; padding: 8px; border-radius: 44px;
     background: #fff; box-shadow: 0 30px 70px rgba(40,40,30,.22), 0 0 0 1px rgba(0,0,0,.04); }
-  .phone { transition: transform .7s cubic-bezier(.16,1,.3,1); }
+  .screen { width: 390px; height: 790px; overflow: hidden; border-radius: 36px; background: #f0f0f0; }
+  .phone iframe { transition: transform .7s cubic-bezier(.16,1,.3,1); }
   .phone iframe { display: block; width: 390px; height: 790px; border: 0; border-radius: 36px; background: #f0f0f0; }
 
   /* 指の印 */
@@ -73,7 +74,7 @@
 <body>
   <div class="kicker" id="kicker"></div>
   <div class="head" id="head"></div>
-  <div class="phone"><iframe id="app" title="アプリ"></iframe></div>
+  <div class="phone"><div class="screen"><iframe id="app" title="アプリ"></iframe></div></div>
   <div class="finger" id="finger"><i class="ring"></i></div>
   <div class="sub" id="sub"></div>
   <div class="foot">
@@ -134,10 +135,10 @@ window.watchApp = () => {
 window.hideFinger = () => $('#finger').classList.remove('on');
 // 画面の一部を寄せて大きく見せる（x, y は舞台の上の位置）
 window.zoom = (x, y, k) => {
-  const ph = document.querySelector('.phone'), r = ph.getBoundingClientRect();
-  if (!k || k === 1) { ph.style.transform = ''; return; }
-  ph.style.transformOrigin = `${x - r.left}px ${y - r.top}px`;
-  ph.style.transform = `scale(${k})`;
+  const fr = document.querySelector('#app'), r = fr.getBoundingClientRect();
+  if (!k || k === 1) { fr.style.transform = ''; return; }
+  fr.style.transformOrigin = `${x - r.left}px ${y - r.top}px`;
+  fr.style.transform = `scale(${k})`;
   window.hideFinger();
 };
 </script>
