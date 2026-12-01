@@ -888,6 +888,45 @@ $('.help-toc').addEventListener('click', (e) => {
   if (to) help.scrollTo({ top: to.offsetTop - 12, behavior: 'smooth' });
 });
 
+/* ================= ？：使い方の動画 ================= */
+const VIDEOS = [
+  { file: '01', title: 'はじめての仕分け', note: '写真を選んで、色の方へ払う' },
+  { file: '02', title: '2つ・3つ選ぶ・長押し', note: '何人かの業者さん、ほかの業者さん' },
+  { file: '03', title: 'PDFを作って送る', note: '一覧で確かめて、保存・共有' },
+  { file: '04', title: '設定を変える', note: '名前・色・並び、PDFの設定' },
+];
+let vidIndex = 0;
+$('#vid-list').innerHTML = VIDEOS.map((v, i) => `
+  <button class="vid-card" type="button" data-v="${i}">
+    <span class="pv"><img src="videos/${v.file}.jpg" alt="" loading="lazy"><i></i></span>
+    <span class="no">${i + 1} / ${VIDEOS.length}</span>
+    <b>${esc(v.title)}</b><small>${esc(v.note)}</small>
+  </button>`).join('');
+$('#vid-open').addEventListener('click', () => {
+  const list = $('#vid-list'), open = list.hidden;
+  list.hidden = !open;
+  $('#vid-open').setAttribute('aria-expanded', String(open));
+});
+$('#vid-list').addEventListener('click', (e) => {
+  const b = e.target.closest('.vid-card');
+  if (b) playVideo(+b.dataset.v);
+});
+function playVideo(i) {
+  vidIndex = (i + VIDEOS.length) % VIDEOS.length;
+  const v = VIDEOS[vidIndex], el = $('#vp-video');
+  $('#vp-title').textContent = `${vidIndex + 1}. ${v.title}`;
+  el.poster = `videos/${v.file}.jpg`;
+  el.src = `videos/${v.file}.mp4`;
+  const d = $('#vid-player');
+  if (!d.open && typeof d.showModal === 'function') d.showModal();
+  el.play().catch(() => { /* 自動で始まらないときは、再生ボタンを押してもらう */ });
+}
+$('#vp-close').addEventListener('click', () => $('#vid-player').close());
+$('#vid-player').addEventListener('close', () => { const el = $('#vp-video'); el.pause(); });
+$('#vp-prev').addEventListener('click', () => playVideo(vidIndex - 1));
+$('#vp-next').addEventListener('click', () => playVideo(vidIndex + 1));
+$('#vp-video').addEventListener('ended', () => { if (vidIndex < VIDEOS.length - 1) playVideo(vidIndex + 1); });
+
 let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);

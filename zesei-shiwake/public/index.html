@@ -179,6 +179,14 @@
   <aside class="list-drawer help" id="help" role="dialog" aria-modal="true" aria-label="使い方と安全" aria-hidden="true" inert>
     <div class="list-drawer-head"><strong>使い方と安全</strong><button class="list-drawer-close" id="help-close" type="button" aria-label="閉じる">×</button></div>
 
+    <!-- ？：使い方の動画 -->
+    <button class="vid-open" id="vid-open" type="button" aria-expanded="false" aria-controls="vid-list">
+      <span class="q" aria-hidden="true">？</span>
+      <span class="vt"><b>使い方の動画</b><small>4本・1本40秒ほど。はじめての人はここから</small></span>
+      <span class="chev" aria-hidden="true">›</span>
+    </button>
+    <div class="vid-list" id="vid-list" hidden></div>
+
     <nav class="help-toc" aria-label="目次">
       <a href="#h-safe">写真の扱い</a><a href="#h-sort">しわけ</a><a href="#h-sheet">長押し</a><a href="#h-list">一覧・PDF</a><a href="#h-set">設定</a><a href="#h-pdf">PDFの中身</a>
     </nav>
@@ -284,6 +292,18 @@
       </ul>
     </section>
   </aside>
+
+  <!-- 動画を見る -->
+  <dialog id="vid-player" class="vid-player">
+    <div class="vp-in">
+      <div class="vp-head"><b id="vp-title"></b><button class="list-drawer-close" id="vp-close" type="button" aria-label="動画を閉じる">×</button></div>
+      <video id="vp-video" controls playsinline preload="metadata"></video>
+      <div class="vp-foot">
+        <button class="btn btn-sm" type="button" id="vp-prev">‹ 前の動画</button>
+        <button class="btn btn-sm" type="button" id="vp-next">次の動画 ›</button>
+      </div>
+    </div>
+  </dialog>
 
   <input type="file" id="file" accept="image/*" multiple hidden>
   <div class="toast" id="toast" hidden></div>
