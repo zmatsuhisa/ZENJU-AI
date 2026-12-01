@@ -361,6 +361,21 @@ select.fin { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w
 .grp button.on span { color: rgba(255,255,255,.8); }
 .grp button:disabled { opacity: .45; cursor: default; }
 .dnote { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+/* データの保管について（≡メニュー） */
+.dnow { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--green-soft); }
+.dnow b { font-size: 13px; color: var(--green); }
+.dnow span { font-size: 12px; color: var(--ink-2); line-height: 1.55; }
+.dnow.local { background: var(--amber-soft); }
+.dnow.local b { color: var(--amber-ink); }
+.dinfo { border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.dinfo summary { list-style: none; cursor: pointer; padding: 11px 36px 11px 12px; font-size: 13px; font-weight: 700; color: var(--ink); position: relative; }
+.dinfo summary::-webkit-details-marker { display: none; }
+.dinfo summary::after { content: "▾"; position: absolute; right: 12px; top: 10px; color: var(--muted); transition: transform .2s; }
+.dinfo[open] summary::after { transform: rotate(180deg); }
+.dinfo .dib { padding: 0 12px 12px; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
+.dinfo .dib ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.dinfo .dib p { margin: 8px 0 0; }
+.dinfo .dib b { color: var(--ink); }
 .mlead { margin: 0 0 12px; line-height: 1.7; }
 .mgsel { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .mgsel li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; line-height: 1.55; }
@@ -1076,13 +1091,66 @@ mbtn.onclick=function(){ setMenu(true); };
 $('#menu-close').onclick=function(){ setMenu(false); };
 backdrop.onclick=function(){ setMenu(false); };
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&drawer.classList.contains('open')){ e.preventDefault(); setMenu(false);} });
+/* ≡メニュー「データの保管について」：どこに何を保存し、誰が見られ、どこへ送っているかを、使う人が読める言葉で残す。
+   中身を変えたら DATA_INFO_AT の日付も変える。開いた・閉じたは作り直しで閉じないよう drawerBody（開いた時に1回だけ作る）に置く */
+var DATA_INFO_AT='2026年12月1日';
+function dataInfoHtml(){
+  var sec=function(title,body){ return '<details class="dinfo"><summary>'+title+'</summary><div class="dib">'+body+'</div></details>'; };
+  return '<div class="drawer-sec drawer-field" id="dData"><span class="drawer-label">データの保管について</span>'+
+    '<div class="dnow" id="dNow"></div>'+
+    sec('① 保存しているもの',
+      '<ul><li><b>物件ごと</b>：物件名（お客様の名字）、設計・現場・WK担当の名前、MO日</li>'+
+      '<li><b>チェック</b>：完了・対象外・あとで、と、付けた人の番号と日時</li>'+
+      '<li><b>メモと記入欄</b>：要注意人物、ご紹介者様、ご職業、ソーシャルスタイル、こだわり、支給品、業者名、返金額 など、書き込んだ内容すべて</li>'+
+      '<li><b>チェック項目の一覧</b>（項目マスター）と、保存する前の状態1つ</li>'+
+      '<li><b>この端末だけ</b>：いま開いている物件、リストかスワイプか</li></ul>'+
+      '<p>使う人の名前やメールアドレスは保存していません。付けた人は番号だけを残し、表示するときに Claude のアカウントの名前に置きかえています。</p>')+
+    sec('② 保存している場所',
+      '<ul><li><b>チーム共有のとき</b>：このアプリは Claude のアーティファクト（claude.ai の上で動くページ）です。データはアーティファクトの保管場所、つまり <b>Anthropic社（Claude を作っている会社）が管理するコンピューター</b>に保存されます。グランハウスの社内のパソコンやサーバーには保存していません。</li>'+
+      '<li><b>この端末だけに保存のとき</b>（チーム共有につながらない時・ファイルを直接開いた時）：その端末のブラウザの中だけに保存します。ほかの人には見えず、Anthropic社にも送りません。</li>'+
+      '<li>画面の書体は Google の書体サービスから読み込んでいます。Google に届くのは書体の取り寄せだけで、物件の内容は送っていません。</li>'+
+      '<li>これ以外の場所（LINE・メール・ほかの会社のサービスなど）へ、アプリが勝手に送ることはありません。</li></ul>')+
+    sec('③ 見られる人',
+      '<ul><li>このアプリを開ける人は、<b>全員がすべての物件を見られます</b>（いまの共有の範囲：グランハウスの組織の人）。</li>'+
+      '<li>チェック・記入ができるのは、チェックを付けられる権限をもらった人です。見るだけの権限の人は変更できません。</li>'+
+      '<li>チェック項目（項目マスター）を直せるのは、編集者に選ばれた人だけです（管理する1〜2人）。</li>'+
+      '<li>共有の範囲・権限は、アプリの持ち主が claude.ai の「共有」で変えられます。</li></ul>')+
+    sec('④ Anthropic社との関係',
+      '<ul><li>チーム共有のデータは Anthropic社の保管場所にあるので、Anthropic社のしくみの上で管理されています。扱いは、グランハウスが使っている Claude の利用の契約・条件に従います。</li>'+
+      '<li><b>このアプリの中で、AI（Claude）がデータを読んだり考えたりすることはありません。</b>AIに送る仕組みを入れていないためです（保存と、名前の表示だけを使っています）。</li>'+
+      '<li>AIの学習に使われるかどうか、保管の期間などの細かい条件は、契約の内容によります。管理者が契約の内容を確認してください。</li></ul>')+
+    sec('⑤ 開発のときに Anthropic社へ渡った情報',
+      '<ul><li>このアプリは Claude（AI）に頼んで作っています。そのやりとり（依頼の文章、送った画面写真、アプリのプログラム、チェック項目の文）は、Anthropic社に送られています。</li>'+
+      '<li>開発中の動作確認は、<b>架空の物件名（「見本」など）と架空の担当者名</b>を使い、端末の中だけで行いました。チーム共有に保存された実際の物件のデータは、開発の作業では開いていません（2026年11月28日〜12月1日の作業）。</li>'+
+      '<li>Claude は、アプリの持ち主が許せば保存データを読み書きできる道具を持っています。開発を頼むときは「物件のデータは見ないで」と伝えると安心です。画面写真を送るときも、お客様の名前が写っていないか確かめてください。</li>'+
+      '<li>プログラムは GitHub と Google ドライブにも置いていますが、入っているのはプログラムとチェック項目だけで、物件のデータは入っていません。</li></ul>')+
+    sec('⑥ 消すとき',
+      '<ul><li>「この物件を削除」で、保管場所からその物件のデータが消えます（元に戻せません）。</li>'+
+      '<li>「リセット」は、WK か MO のチェック・記入・メモ・あとでを消します。</li>'+
+      '<li>この端末だけに保存したデータは、ブラウザの履歴・サイトのデータを消すと消えます。</li>'+
+      '<li>アプリそのもの（アーティファクト）を消すと、保存されたデータも使えなくなります。</li></ul>')+
+    sec('⑦ 使うときに気をつけること',
+      '<ul><li>物件名・要注意人物・ご職業などは、お客様の個人の情報です。仕事に必要なことだけを書き、書かなくてよいこと（悪口・体のことなど）は書かないでください。</li>'+
+      '<li>「未チェックをコピー」「あとでの一覧をコピー」で写した文章は、貼り付けた先（LINE など）で管理されることになります。貼る相手と場所に気をつけてください。</li>'+
+      '<li>何人かで使う端末で「この端末だけに保存」になっていると、次に使う人にも見えます。</li>'+
+      '<li>退職・異動した人は、アプリの共有から外してください。</li>'+
+      '<li>チェック項目の文の中に、過去の物件の名前が1か所あります（MO・立面図の、落ち葉ネットの注意書き）。気になる場合は、項目マスター管理で直せます。</li></ul>')+
+    '<p class="dnote">この説明の更新日：'+DATA_INFO_AT+'</p></div>';
+}
+function paintDataNow(){
+  var el=$('#dNow'); if(!el) return;
+  el.innerHTML = Store.mode==='db' ? '<b>いまの保存先：チーム共有</b><span>Anthropic社の保管場所に保存し、アプリを開ける人と共有しています</span>'
+    : Store.mode==='local' ? '<b>いまの保存先：この端末だけ</b><span>このブラウザの中だけに保存しています。ほかの人には見えません</span>'
+    : '<b>いまの保存先：確認中</b><span>チーム共有につないでいます</span>';
+  el.classList.toggle('local',Store.mode==='local');
+}
 function drawerBody(){
   /* 外枠は開いた時に1回だけ作る。中身の変化（保存・他の人の更新）は drawerDyn と patchDrawer で部分的に差し替える：入力中の欄を消さないため */
   var h='<div class="drawer-field"><span class="drawer-label">この物件の情報</span>'+pinfoHtml()+'</div>'+
     '<div class="drawer-field"><span class="drawer-label" id="dStatLb"></span>'+summaryHtml()+'</div>'+
     '<div class="drawer-sec drawer-field"><span class="drawer-label">この物件にないもの（まとめて対象外）</span><div class="grp" id="dGrp"></div><p class="dnote">押すと、それがある時だけ確認する項目を、まとめて「対象外」にします。もう一度押すと元に戻ります。</p></div>'+
     '<div class="drawer-sec drawer-field"><label for="dq">物件を切り替え</label><input class="search" id="dq" type="search" placeholder="お客様名・担当者で探す"></div>'+
-    '<div class="plist2" id="dPlist"></div><div id="dThis"></div>';
+    '<div class="plist2" id="dPlist"></div><div id="dThis"></div>'+dataInfoHtml();
   var body=$('#drawerBody'); body.innerHTML=h; bindPf(body);
   var dq=$('#dq'); dq.addEventListener('input',function(){ drawerDyn(); });
   body.addEventListener('click',drawerClick);
@@ -1094,7 +1162,7 @@ function patchDrawer(){
   $$('#drawerBody [data-pf]').forEach(function(inp){ var key=inp.getAttribute('data-pf'); if(document.activeElement!==inp && !(key in pendPf)){ var v=p[key]||''; if(inp.value!==v) inp.value=v; } });
   var h=$('#pinfoHint'); if(h){ var t=document.createElement('div'); t.innerHTML=pinfoHtml(); h.innerHTML=t.querySelector('#pinfoHint').innerHTML; }
   $('#dStatLb').textContent=(statsTab()==='wk'?'WK':'MO')+'の進み具合';
-  patchStats(); drawerDyn(); applyRO();
+  patchStats(); drawerDyn(); paintDataNow(); applyRO();
 }
 function drawerDyn(){
   var q=(($('#dq')||{}).value||'').trim(), ro=!Store.canWrite;
