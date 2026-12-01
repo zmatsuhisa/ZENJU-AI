@@ -36,3 +36,12 @@
 ## docs/
 - `docs/zesei-shiwake.html` … 1ファイル版（`build_single_html.py` で作ったもの。コードを変えたら作り直す）
 - `docs/PDF見本.png` … できあがるPDFの見本（試し写真で作成。お客様の写真ではない）
+
+## 使い方の動画（縦・4本）
+- アプリの3本線 →「？ 使い方の動画」から見られる。動画は `public/videos/`（01〜04.mp4 と表紙の jpg）
+- 台本（見出し・字幕・読み上げ・操作）は `video/scenes.json`。直したら次で4本とも作り直せる：
+  `VOICEVOX_DIR=<声のデータ> VOICEVOX_PY=<VOICEVOX を入れた python> python3 video/build_videos.py <作業フォルダ> [番号…]`
+- 声は VOICEVOX 玄野武宏（ノーマル・1.12）。でき上がりは声も動きも1.25倍速にしている（`PLAYBACK`）
+- 写真は `video/make_samples.py` で絵に描いたサンプル（お客様の写真は使わない）
+- VOICEVOX_DIR には GitHub の公式配布物を置く：voicevox_core 0.17.1 の Python 部品、voicevox_onnxruntime 1.17.3、open_jtalk_dic_utf_8-1.11、声のデータ 4.vvm（玄野武宏）
+- 1ファイル版（`build_single_html.py`）は、HTML のとなりに `videos/` を置く。Artifact 版は公開するときに `files` で `videos/…` を一緒に出す

@@ -3,6 +3,7 @@
 使い方: python3 scripts/build_single_html.py <出力ファイル.html>
 - 画面（index.html）・CSS・部品（public/js）を1つのファイルに入れる
 - ライブラリは使っていないので、外から読むのは書体（Google Fonts）だけ。写真はどこへも送らない
+- 使い方の動画は、出力した HTML のとなりに videos/ として置く（HTML と videos/ を一緒に配る）
 """
 import base64
 import re
@@ -46,6 +47,14 @@ def main() -> None:
     html = replace_once(html, '  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">\n', "")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
+    # 使い方の動画は、HTML のとなりの videos/ フォルダに置く（HTML と一緒に配る）
+    vids = PUB / "videos"
+    if vids.is_dir():
+        import shutil
+        dst = out.parent / "videos"
+        dst.mkdir(exist_ok=True)
+        for f in vids.iterdir():
+            shutil.copy2(f, dst / f.name)
     print(f"できました: {out}（{out.stat().st_size // 1024} KB）")
 
 

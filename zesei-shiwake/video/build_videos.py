@@ -19,6 +19,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 OUT = ROOT / "public" / "videos"
 SPEED = 1.12  # 玄野武宏 1.12
+PLAYBACK = 1.25  # でき上がりの動画を、声も動きもこの速さにする（1.25倍速をふつうとする）
 
 
 def sh(*args, **kw):
@@ -97,9 +98,9 @@ def main():
 
         mp4 = OUT / f"{v['file']}.mp4"
         sh("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", "list.txt", "-i", "voice.wav",
-           "-vf", "fps=30,scale=1080:1920:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "27",
+           "-filter_complex", f"[0:v]setpts=PTS/{PLAYBACK},fps=30,scale=1080:1920:flags=lanczos,format=yuv420p[v];[1:a]atempo={PLAYBACK}[a]", "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "slow", "-crf", "27",
            "-c:a", "aac", "-b:a", "96k", "-shortest", "-movflags", "+faststart", mp4, cwd=d)
-        sh("ffmpeg", "-v", "error", "-y", "-ss", "1.2", "-i", mp4, "-frames:v", "1", "-vf", "scale=540:960", "-q:v", "4", OUT / f"{v['file']}.jpg")
+        sh("ffmpeg", "-v", "error", "-y", "-ss", "1.0", "-i", mp4, "-frames:v", "1", "-vf", "scale=540:960", "-q:v", "4", OUT / f"{v['file']}.jpg")
         print(f"{mp4.name}: {duration(mp4):.1f} 秒・{mp4.stat().st_size / 1e6:.1f} MB")
 
 
