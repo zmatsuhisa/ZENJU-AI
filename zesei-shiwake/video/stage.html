@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>動画の舞台</title>
+<!-- 使い方動画の「舞台」。縦 612×1088（撮るときは約1.76倍で 1080×1920）。
+     上に見出し、まん中にスマホの画面（本物のアプリ）、下に字幕。色はグランOS。 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Poppins:wght@600;700&display=swap">
+<style>
+  :root {
+    --orange: #f7890a; --grad-orange: linear-gradient(135deg, #f7890a 0%, #f9c13c 100%);
+    --ink: #272727; --sub: #6f6f6f; --bg: #f0f0f0;
+    font-family: "Zen Kaku Gothic New", "Yu Gothic UI", "Hiragino Sans", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 612px; height: 1088px; overflow: hidden; background: var(--bg); color: var(--ink); }
+  /* 左上からオレンジのグロー（グランOSの顔） */
+  body::before { content: ""; position: absolute; left: -240px; top: -280px; width: 860px; height: 720px;
+    background: radial-gradient(closest-side, rgba(247,137,10,.42) 0%, rgba(249,193,60,.18) 45%, rgba(240,240,240,0) 78%); }
+
+  .kicker { position: absolute; left: 0; right: 0; top: 26px; text-align: center; font-size: 16px; font-weight: 700; letter-spacing: .22em; color: var(--sub); }
+  .kicker .n { display: inline-block; min-width: 40px; padding: 2px 12px; margin-right: 10px; border-radius: 80px; color: #fff;
+    background: var(--grad-orange); font-family: Poppins, sans-serif; letter-spacing: .04em; }
+  .head { position: absolute; left: 0; right: 0; top: 58px; height: 60px; }
+  .head span { position: absolute; left: 0; right: 0; text-align: center; font-size: 40px; font-weight: 900; letter-spacing: .05em; white-space: nowrap; }
+  /* 入るとき：0.6秒でぼかしから浮き上がる／出るとき：0.35秒でふわっと消える／表示中はゆっくり2.5%拡大 */
+  .head span.in { animation: rise .6s cubic-bezier(.16,1,.3,1) both, grow 9s ease-out .6s both; }
+  .head span.out { animation: fade .35s ease-in both; }
+  @keyframes rise { from { opacity: 0; filter: blur(10px); transform: translateY(18px); } to { opacity: 1; filter: blur(0); transform: none; } }
+  @keyframes grow { to { transform: scale(1.025); } }
+  @keyframes fade { to { opacity: 0; filter: blur(6px); } }
+
+  .phone { position: absolute; left: 103px; top: 124px; width: 406px; height: 806px; padding: 8px; border-radius: 44px;
+    background: #fff; box-shadow: 0 30px 70px rgba(40,40,30,.22), 0 0 0 1px rgba(0,0,0,.04); }
+  .phone { transition: transform .7s cubic-bezier(.16,1,.3,1); }
+  .phone iframe { display: block; width: 390px; height: 790px; border: 0; border-radius: 36px; background: #f0f0f0; }
+
+  /* 指の印 */
+  .finger { position: absolute; z-index: 5; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
+    background: rgba(39,39,39,.32); border: 3px solid rgba(255,255,255,.95); box-shadow: 0 4px 14px rgba(0,0,0,.25);
+    opacity: 0; transition: opacity .15s, transform .12s; pointer-events: none; }
+  .finger.on { opacity: 1; }
+  .finger.down { transform: scale(.82); background: rgba(247,137,10,.45); }
+  .finger .ring { position: absolute; inset: -12px; border-radius: 50%; border: 4px solid var(--orange); opacity: 0;
+    clip-path: inset(0 0 0 0); }
+  .finger.press .ring { opacity: 1; animation: press .55s linear both; }
+  @keyframes press { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  .ripple { position: absolute; z-index: 4; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
+    border: 3px solid var(--orange); pointer-events: none; animation: ripple .5s ease-out both; }
+  @keyframes ripple { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(1.8); } }
+
+  /* 字幕：箱なし・灰色・2行まで */
+  .sub { position: absolute; left: 20px; right: 20px; top: 938px; height: 104px; display: grid; place-items: center; }
+  .sub p { margin: 0; text-align: center; font-size: 31px; line-height: 1.45; font-weight: 700; color: var(--sub); letter-spacing: .04em; }
+  .sub p.in { animation: rise .45s cubic-bezier(.16,1,.3,1) both; }
+
+  .foot { position: absolute; left: 24px; right: 24px; bottom: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #9a9a9a; }
+  .foot .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: .08em; color: #8a8a8a; }
+  .foot svg { width: 18px; height: 18px; }
+
+  /* はじめと終わりのカード（墨色） */
+  .card { position: absolute; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 22px;
+    background: var(--ink); color: #fff; text-align: center; opacity: 0; transition: opacity .5s ease; pointer-events: none; }
+  .card.on { opacity: 1; }
+  .card svg { width: 66px; height: 66px; }
+  .card .t1 { font-size: 21px; letter-spacing: .3em; color: rgba(255,255,255,.7); font-weight: 700; }
+  .card .t2 { font-size: 50px; font-weight: 900; letter-spacing: .08em; line-height: 1.3; }
+  .card .t3 { font-size: 24px; color: rgba(255,255,255,.75); font-weight: 700; letter-spacing: .1em; }
+  .card .t3 b { color: #f9c13c; }
+  .card .credit { position: absolute; right: 24px; bottom: 14px; font-size: 13px; color: rgba(255,255,255,.55); }
+</style>
+</head>
+<body>
+  <div class="kicker" id="kicker"></div>
+  <div class="head" id="head"></div>
+  <div class="phone"><iframe id="app" title="アプリ"></iframe></div>
+  <div class="finger" id="finger"><i class="ring"></i></div>
+  <div class="sub" id="sub"></div>
+  <div class="foot">
+    <span class="logo"><svg viewBox="0 0 192 192" aria-hidden="true"><g fill="#F6AB00"><rect x="0" y="0" width="192" height="44" rx="6"/><rect x="0" y="0" width="44" height="192" rx="6"/><rect x="70" y="74" width="122" height="44" rx="6"/><rect x="70" y="148" width="122" height="44" rx="6"/><rect x="70" y="74" width="46" height="118"/></g></svg>報告写真仕分</span>
+    <span>VOICEVOX:玄野武宏</span>
+  </div>
+  <div class="card" id="card"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const LOGO = '<svg viewBox="0 0 192 192" aria-hidden="true"><g fill="#F6AB00"><rect x="0" y="0" width="192" height="44" rx="6"/><rect x="0" y="0" width="44" height="192" rx="6"/><rect x="70" y="74" width="122" height="44" rx="6"/><rect x="70" y="148" width="122" height="44" rx="6"/><rect x="70" y="74" width="46" height="118"/></g></svg>';
+
+window.setKicker = (no, total, name) => { $('#kicker').innerHTML = `<span class="n">${no}／${total}</span>${name}`; };
+window.setHead = (text) => {
+  const box = $('#head');
+  box.querySelectorAll('span').forEach((s) => { s.className = 'out'; setTimeout(() => s.remove(), 360); });
+  if (!text) return;
+  const s = document.createElement('span');
+  s.textContent = text; s.className = 'in';
+  box.appendChild(s);
+};
+window.setSub = (text) => {
+  const box = $('#sub'); box.innerHTML = '';
+  if (!text) return;
+  const p = document.createElement('p');
+  p.className = 'in';
+  text.split('\n').forEach((line, i) => { if (i) p.appendChild(document.createElement('br')); p.appendChild(document.createTextNode(line)); });
+  box.appendChild(p);
+};
+window.showCard = (html) => { const c = $('#card'); if (html) c.innerHTML = LOGO + html + '<span class="credit">VOICEVOX:玄野武宏</span>'; c.classList.toggle('on', !!html); };
+
+// アプリの中の指の動きを、舞台の上に印で出す
+window.watchApp = () => {
+  const fr = $('#app'), f = $('#finger');
+  const doc = fr.contentDocument;
+  const pos = (e) => { const r = fr.getBoundingClientRect(); return [r.left + e.clientX, r.top + e.clientY]; };
+  let down = null, pressT = 0;
+  const place = (x, y) => { f.style.left = x + 'px'; f.style.top = y + 'px'; };
+  doc.addEventListener('pointermove', (e) => {
+    const [x, y] = pos(e); place(x, y); f.classList.add('on');
+    if (down && Math.hypot(x - down[0], y - down[1]) > 10) { clearTimeout(pressT); f.classList.remove('press'); }
+  }, true);
+  doc.addEventListener('pointerdown', (e) => {
+    const [x, y] = pos(e); place(x, y); down = [x, y];
+    f.classList.add('on', 'down');
+    clearTimeout(pressT); pressT = setTimeout(() => f.classList.add('press'), 220);
+  }, true);
+  doc.addEventListener('pointerup', (e) => {
+    const [x, y] = pos(e);
+    f.classList.remove('down', 'press'); clearTimeout(pressT);
+    if (down && Math.hypot(x - down[0], y - down[1]) < 10) {
+      const r = document.createElement('i'); r.className = 'ripple'; r.style.left = x + 'px'; r.style.top = y + 'px';
+      document.body.appendChild(r); setTimeout(() => r.remove(), 520);
+    }
+    down = null;
+  }, true);
+};
+window.hideFinger = () => $('#finger').classList.remove('on');
+// 画面の一部を寄せて大きく見せる（x, y は舞台の上の位置）
+window.zoom = (x, y, k) => {
+  const ph = document.querySelector('.phone'), r = ph.getBoundingClientRect();
+  if (!k || k === 1) { ph.style.transform = ''; return; }
+  ph.style.transformOrigin = `${x - r.left}px ${y - r.top}px`;
+  ph.style.transform = `scale(${k})`;
+  window.hideFinger();
+};
+</script>
+</body>
+</html>
