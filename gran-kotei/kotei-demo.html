@@ -869,6 +869,18 @@ body.sw-open { overflow: hidden; }
   .back { display: inline-flex; align-items: center; min-height: 36px; padding-right: 12px; }
 }
 
+/* 三本線の中の「データの保管について」 */
+.data-info { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px; font-size: 13px; line-height: 1.75; color: var(--ink-2); }
+.data-info summary { cursor: pointer; font-size: 14px; font-weight: 700; color: var(--ink); padding: 6px 0; }
+.data-info .di-date { margin: 4px 0 8px; color: var(--muted); font-size: 12px; }
+.data-info h3 { margin: 16px 0 4px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.data-info ul { margin: 0; padding-left: 1.2em; }
+.data-info li { margin: 3px 0; }
+.data-info b { font-weight: 700; }
+.di-clear { width: 100%; margin-top: 16px; min-height: 44px; color: var(--red); border-color: #efc9c5; }
+.di-clear.armed { background: var(--red); color: #fff; border-color: var(--red); }
+.di-note { margin: 6px 0 0; }
+
 /* MO の見出しの WK・MOチェックリスト */
 .wkmo-link { color: var(--orange); white-space: nowrap; }
 .wkmo-link:hover { color: #d97406; border-color: var(--orange); }
@@ -1339,9 +1351,90 @@ body.sw-open { overflow: hidden; }
       <div class="list-drawer-head"><strong>${esc(label)}</strong><button class="list-drawer-close" id="list-drawer-close" type="button" aria-label="表示設定を閉じる">×</button></div>
       ${content}
       <button class="list-drawer-refresh" id="list-drawer-refresh" type="button">再読み込み</button>
+      ${dataInfo()}
     </aside>`;
   }
+  // 三本線の中の「データの保管について」。どのデータがどこにあり、どこへ行くかを書いておく（2026年12月1日時点・デモ版）
+  function dataInfo() {
+    return `<details class="data-info">
+      <summary>データの保管について</summary>
+      <p class="di-date">デモ版・2026年12月1日時点の内容です。</p>
+
+      <h3>1. このアプリはどこで動いているか</h3>
+      <ul>
+        <li>アプリの画面（プログラム）は、Anthropic 社のサービス「claude.ai」の上に置いています。開けるのは、グランハウスの組織に入っている人だけです（共有の範囲は、作った人が claude.ai の共有メニューで変えられます）。</li>
+        <li>進み具合・自動チェック・挨拶状づくりなどの計算は、すべてお使いの端末の中で行っています。</li>
+      </ul>
+
+      <h3>2. 物件の情報（お客様名・建築地・日程・監督名・工番）</h3>
+      <ul>
+        <li>デモ版の物件は、すべて架空です。開くたびに端末の中で作っているだけで、どこにも保存も送信もしていません。</li>
+        <li>本物の工程表や全社シートとは、まだつながっていません。</li>
+      </ul>
+
+      <h3>3. チェック・メモ・挨拶状の手直し・表示の設定</h3>
+      <ul>
+        <li>この端末の、このブラウザ（または Claude アプリ）の中だけに保存しています。Anthropic 社にもほかの人にも送られません。</li>
+        <li>ほかの端末やほかの人とは共有されません。同じ人でも、スマホと PC では別々です。</li>
+        <li>ブラウザやアプリのデータを消すと、一緒に消えます。下の「この端末のデータを消す」でも消せます。</li>
+        <li>保存しているもの：チェックと済みの日付・メモ／挨拶状で手で直した値（物件ごと）／表示の設定（監督・絞り込み・並び順・表示方法など）／期別棟数の目標。</li>
+      </ul>
+
+      <h3>4. このアプリが外とやりとりするもの</h3>
+      <ul>
+        <li><b>文字の形（フォント）</b>：Google 社の Google Fonts から読み込みます。送るのは、ほしい文字の形と端末の一般的な情報（通信のための住所など）だけで、物件の情報は送りません。</li>
+        <li><b>「資料照合」「WK・MOチェックリスト」のボタン</b>：claude.ai の別のアプリを開くだけです。物件の情報は渡しません。</li>
+        <li><b>右上の吹き出し（コメント）</b>：claude.ai に保存され、このアプリを開ける人に見えます。「Claude に送る」にしたコメントは、Anthropic 社の Claude が読みます（直してもらうため）。</li>
+        <li><b>印刷・文章のコピー</b>：お使いの端末の機能を使うだけで、外には送りません。</li>
+      </ul>
+
+      <h3>5. 開発のあいだに Anthropic 社に渡っている情報</h3>
+      <ul>
+        <li>このアプリは、Anthropic 社の Claude（Claude Code）と会話しながら作っています。依頼の文章、送った画面の写真、ファイル（例：近隣挨拶状のスプレッドシート、動きの見本の GIF、挨拶状の PDF）は、Claude が読むために Anthropic 社に送られ、会話の記録として残ります。</li>
+        <li>Claude が Google ドライブの資料を読むときは、つないである Google ドライブから中身を受け取ります。</li>
+        <li>会社（法人）向けの契約では、送った内容は原則として Claude の学習には使われない取り扱いです。記録を残す期間などの細かい条件は、会社の契約と claude.ai の管理者の設定で確かめてください。</li>
+        <li>このため、開発の依頼や画面の写真には、お客様の本名・住所・金額を入れないようにしています（デモの架空データや、記号の hi・or などを使います）。</li>
+      </ul>
+
+      <h3>6. プログラムの置き場所</h3>
+      <ul>
+        <li>プログラムは、GitHub の「zmatsuhisa/ZENJU-AI」の gran-kotei フォルダに置いています。</li>
+        <li>この置き場所は今「公開」の設定で、インターネット上の誰でも中身（工程の141項目、連絡文のひな形、会社の電話番号など）を見られます。お客様の情報は入れていません。社内の手順を見せたくない場合は「非公開」に切り替えてください（GitHub の設定から。持ち主の操作が必要です）。</li>
+      </ul>
+
+      <h3>7. 本番版にするときに決めること</h3>
+      <ul>
+        <li>物件の情報は、会社の工程表・全社シート（Google スプレッドシート）から読む予定です。</li>
+        <li>チェックの記録を置く場所（会社の Google アカウントの中、社内のサーバーなど）と、誰が見られるかを決めて、ここを書き換えます。</li>
+        <li>本物のお客様の情報が Anthropic 社に渡らない形（端末の中や会社のサーバーで読むだけにする）にすることを前提に作ります。</li>
+      </ul>
+
+      <h3>補足（使うときの注意）</h3>
+      <ul>
+        <li>デモ版の挨拶状やメモの欄に、本物のお客様の名前・住所を入れないでください（その端末に残ります）。</li>
+        <li>吹き出し（コメント）や Claude への依頼に、お客様の情報を書かないでください。</li>
+        <li>共用の端末で使ったときは、使い終わったら下のボタンでデータを消してください。</li>
+      </ul>
+      <button class="btn di-clear" type="button" id="data-clear">この端末のデータを消す</button>
+      <p class="small muted di-note">消すのは、この端末に保存したチェック・メモ・挨拶状の手直し・表示の設定です。デモの物件は、はじめの状態に戻ります。</p>
+    </details>`;
+  }
+  function bindDataClear() {
+    let b = document.getElementById("data-clear");
+    b && (b.onclick = () => {
+      // claude.ai の中では confirm() が使えないので、2回押しで消す
+      if (!b.dataset.armed) return b.dataset.armed = "1", b.textContent = "もう一度押すと消えます", b.classList.add("armed"), setTimeout(() => {
+        b.isConnected && (delete b.dataset.armed, b.textContent = "この端末のデータを消す", b.classList.remove("armed"));
+      }, 5e3);
+      try {
+        Object.keys(localStorage).filter((k) => k.startsWith("kf.")).forEach((k) => localStorage.removeItem(k));
+      } catch {
+      }
+      location.hash = "#/", location.reload();
+    });
+  }
   function bindSettingsDrawer(onRefresh) {
+    bindDataClear();
     let button = document.getElementById("list-menu-button"), drawer = document.getElementById("list-drawer"), backdrop = document.getElementById("list-drawer-backdrop"), closeButton = document.getElementById("list-drawer-close"), refresh = document.getElementById("list-drawer-refresh");
     if (!button || !drawer || !backdrop || !closeButton) return;
     let applyOpen = () => {
