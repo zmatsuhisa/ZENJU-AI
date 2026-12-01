@@ -22,4 +22,10 @@ node build.cjs  <出力フォルダ>
 ```
 Playwright と ffmpeg を使う。字幕は1秒4文字を目安に、読み切れるまで画面を止めて録る。
 物件はデモの架空データだけ（お客様の情報は映らない）。
-声を付けるときは、scenes.json の narr を VOICEVOX（玄野武宏・速さ1.12）で読み上げて重ねる。
+
+## 声を付ける（VOICEVOX・玄野武宏）
+1. VOICEVOX を起動しておく（http://127.0.0.1:50021 で待っている状態）
+2. `python tts_voicevox.py <出力フォルダ> 11 1.12` … scenes.json の narr を声にする（voice/<番号>_<順番>.wav）
+3. `node record.cjs <出力フォルダ>` → `node build.cjs <出力フォルダ>`
+   - 声があると、声が言い終わるまで画面を止めて録る。組み立てでは字幕の出だしに声を重ね、右下に「VOICEVOX:玄野武宏」と入れる（VOICEVOX の決まり）
+   - 声のファイルが1本でも足りない動画は、声なし（字幕だけ）で作る

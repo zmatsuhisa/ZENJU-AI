@@ -30,7 +30,7 @@ async function png(page, html, file, w = W, h = H) {
 }
 
 // 背景（左上からオレンジのグロー）・画面の穴・見出し・左下の小さなロゴ。画面の穴の部分だけ透明にする
-function frameHTML(video, n, total) {
+function frameHTML(video, n, total, voiced) {
   return `<canvas id="c" width="${W}" height="${H}" style="position:absolute;inset:0"></canvas>
   <div style="position:absolute;left:0;right:0;top:118px;text-align:center">
     <div style="font-family:Poppins,'Zen Kaku Gothic New';font-weight:700;font-size:34px;letter-spacing:.12em;
@@ -39,6 +39,7 @@ function frameHTML(video, n, total) {
   </div>
   <div style="position:absolute;left:44px;bottom:36px;display:flex;align-items:center;gap:12px;color:#8a8a8a;font-size:24px;font-weight:700;letter-spacing:.08em">
     ${LOGO(34)}<span>工程フローチャート</span></div>
+  ${voiced ? `<div style="position:absolute;right:44px;bottom:40px;color:#9a9a9a;font-size:22px;font-weight:700;letter-spacing:.04em">VOICEVOX:玄野武宏</div>` : ""}
   <script>window.__draw=()=>{const c=document.getElementById("c").getContext("2d");
     c.fillStyle="#f0f0f0";c.fillRect(0,0,${W},${H});
     const g=c.createRadialGradient(150,-120,0,150,-120,1100);g.addColorStop(0,"rgba(247,137,10,.42)");g.addColorStop(.45,"rgba(249,193,60,.18)");g.addColorStop(1,"rgba(240,240,240,0)");
@@ -69,7 +70,9 @@ async function build(page, video, i) {
   const S = Math.max(0, marks[0].t - 0.15), E = marks.at(-1).t;
   const F = Math.max(1, (E - S) / MAX_CONTENT), content = (E - S) / F, T = content + END;
 
-  await png(page, frameHTML(video, n, total), path.join(work, "frame.png"));
+  // 声（tts_voicevox.py が作る voice/<番号>_<順番>.wav）が全部そろっていれば、字幕の出だしに合わせて重ねる
+  const voices = video.steps.map((s, k) => path.join(OUT, "voice", `${video.id}_${k}.wav`)), voiced = voices.every((f) => fs.existsSync(f));
+  await png(page, frameHTML(video, n, total, voiced), path.join(work, "frame.png"));
   const caps = video.steps.map((s, k) => {
     const m = marks.find((x) => x.key === s.key), nx = marks[marks.indexOf(m) + 1];
     return { file: path.join(work, `cap${k}.png`), text: s.cap, st: (m.t - S) / F, d: (nx.t - m.t) / F };
@@ -97,7 +100,14 @@ async function build(page, video, i) {
   f.push(`[${ei}:v]format=rgba,fade=t=in:st=0:d=0.4:alpha=1,setpts=PTS-STARTPTS+${content.toFixed(3)}/TB[end]`);
   f.push(`[${last}][end]overlay=0:0:eof_action=pass,format=yuv420p[out]`);
   const file = path.join(OUT, `${video.id}_${video.title}.mp4`);
-  args.push("-filter_complex", f.join(";"), "-map", "[out]", "-t", T.toFixed(2), "-r", String(FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-movflags", "+faststart", file);
+  const audio = [];
+  if (voiced) {
+    const a0 = ei + 1;
+    voices.forEach((v, k) => { args.push("-i", v); const ms = Math.round(caps[k].st * 1000); f.push(`[${a0 + k}:a]aresample=48000,adelay=${ms}|${ms}[v${k}]`); });
+    f.push(`${voices.map((_, k) => `[v${k}]`).join("")}amix=inputs=${voices.length}:normalize=0:dropout_transition=0,apad,atrim=0:${T.toFixed(2)}[aout]`);
+    audio.push("-map", "[aout]", "-c:a", "aac", "-b:a", "128k");
+  }
+  args.push("-filter_complex", f.join(";"), "-map", "[out]", ...audio, "-t", T.toFixed(2), "-r", String(FPS), "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-movflags", "+faststart", file);
   execFileSync("ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] });
   console.log(`${video.id} ${video.title}  ${T.toFixed(1)}秒（操作 ${content.toFixed(1)}秒・速さ ${F.toFixed(2)}倍）  ${(fs.statSync(file).size / 1048576).toFixed(1)}MB`);
 }

@@ -40,6 +40,19 @@ addEventListener("DOMContentLoaded", () => {
 });`;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 声（tts_voicevox.py が作る voice/<番号>_<順番>.wav）があれば、その長さ（秒）。なければ 0
+function wavDur(file) {
+  if (!fs.existsSync(file)) return 0;
+  const b = fs.readFileSync(file);
+  let byteRate = 0, data = 0;
+  for (let i = 12; i + 8 <= b.length;) {
+    const id = b.toString("ascii", i, i + 4), size = b.readUInt32LE(i + 4);
+    if (id === "fmt ") byteRate = b.readUInt32LE(i + 16);
+    if (id === "data") { data = size; break; }
+    i += 8 + size + (size % 2);
+  }
+  return byteRate ? data / byteRate : 0;
+}
 
 async function run(video) {
   const dir = path.join(OUT, "rec");
@@ -175,7 +188,9 @@ async function run(video) {
     const t = Date.now();
     await f();
     // 字幕が読み切れるまで待つ（1秒4文字めやす・2.5〜5.5秒）
-    const need = Math.min(5.5, Math.max(2.5, s.cap.replace(/\n/g, "").length / 4)) * 1000;
+    // 声があるときは、声が言い終わるまで待つ
+    const voice = wavDur(path.join(OUT, "voice", `${video.id}_${video.steps.indexOf(s)}.wav`));
+    const need = Math.max(Math.min(5.5, Math.max(2.5, s.cap.replace(/\n/g, "").length / 4)), voice ? voice + 0.35 : 0) * 1000;
     if (Date.now() - t < need) await sleep(need - (Date.now() - t));
   }
   mark("end");
