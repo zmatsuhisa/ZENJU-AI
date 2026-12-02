@@ -198,20 +198,34 @@ function drawWheel(box, svgEl, labelsEl) {
     + `<rect x="${band}" y="${band}" width="${w - band * 2}" height="${h - band * 2}" rx="${hole}" fill="#000"/></mask></defs>`
     + `<g class="tint">${svg}</g><g class="band" mask="url(#${m})">${svg}</g>`;
   // 名前は帯の中に。左右の帯は縦書き
+  // 名前は帯の中に。左右の帯は縦書き。色の区切りの間に入りきらないときは「さん」を省き、それでも長ければ字を小さくする
+  const hit = (deg) => { const q = rayToRect(deg, w, h); return { x: cx + q.x, y: cy + q.y }; };
   labelsEl.innerHTML = trades.map((t, i) => {
+    const a0 = -90 + (360 / n) * i, a1 = a0 + 360 / n;
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
     const ex = cx + pt.x, ey = cy + pt.y;
     const side = Math.abs(Math.abs(pt.x) - w / 2) < 0.5; // 左右の縁に当たる
-    let x, y;
+    // この色が縁にかかっている長さ（角をまたぐときは角まで）
+    const p0 = hit(a0), p1 = hit(a1);
+    let lo, hi;
     if (side) {
-      x = ex < cx ? band / 2 : w - band / 2;
-      y = Math.min(h - band - 50, Math.max(band + 50, ey));
+      const onSide = (q) => Math.abs(q.x - (ex < cx ? 0 : w)) < 0.5;
+      const ys = [p0, p1].map((q) => (onSide(q) ? q.y : q.y < cy ? 0 : h));
+      lo = Math.max(band * 0.55, Math.min(...ys)); hi = Math.min(h - band * 0.55, Math.max(...ys));
     } else {
-      y = ey < cy ? band / 2 : h - band / 2;
-      x = Math.min(w - band - 60, Math.max(band + 60, ex));
+      const onEdge = (q) => Math.abs(q.y - (ey < cy ? 0 : h)) < 0.5;
+      const xs = [p0, p1].map((q) => (onEdge(q) ? q.x : q.x < cx ? 0 : w));
+      lo = Math.max(band * 0.55, Math.min(...xs)); hi = Math.min(w - band * 0.55, Math.max(...xs));
     }
+    const room = Math.max(24, hi - lo - 14);
+    let name = t.name, fs = 12;
+    const need = (txt, f) => Array.from(txt).length * f * (side ? 1.32 : 1.22);
+    if (need(name, fs) > room && /さん$/.test(name)) name = name.replace(/さん$/, '');
+    while (fs > 9 && need(name, fs) > room) fs -= 0.5;
+    const x = side ? (ex < cx ? band / 2 : w - band / 2) : (lo + hi) / 2;
+    const y = side ? (lo + hi) / 2 : (ey < cy ? band / 2 : h - band / 2);
     const tc = textColorOn(t.color);
-    return `<span class="wlabel${side ? ' tate' : ''}" data-i="${i}" style="left:${x}px;top:${y}px;--t:${tc};--s:${tc === '#ffffff' ? 'rgba(0,0,0,.4)' : 'rgba(255,255,255,.6)'}">${esc(t.name)}</span>`;
+    return `<span class="wlabel${side ? ' tate' : ''}" data-i="${i}" title="${esc(t.name)}" style="left:${x}px;top:${y}px;font-size:${fs}px;--t:${tc};--s:${tc === '#ffffff' ? 'rgba(0,0,0,.4)' : 'rgba(255,255,255,.6)'}">${esc(name)}</span>`;
   }).join('');
 }
 
