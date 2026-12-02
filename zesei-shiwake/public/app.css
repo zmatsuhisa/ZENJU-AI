@@ -217,7 +217,14 @@
 .plan-item { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
 .plan-item img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fafafa; }
 .plan-item .pn { display: block; padding: 6px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plan-item .del { position: absolute; right: 6px; top: 6px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(39,39,39,.75); color: #fff; }
+.plan-item { padding: 0; text-align: left; color: var(--ink); cursor: pointer; }
+.plan-item img { opacity: .55; transition: opacity .15s; }
+.plan-item .pick { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255,255,255,.92); box-shadow: inset 0 0 0 2px #c9c9c9; font-style: normal; font-weight: 900; color: #fff; }
+.plan-item.on { border-color: var(--orange); box-shadow: inset 0 0 0 2px var(--orange); }
+.plan-item.on img { opacity: 1; }
+.plan-item.on .pick { background: var(--grad-orange); box-shadow: none; }
+.plan-count { margin: 6px 0 0; font-weight: 700; font-size: 13px; }
 .plan-empty { padding: 18px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
 
 .pinpick { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 8px; background: rgba(240,240,240,.98);
@@ -231,7 +238,7 @@
 .pp-tabs button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
 .pp-view { flex: 1; min-height: 160px; position: relative; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: var(--shadow); touch-action: none; cursor: crosshair; min-height: 0; }
 .pp-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-.pp-layer img { display: block; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.pp-layer img { display: block; max-width: none !important; user-select: none; -webkit-user-select: none; pointer-events: none; }
 .pp-zoom, .pp-foot { display: flex; align-items: center; gap: 6px; }
 .pp-notes { display: grid; gap: 6px; }
 .pp-k { font-weight: 700; font-size: 13px; }

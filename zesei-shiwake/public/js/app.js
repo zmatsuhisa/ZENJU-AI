@@ -399,7 +399,7 @@ function commit(p, next) {
   st.cur = nextUndecided(st.cur);
   renderSort(false);
   // 図面があれば場所を、なくても（設定で出すなら）補足を、続けて入れてもらう
-  if (!p.excluded && (st.plans.length || S.notesAfter)) openPinPick(p, 'sort');
+  if (!p.excluded && (usePlans().length || S.notesAfter)) openPinPick(p, 'sort');
 }
 
 function nextUndecided(from) {
@@ -591,7 +591,7 @@ async function makePdfs() {
           const i = p.marks.findIndex((m) => markKey(m, S.trades, resolve) === j.key);
           return { no: (nums.get(p.id) || [])[i], colors: [j.color] };
         };
-      j.plans = plansWithPins(st.plans, j.photos, info);
+      j.plans = plansWithPins(usePlans(), j.photos, info);
     });
     const pagesTotal = jobs.reduce((n, j) => n + j.plans.length + Math.ceil(j.photos.length / 16), 0);
     let done = 0;
@@ -1057,9 +1057,20 @@ async function loadPdfjs() {
   return pdfjsLib;
 }
 
-async function canvasToPlan(cv, name) {
+// 使う図面（図面の画面で選んだもの）
+const usePlans = () => st.plans.filter((pl) => pl.use);
+let planFileNo = 0;
+
+// 図面の名前は「5ページ」のように短くする（ファイル名にはお施主様のお名前が入っていることがあるので使わない）
+function planName(base) {
+  let name = base, k = 2;
+  while (st.plans.some((pl) => pl.name === name)) name = `${base}（${k++}）`;
+  return name;
+}
+
+async function canvasToPlan(cv, name, use) {
   const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
-  const plan = { id: `pl${++planSeq}`, name, url: URL.createObjectURL(blob), w: cv.width, h: cv.height };
+  const plan = { id: `pl${++planSeq}`, name: planName(name), use, url: URL.createObjectURL(blob), w: cv.width, h: cv.height };
   cv.width = cv.height = 0;
   return plan;
 }
@@ -1069,7 +1080,7 @@ async function addPlanFiles(files) {
   if (!list.length) return;
   let failed = 0;
   for (const f of list) {
-    const base = f.name.replace(/\.[^.]+$/, '') || '図面';
+    planFileNo++;
     try {
       if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
         toast('図面を読み込み中…', 0);
@@ -1085,7 +1096,8 @@ async function addPlanFiles(files) {
           const g = cv.getContext('2d');
           g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height);
           await pg.render({ canvasContext: g, viewport: vp }).promise;
-          st.plans.push(await canvasToPlan(cv, doc.numPages > 1 ? `${base} ${i}ページ` : base));
+          // 何ページもあるPDFは、はじめは選ばずに入れる（使う図面だけ選んでもらう）。1ページだけなら選んでおく
+          st.plans.push(await canvasToPlan(cv, `${i}ページ`, doc.numPages === 1));
         }
         doc.destroy();
       } else {
@@ -1096,7 +1108,7 @@ async function addPlanFiles(files) {
           const cv = document.createElement('canvas');
           cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
           cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-          st.plans.push(await canvasToPlan(cv, base));
+          st.plans.push(await canvasToPlan(cv, `図面${planFileNo}`, true));
         } finally { URL.revokeObjectURL(src); }
       }
     } catch (e) {
@@ -1107,7 +1119,7 @@ async function addPlanFiles(files) {
   st.pdfs = null;
   $('#toast').hidden = true;
   if (failed) toast(`読めない図面が ${failed} 件ありました`, 4000);
-  else toast(`図面が ${st.plans.length} 枚になりました`, 1800);
+  else toast(usePlans().length ? `図面が ${st.plans.length} 枚になりました` : '使う図面をたたいて選んでください', 2400);
   renderPlans();
 }
 
@@ -1119,13 +1131,15 @@ function openPlans() {
 
 function renderPlans() {
   $('#plan-items').innerHTML = st.plans.length ? st.plans.map((pl) => `
-    <div class="plan-item"><img src="${pl.url}" alt=""><span class="pn">${esc(pl.name)}</span>
-      <button class="del" type="button" data-del="${pl.id}" aria-label="${esc(pl.name)}を消す">✕</button></div>`).join('')
+    <button type="button" class="plan-item${pl.use ? ' on' : ''}" data-pick="${pl.id}" aria-pressed="${pl.use}">
+      <img src="${pl.url}" alt=""><span class="pn">${esc(pl.name)}</span><i class="pick" aria-hidden="true">${pl.use ? '✓' : ''}</i></button>`).join('')
     : '<p class="plan-empty">まだ図面がありません。「図面を足す」から、PDFか図面の写真を選んでください。</p>';
-  const n = st.plans.length;
+  const n = usePlans().length, all = st.plans.length;
+  $('#plan-count').textContent = all ? `使う図面 ${n} / ${all} 枚` : '';
+  $('#plan-clear').hidden = !all;
   $('#plan-row').classList.toggle('has', n > 0);
-  $('#plan-row-t').textContent = n ? `図面 ${n} 枚が入っています` : '図面を入れる（PDF・画像）';
-  $('#plan-row-s').textContent = n ? '写真を払ったあと、図面に場所を付けます。たたくと足す・消す' : '先に入れておくと、写真を払ったあと図面に場所を付けられます';
+  $('#plan-row-t').textContent = n ? `図面 ${n} 枚を使います` : all ? '使う図面を選んでください' : '図面を入れる（PDF・画像）';
+  $('#plan-row-s').textContent = n ? '写真を払ったあと、図面に場所を付けます。たたくと選び直せます' : all ? `入れた図面 ${all} 枚から、使うものをたたいて選びます` : '先に入れておくと、写真を払ったあと図面に場所を付けられます';
   $('#plans-btn').textContent = n ? `図面 ${n}` : '図面';
   if (isView('list')) renderList();
   if (isView('sort') && !st.photos.length) renderHero();
@@ -1134,16 +1148,24 @@ function renderPlans() {
 $('#plan-add').addEventListener('click', () => $('#plan-file').click());
 $('#plan-file').addEventListener('change', (e) => { addPlanFiles(e.target.files); e.target.value = ''; });
 $('#plans-close').addEventListener('click', () => $('#plans-dlg').close());
+// たたいて選ぶ・はずす
 $('#plan-items').addEventListener('click', (e) => {
-  const id = e.target.dataset && e.target.dataset.del;
-  if (!id) return;
-  const pl = st.plans.find((x) => x.id === id);
-  ask(`図面「${pl.name}」を消しますか？（この図面に付けた場所も消えます）`, '消す').then((ok) => {
+  const b = e.target.closest('[data-pick]');
+  if (!b) return;
+  const pl = st.plans.find((x) => x.id === b.dataset.pick);
+  const pinned = st.photos.filter((p) => p.pin && p.pin.plan === pl.id);
+  const off = () => { pl.use = false; pinned.forEach((p) => { p.pin = null; }); st.pdfs = null; renderPlans(); };
+  if (!pl.use) { pl.use = true; st.pdfs = null; renderPlans(); return; }
+  if (!pinned.length) { off(); return; }
+  ask(`「${pl.name}」をはずしますか？（この図面に付けた場所 ${pinned.length} 件も消えます）`, 'はずす').then((ok) => { if (ok) off(); });
+});
+// 別の物件にするときなど：入れた図面を全部消す
+$('#plan-clear').addEventListener('click', () => {
+  ask('入れた図面を全部消しますか？（図面に付けた場所も消えます）', '全部消す').then((ok) => {
     if (!ok) return;
-    st.photos.forEach((p) => { if (p.pin && p.pin.plan === id) p.pin = null; });
-    st.plans = st.plans.filter((x) => x.id !== id);
-    URL.revokeObjectURL(pl.url);
-    st.pdfs = null;
+    st.photos.forEach((p) => { p.pin = null; });
+    st.plans.forEach((pl) => URL.revokeObjectURL(pl.url));
+    st.plans = []; st.pdfs = null;
     renderPlans();
   });
 });
@@ -1157,7 +1179,7 @@ function openPinPick(p, from = 'sort') {
   const marks = p.marks.map(resolve).filter(Boolean);
   const nums = allNums().get(p.id) || [];
   $('#pp-chip').innerHTML = `${pinHtml(marks.map((m) => m.color), nums[0], 'chip')}${esc(numbered(marks, nums).join('・'))}`;
-  const hasPlan = st.plans.length > 0;
+  const hasPlan = usePlans().length > 0;
   $('#pinpick').classList.toggle('noplan', !hasPlan);
   $('#pp-title').textContent = hasPlan ? '場所をタップ・補足を選ぶ' : '補足を選ぶ';
   $('#pp-resort').hidden = from !== 'list';
@@ -1177,7 +1199,8 @@ function openPinPick(p, from = 'sort') {
   document.body.classList.add('list-drawer-open');
   $('#pp-unpin').hidden = !p.pin;
   if (hasPlan) {
-    const start = (p.pin && st.plans.find((x) => x.id === p.pin.plan)) || pp.plan && st.plans.find((x) => x.id === pp.plan.id) || st.plans[0];
+    const ups = usePlans();
+    const start = (p.pin && ups.find((x) => x.id === p.pin.plan)) || pp.plan && ups.find((x) => x.id === pp.plan.id) || ups[0];
     showPlan(start);
   }
 }
@@ -1228,10 +1251,11 @@ $('#pp-resort').addEventListener('click', () => {
 
 function showPlan(plan) {
   pp.plan = plan;
-  $('#pp-tabs').innerHTML = st.plans.length > 1 ? st.plans.map((pl) =>
+  $('#pp-tabs').innerHTML = usePlans().length > 1 ? usePlans().map((pl) =>
     `<button type="button" data-plan="${pl.id}" class="${pl.id === plan.id ? 'on' : ''}">${esc(pl.name)}</button>`).join('') : '';
   ppImg.src = plan.url;
   ppImg.width = plan.w; ppImg.height = plan.h;
+  ppImg.style.width = `${plan.w}px`; ppImg.style.height = `${plan.h}px`; // 縮めずに、図面の大きさのまま置く（拡大・縮小は外側で）
   const r = ppView.getBoundingClientRect();
   pp.v = fitView(r.width, r.height, plan.w, plan.h);
   drawPins();
@@ -1333,13 +1357,13 @@ function renderPlanOverview() {
   const box = $('#plan-overview');
   const nums = allNums();
   const ok = st.photos.filter((p) => p.decided && !p.excluded);
-  const withPins = plansWithPins(st.plans, ok, (p) => ({ no: (nums.get(p.id) || [])[0], colors: p.marks.map(resolve).filter(Boolean).map((m) => m.color) }));
+  const withPins = plansWithPins(usePlans(), ok, (p) => ({ no: (nums.get(p.id) || [])[0], colors: p.marks.map(resolve).filter(Boolean).map((m) => m.color) }));
   const noPin = ok.filter((p) => !p.pin).length;
   const hasPin = ok.length - noPin;
-  if (!st.plans.length) { box.innerHTML = ''; return; }
+  if (!usePlans().length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="group plan-ov">
     <div class="ghead"><b>図面と場所</b><span class="cnt">場所あり ${hasPin} 枚${noPin ? `・場所なし ${noPin} 枚` : ''}</span></div>
-    <div class="plan-ov-grid">${(withPins.length ? withPins : st.plans.map((plan) => ({ plan, pins: [] }))).map(({ plan, pins }) => `
+    <div class="plan-ov-grid">${(withPins.length ? withPins : usePlans().map((plan) => ({ plan, pins: [] }))).map(({ plan, pins }) => `
       <div class="plan-mini"><div class="pm-in"><img src="${plan.url}" alt="">
         ${pins.map((p) => pinHtml(p.colors, p.no, '', null, null)
           .replace('style="', `style="left:${(p.x * 100).toFixed(3)}%;top:${(p.y * 100).toFixed(3)}%;`)).join('')}

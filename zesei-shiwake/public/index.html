@@ -313,7 +313,7 @@
         <li><b>拡大・ずらす</b>…2本指で広げると拡大、1本指でずらせます。「＋」「－」「全体」でも変えられます。図面が何枚かあるときは、上のボタンで切り替えます。</li>
         <li><b>場所なし</b>…場所をタップせずに「次へ」で進めます。付けた場所は「場所を消す」で消せます。</li>
         <li><b>付け直す</b>…一覧で写真をたたくと、図面と補足の画面が開きます。</li>
-        <li><b>図面を消す</b>…「図面」の画面で図面の右上の ✕。その図面に付けた場所も消えます。</li>
+        <li><b>使う図面を選ぶ</b>…PDFを入れると全ページが並びます。使う図面（1階平面図など）をたたいて選びます。もう一度たたくとはずれます。別の物件にするときは「図面を全部消す」。</li>
         <li>図面も写真と同じく、この端末の中だけで扱い、外へは送りません。</li>
       </ul>
     </section>
@@ -346,11 +346,13 @@
   <dialog id="plans-dlg" class="sheet">
     <div class="sheet-in">
       <h2 class="h2">図面</h2>
-      <p class="small muted">PDFは1ページずつ、1枚の図面になります（1階・2階など何枚でも）。図面もこの端末の中だけで扱い、外へは送りません。</p>
+      <p class="small muted">PDFは1ページずつ並びます。<b>使う図面（1階平面図など）をたたいて選んでください</b>。選んだ図面だけが、場所を付けるときに出ます。図面もこの端末の中だけで扱い、外へは送りません。</p>
+      <p class="plan-count" id="plan-count"></p>
       <div id="plan-items" class="plan-items"></div>
       <div class="sheet-btns">
-        <button class="btn-primary" type="button" id="plan-add">＋ 図面を足す（PDF・画像）</button>
-        <button class="btn" type="button" id="plans-close">閉じる</button>
+        <button class="btn-primary" type="button" id="plans-close">決める</button>
+        <button class="btn" type="button" id="plan-add">＋ 図面を足す（PDF・画像）</button>
+        <button class="btn btn-sm" type="button" id="plan-clear" hidden>図面を全部消す</button>
       </div>
     </div>
   </dialog>
