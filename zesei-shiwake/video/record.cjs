@@ -81,7 +81,11 @@ async function recordOne(browser, port, v) {
       await frame.waitForFunction(() => !document.querySelector('#card').hidden && document.querySelector('#card-img').complete);
       await sleep(500);
     },
-    async flick(name, ms = 380) {
+    // 払ったあとに補足の画面が出たら「次へ」で閉じる（mode 'keep' のときは開いたままにして、次の場面で見せる）
+    async next() {
+      if (await app.locator('#pinpick').isVisible()) { await ops.tap('#pp-done'); await sleep(250); }
+    },
+    async flick(name, ms = 380, mode = '') {
       const deg = await tradeAngle(name);
       const [x, y] = await center('#card');
       await moveTo(x, y, 260); await sleep(80);
@@ -101,6 +105,7 @@ async function recordOne(browser, port, v) {
       await page.mouse.up();
       page.__pos = [x + Math.cos(r) * dist, y + Math.sin(r) * dist];
       await sleep(320);
+      if (mode !== 'keep') { await sleep(250); await ops.next(); }
     },
     async taps(n) {
       const [x, y] = await center('#card');

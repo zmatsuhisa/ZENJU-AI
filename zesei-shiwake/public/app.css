@@ -229,10 +229,19 @@
 .pp-tabs:empty { display: none; }
 .pp-tabs button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: var(--pill); padding: 6px 14px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
 .pp-tabs button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
-.pp-view { flex: 1; position: relative; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: var(--shadow); touch-action: none; cursor: crosshair; min-height: 0; }
+.pp-view { flex: 1; min-height: 160px; position: relative; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: var(--shadow); touch-action: none; cursor: crosshair; min-height: 0; }
 .pp-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .pp-layer img { display: block; user-select: none; -webkit-user-select: none; pointer-events: none; }
-.pp-foot { display: flex; align-items: center; gap: 6px; }
+.pp-zoom, .pp-foot { display: flex; align-items: center; gap: 6px; }
+.pp-notes { display: grid; gap: 6px; }
+.pp-k { font-weight: 700; font-size: 13px; }
+.pp-k small { font-weight: 500; color: var(--muted); margin-left: 4px; }
+.pp-notes .free { margin-top: 0; background: #fff; }
+.pp-done { min-width: 120px; padding: 12px 28px; font-size: 14px; }
+/* 図面がないときは、下から出る小さな画面にする */
+.pinpick.noplan { top: auto; background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 0 -6px 24px rgba(0,0,0,.15); }
+.pinpick.noplan .pp-planonly { display: none !important; }
+@media (min-width: 761px) { .pinpick.noplan { left: 50%; right: auto; width: 560px; transform: translateX(-50%); bottom: 20px; border-radius: 20px; } }
 
 /* 図面の上の印（番号入りの色の丸）。--z は見ている倍率（拡大しても丸の大きさは変えない） */
 .pin { position: absolute; width: calc(30px / var(--z, 1)); height: calc(30px / var(--z, 1)); margin: calc(-15px / var(--z, 1)) 0 0 calc(-15px / var(--z, 1));
@@ -255,3 +264,7 @@
 .lno { font-family: "Zen Kaku Gothic New", sans-serif; margin-right: 1px; }
 
 .hero-stage .wheel.still path { animation: none; }
+
+/* 写真の左上：補足の行 */
+.lnote { display: block; font-weight: 500; color: #333; }
+.trow .tnotes { flex-basis: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 12px; color: var(--ink-2); }

@@ -3,6 +3,23 @@
 // コーキング屋さん（墨色）とリペア屋さん（えんじ）はあとから足した。
 // 設定画面で 名前・色・輪に出すか・並び を変えられる。保存先はこの端末のブラウザの中だけ。
 
+// 補足でよく使う言葉（業者さんごと。設定で変えられる）
+export const DEFAULT_NOTES = {
+  cross: ['はがれ', '浮き', 'すき間', 'しわ', '継ぎ目', '汚れ', 'キズ'],
+  denki: ['位置ずれ', '傾き', '不点灯', 'カバー浮き', '汚れ'],
+  daiku: ['キズ', '凹み', 'すき間', '段差', '浮き', 'きしみ'],
+  suido: ['水漏れ', 'ガタつき', 'コーキング切れ', '汚れ'],
+  clean: ['汚れ', 'ほこり', '手あか', '拭き残し', 'シール跡'],
+  sakan: ['ひび', '欠け', '段差', '汚れ'],
+  toso: ['塗りむら', 'はみ出し', 'はがれ', '汚れ', 'タッチアップ'],
+  tategu: ['建て付け', 'すき間', 'ガタつき', 'キズ', '調整'],
+  caulk: ['切れ', '打ち忘れ', 'はみ出し', '汚れ', '色違い'],
+  repair: ['キズ', '凹み', '欠け', '色違い'],
+};
+export const COMMON_NOTES = ['キズ', '汚れ', 'すき間', '調整', '交換'];
+export const notesOf = (t) => (t && Array.isArray(t.notes) ? t.notes : (t && DEFAULT_NOTES[t.id]) || COMMON_NOTES);
+export const parseNotes = (s) => [...new Set(String(s || '').split(/[、,，\s]+/).map((x) => x.trim()).filter(Boolean))].slice(0, 20);
+
 export const DEFAULT_TRADES = [
   { id: 'cross', name: 'クロス屋さん', color: '#3a62b0' },
   { id: 'denki', name: '電気屋さん', color: '#f0c04a' },
@@ -14,7 +31,7 @@ export const DEFAULT_TRADES = [
   { id: 'tategu', name: '建具屋さん', color: '#8a6447' },
   { id: 'caulk', name: 'コーキング屋さん', color: '#3b3f46' },
   { id: 'repair', name: 'リペア屋さん', color: '#a3324f' },
-].map((t) => ({ ...t, wheel: true }));
+].map((t) => ({ ...t, wheel: true, notes: DEFAULT_NOTES[t.id] }));
 
 export const DEFAULT_SETTINGS = {
   trades: DEFAULT_TRADES,
@@ -22,6 +39,7 @@ export const DEFAULT_SETTINGS = {
   dateMode: 'photo', // photo = 撮影した日 / fixed = 決めた日
   fixedDate: '', // YYYY-MM-DD
   legend: true, // PDFの下に色の見本を入れる
+  notesAfter: true, // 払ったあとに補足を入れる画面を出す
 };
 
 export const MAX_WHEEL = 12;
@@ -70,7 +88,11 @@ export function normalizeSettings(s) {
   const d = cloneDefaults();
   const trades = Array.isArray(s && s.trades) ? s.trades
     .filter((t) => t && typeof t.name === 'string' && isColor(t.color))
-    .map((t, i) => ({ id: String(t.id || `t${i}`), name: t.name.trim() || '名前なし', color: t.color.toLowerCase(), wheel: t.wheel !== false }))
+    .map((t, i) => {
+      const id = String(t.id || `t${i}`);
+      const notes = Array.isArray(t.notes) ? t.notes.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()).slice(0, 20) : (DEFAULT_NOTES[id] || COMMON_NOTES);
+      return { id, name: t.name.trim() || '名前なし', color: t.color.toLowerCase(), wheel: t.wheel !== false, notes };
+    })
     : d.trades;
   return {
     trades: trades.length ? trades : d.trades,
@@ -78,6 +100,7 @@ export function normalizeSettings(s) {
     dateMode: s && s.dateMode === 'fixed' ? 'fixed' : 'photo',
     fixedDate: s && /^\d{4}-\d{2}-\d{2}$/.test(s.fixedDate || '') ? s.fixedDate : '',
     legend: !(s && s.legend === false),
+    notesAfter: !(s && s.notesAfter === false),
     ver: SETTINGS_VER,
   };
 }

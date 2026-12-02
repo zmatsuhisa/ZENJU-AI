@@ -1,15 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pinNumbers, circled, plansWithPins, fitView, zoomAt, clampView, toPlan } from '../public/js/plans.js';
+import { markNumbers, noteText, circled, plansWithPins, fitView, zoomAt, clampView, toPlan } from '../public/js/plans.js';
+import { DEFAULT_TRADES, resolveMark, cloneDefaults, normalizeSettings, notesOf, parseNotes } from '../public/js/trades.js';
+const S = cloneDefaults();
+const res = (m) => resolveMark(m, S);
 
 const P = (id, extra = {}) => ({ id, marks: [{ id: 'cross' }], decided: true, excluded: false, pin: null, ...extra });
 
-test('場所を付けた写真に、取り込んだ順で番号を振る（入れない・まだは数えない）', () => {
+test('番付は業者さんごとに1から。2つ選んだ写真は業者さんごとに番号。入れない・まだは数えない', () => {
   const photos = [
-    P(1, { pin: { plan: 'a', x: 0.1, y: 0.1 } }), P(2), P(3, { pin: { plan: 'a', x: 0.5, y: 0.5 }, excluded: true }),
-    P(4, { pin: { plan: 'b', x: 0.2, y: 0.3 } }), P(5, { pin: { plan: 'a', x: 0.9, y: 0.9 }, decided: false }),
+    P(1), P(2, { marks: [{ id: 'denki' }] }), P(3, { marks: [{ id: 'cross' }, { id: 'clean' }] }),
+    P(4, { excluded: true }), P(5, { decided: false }), P(6, { marks: [{ name: '外構屋さん', color: '#123456' }] }),
+    P(7, { marks: [{ id: 'clean' }] }),
   ];
-  assert.deepEqual([...pinNumbers(photos)], [[1, 1], [4, 2]]);
+  const n = markNumbers(photos, S.trades, res);
+  assert.deepEqual([...n], [[1, [1]], [2, [1]], [3, [2, 1]], [6, [1]], [7, [2]]]);
+});
+
+test('補足を1行に', () => {
+  assert.equal(noteText({ tags: ['はがれ', '浮き'], text: ' ドア上 ' }), 'はがれ・浮き／ドア上');
+  assert.equal(noteText({ tags: [], text: '' }), '');
+  assert.equal(noteText(null), '');
+});
+
+test('補足の言葉：業者さんごと・設定で変えられる・前の設定にも入る', () => {
+  assert.ok(notesOf(S.trades[0]).includes('はがれ'));
+  assert.deepEqual(parseNotes('はがれ、浮き, すき間  はがれ'), ['はがれ', '浮き', 'すき間']);
+  const old = normalizeSettings({ trades: [{ id: 'cross', name: 'クロス屋さん', color: '#3a62b0' }, { id: 'x1', name: '外構屋さん', color: '#123456' }] });
+  assert.ok(old.trades[0].notes.includes('浮き'));
+  assert.deepEqual(old.trades[1].notes, ['キズ', '汚れ', 'すき間', '調整', '交換']);
+  assert.equal(old.notesAfter, true);
 });
 
 test('丸数字', () => {
@@ -19,14 +39,14 @@ test('丸数字', () => {
   assert.equal(circled(51), '(51)');
 });
 
-test('図面ごとの印は、渡した写真の分だけ。印のない図面は外す', () => {
+test('図面ごとの印は、渡した写真のうち場所のあるものだけ。印のない図面は外す', () => {
   const plans = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-  const photos = [P(1, { pin: { plan: 'a', x: 0.1, y: 0.2 } }), P(2, { pin: { plan: 'b', x: 0.3, y: 0.4 } }), P(3, { pin: { plan: 'a', x: 0.5, y: 0.6 } })];
-  const nums = pinNumbers(photos);
-  const all = plansWithPins(plans, photos, nums);
+  const photos = [P(1, { pin: { plan: 'a', x: 0.1, y: 0.2 } }), P(2, { pin: { plan: 'b', x: 0.3, y: 0.4 } }), P(3, { pin: { plan: 'a', x: 0.5, y: 0.6 } }), P(4)];
+  const nums = markNumbers(photos, S.trades, res);
+  const info = (p) => ({ no: nums.get(p.id)[0], colors: ['#3a62b0'] });
+  const all = plansWithPins(plans, photos, info);
   assert.deepEqual(all.map((x) => [x.plan.id, x.pins.map((p) => p.no)]), [['a', [1, 3]], ['b', [2]]]);
-  // 業者さんごとのPDF：写真2だけ → 図面 b だけ。番号は全体と同じ
-  const one = plansWithPins(plans, [photos[1]], nums);
+  const one = plansWithPins(plans, [photos[1]], info);
   assert.deepEqual(one.map((x) => [x.plan.id, x.pins.map((p) => p.no)]), [['b', [2]]]);
 });
 

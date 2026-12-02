@@ -31,7 +31,39 @@
             ],
             [
               "flick",
-              "クロス屋さん"
+              "クロス屋さん",
+              380,
+              "keep"
+            ]
+          ]
+        },
+        {
+          "head": "補足をボタンで",
+          "sub": "はがれ・浮きなど、補足を\nボタンで選んで「次へ」。",
+          "do": [
+            [
+              "wait",
+              300
+            ],
+            [
+              "tap",
+              "#pp-tags button:nth-child(1)"
+            ],
+            [
+              "wait",
+              200
+            ],
+            [
+              "tap",
+              "#pp-tags button:nth-child(2)"
+            ],
+            [
+              "wait",
+              500
+            ],
+            [
+              "tap",
+              "#pp-done"
             ]
           ]
         },
@@ -134,8 +166,8 @@
           ]
         },
         {
-          "head": "左上に業種と日付",
-          "sub": "写真の左上には、\n業種と日付が入ります。",
+          "head": "左上に番付と補足",
+          "sub": "左上には業種と番号、\n日付と補足が入ります。",
           "do": [
             [
               "zoom",
@@ -299,6 +331,13 @@
             [
               "tap",
               "#sheet-ok"
+            ],
+            [
+              "wait",
+              600
+            ],
+            [
+              "next"
             ]
           ]
         },
@@ -411,28 +450,32 @@
         },
         {
           "head": "たたくと直せる",
-          "sub": "写真をたたくと、\n仕分けをやり直せます。",
+          "sub": "写真をたたくと、\n補足や仕分けを直せます。",
           "do": [
             [
               "tap",
-              "#groups .group:nth-child(3) .thumb"
+              "#groups .group:nth-child(2) .thumb"
             ],
             [
               "wait",
-              700
-            ],
-            [
-              "flick",
-              "左官屋さん",
-              320
-            ],
-            [
-              "wait",
-              400
+              600
             ],
             [
               "tap",
-              "a[data-nav=list]"
+              "#pp-tags button:nth-child(1)"
+            ],
+            [
+              "type",
+              "#pp-text",
+              "巾木の上"
+            ],
+            [
+              "wait",
+              300
+            ],
+            [
+              "tap",
+              "#pp-done"
             ]
           ]
         },
@@ -543,6 +586,17 @@
               "color",
               ".trow:nth-child(8) input[type=color]",
               "#b5651d"
+            ]
+          ]
+        },
+        {
+          "head": "補足の言葉",
+          "sub": "補足のボタンの言葉も、\nここで変えられます。",
+          "do": [
+            [
+              "retype",
+              ".trow:nth-child(1) .tnotes",
+              "はがれ、浮き、すき間、しわ、汚れ、突き付け"
             ]
           ]
         },

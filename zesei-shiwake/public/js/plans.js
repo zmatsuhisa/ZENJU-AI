@@ -1,13 +1,37 @@
 // 図面と、図面に付ける印（場所）の計算。描く処理は app.js 側。
 // 写真の場所は p.pin = { plan: 図面のid, x, y }（x, y は図面の左上を0・右下を1にした割合）
 
-// 図面に場所を付けた写真に、取り込んだ順で 1, 2, 3 … と番号を振る
-// （PDFに入らない写真・まだの写真は数えない）
-export function pinNumbers(photos) {
-  const nums = new Map();
-  let n = 0;
-  for (const p of photos) if (p.pin && p.decided && !p.excluded) nums.set(p.id, ++n);
-  return nums;
+// 番付：業者さんごとに、取り込んだ順で 1, 2, 3 … と番号を振る（PDFに入らない写真・まだの写真は数えない）
+// 返すのは 写真のid → [その写真の印ごとの番号]（2つ・3つ選んだ写真は、業者さんごとに番号が1つずつ）
+export function markKey(m, trades, resolve) {
+  if (m.id && trades.some((t) => t.id === m.id)) return m.id;
+  const r = resolve(m);
+  return r ? `n:${r.name}` : null;
+}
+
+export function markNumbers(photos, trades, resolve) {
+  const count = new Map(), out = new Map();
+  for (const p of photos) {
+    if (!p.decided || p.excluded || !p.marks.length) continue;
+    const seen = new Set();
+    out.set(p.id, p.marks.map((m) => {
+      const k = markKey(m, trades, resolve);
+      if (!k || seen.has(k)) return 0;
+      seen.add(k);
+      const n = (count.get(k) || 0) + 1;
+      count.set(k, n);
+      return n;
+    }));
+  }
+  return out;
+}
+
+// 補足を1行の字にする：「はがれ・浮き／ドア上の角」
+export function noteText(note) {
+  if (!note) return '';
+  const tags = (note.tags || []).filter(Boolean).join('・');
+  const text = (note.text || '').trim();
+  return [tags, text].filter(Boolean).join('／');
 }
 
 // 1 → ①、21 → ㉑ … 50 → ㊿。51 からは (51)
@@ -18,14 +42,16 @@ export function circled(n) {
   return `(${n})`;
 }
 
-// 図面ごとに、その上に付く印。photos に入っている写真の印だけ（業者さんごとのPDFでは、その業者さんの分だけ）
-export function plansWithPins(plans, photos, nums) {
+// 図面ごとに、その上に付く印。photos に入っている写真のうち、場所のあるものだけ
+// info(p) → { no: 丸に入れる番号, colors: 丸の色 }（業者さんごとのPDFでは、その業者さんの番号と色）
+export function plansWithPins(plans, photos, info) {
   return plans
     .map((plan) => ({
       plan,
       pins: photos
-        .filter((p) => p.pin && p.pin.plan === plan.id && nums.has(p.id))
-        .map((p) => ({ id: p.id, x: p.pin.x, y: p.pin.y, no: nums.get(p.id), marks: p.marks }))
+        .filter((p) => p.pin && p.pin.plan === plan.id)
+        .map((p) => ({ id: p.id, x: p.pin.x, y: p.pin.y, ...info(p) }))
+        .filter((p) => p.no)
         .sort((a, b) => a.no - b.no),
     }))
     .filter((x) => x.pins.length);

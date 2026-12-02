@@ -1,9 +1,9 @@
 // 是正写真しわけ：画面の動き。写真はこの端末の中だけで扱い、どこへも送らない。
-import { loadSettings, saveSettings, normalizeSettings, cloneDefaults, wheelTrades, resolveMark, textColorOn, MAX_WHEEL } from './trades.js';
+import { loadSettings, saveSettings, normalizeSettings, cloneDefaults, wheelTrades, resolveMark, textColorOn, MAX_WHEEL, notesOf, parseNotes, COMMON_NOTES } from './trades.js';
 import { wedgeIndex, wedgeMidDeg, rayToRect, isFlick, formatDate, parseYmd, labelText, orderForPdf, paginate, cellRects, fitImage, tradeGroups, safeName } from './layout.js';
 import { exifDate } from './exif.js';
 import { buildPdf } from './pdf.js';
-import { pinNumbers, circled, plansWithPins, fitView, zoomAt, clampView, toPlan } from './plans.js';
+import { markNumbers, markKey, noteText, circled, plansWithPins, fitView, zoomAt, clampView, toPlan } from './plans.js';
 
 const $ = (s) => document.querySelector(s);
 const store = (() => { try { return window.localStorage; } catch { return null; } })();
@@ -106,7 +106,7 @@ async function readPhoto(file) {
     const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
     c.width = c.height = 0;
     if (!blob) throw new Error('jpeg');
-    return { id: ++seq, url: URL.createObjectURL(blob), w, h, date, marks: [], excluded: false, decided: false, pin: null };
+    return { id: ++seq, url: URL.createObjectURL(blob), w, h, date, marks: [], excluded: false, decided: false, pin: null, note: { tags: [], text: '' } };
   } finally {
     URL.revokeObjectURL(src);
   }
@@ -246,7 +246,7 @@ function showCard(p) {
   card.style.transform = 'translate(-50%,-50%)';
   const marks = (st.pick.length ? st.pick : p.marks).map((m) => resolveMark(m, S)).filter(Boolean);
   paintFrame(marks, p.excluded && !st.pick.length);
-  $('#card-label').innerHTML = p.excluded && !st.pick.length ? `【PDFに入れない】${labelHtml([], dateFor(p))}` : labelHtml(marks, dateFor(p), st.pick.length ? 0 : pinNumbers(st.photos).get(p.id));
+  $('#card-label').innerHTML = p.excluded && !st.pick.length ? `【PDFに入れない】${labelHtml([], dateFor(p))}` : labelHtml(marks, dateFor(p), st.pick.length ? null : allNums().get(p.id), st.pick.length ? null : p.note);
   const mode = $('#card-mode');
   mode.hidden = st.multi < 2;
   if (st.multi > 1) mode.textContent = st.pick.length ? `${st.pick.length + 1}つ目の色へ払う` : `${st.multi}つ選べます：1つ目の色へ払う`;
@@ -270,11 +270,16 @@ function frame(marks, excluded) {
 }
 
 // 画面に出す【業種】日付。長いときは日付の前で折り返す
-function labelHtml(marks, date, no) {
+function labelHtml(marks, date, nums, note) {
   const d = `<span class="ld">${esc(formatDate(date))}</span>`;
-  const n = no ? `<b class="lno">${circled(no)}</b>` : '';
-  return marks.length ? `${n}${esc(`【${marks.map((m) => m.name).join('・')}】`)}${d}` : n + d;
+  const nt = noteText(note);
+  const n = nt ? `<span class="lnote">${esc(nt)}</span>` : '';
+  return marks.length ? `${esc(`【${numbered(marks, nums).join('・')}】`)}${d}${n}` : d + n;
 }
+
+// 業者さんの名前に番付を付ける：クロス屋さん①
+const numbered = (marks, nums) => marks.map((m, i) => m.name + (nums && nums[i] ? circled(nums[i]) : ''));
+const allNums = () => markNumbers(st.photos, S.trades, resolve);
 
 // ---- 指の動き：払う・2回／3回たたく・長押し ----
 let drag = null, taps = 0, tapTimer = 0, pressTimer = 0, redoing = false;
@@ -393,8 +398,8 @@ function commit(p, next) {
   if (navigator.vibrate) navigator.vibrate(10);
   st.cur = nextUndecided(st.cur);
   renderSort(false);
-  // 図面があれば、続けて場所を付けてもらう
-  if (!p.excluded && st.plans.length) openPinPick(p);
+  // 図面があれば場所を、なくても（設定で出すなら）補足を、続けて入れてもらう
+  if (!p.excluded && (st.plans.length || S.notesAfter)) openPinPick(p, 'sort');
 }
 
 function nextUndecided(from) {
@@ -429,7 +434,7 @@ function restore(h) {
   st.cur = i;
 }
 
-const snap = (p) => ({ marks: p.marks.slice(), excluded: p.excluded, decided: p.decided, pin: p.pin ? { ...p.pin } : null });
+const snap = (p) => ({ marks: p.marks.slice(), excluded: p.excluded, decided: p.decided, pin: p.pin ? { ...p.pin } : null, note: { tags: p.note.tags.slice(), text: p.note.text } });
 const sameMark = (a, b) => (a.id && b.id ? a.id === b.id : !a.id && !b.id && a.name === b.name && a.color === b.color);
 
 /* ================= 長押し：名前と色を別々に選ぶ ================= */
@@ -515,7 +520,7 @@ function renderList() {
     : !done ? 'しわけた写真がまだありません'
       : todo ? `まだの写真 ${todo} 枚は入りません` : `${done} 枚を業者さんごとに並べます`;
 
-  listNums = pinNumbers(ps);
+  listNums = allNums();
   renderPlanOverview();
   const groups = [];
   groups.push(...tradeGroups(ps.filter((p) => p.decided), S.trades, resolve));
@@ -537,7 +542,7 @@ function thumb(p) {
   const marks = p.marks.map(resolve).filter(Boolean);
   const f = frame(marks, p.excluded);
   return `<button type="button" class="thumb${p.excluded ? ' out' : ''}" data-id="${p.id}" style="border:8px solid ${f.border};background:${f.background}">
-    <img src="${p.url}" alt="" loading="lazy"><span class="tl">${labelHtml(marks, dateFor(p), listNums.get(p.id))}</span></button>`;
+    <img src="${p.url}" alt="" loading="lazy"><span class="tl">${labelHtml(marks, dateFor(p), listNums.get(p.id), p.note)}</span></button>`;
 }
 
 $('#groups').addEventListener('click', (e) => {
@@ -545,9 +550,16 @@ $('#groups').addEventListener('click', (e) => {
   if (!b) return;
   const i = st.photos.findIndex((p) => String(p.id) === b.dataset.id);
   if (i < 0) return;
+  const p = st.photos[i];
+  if (p.decided && !p.excluded) { openPinPick(p, 'list'); return; }
+  resortPhoto(i);
+});
+
+// 仕分けからやり直す
+function resortPhoto(i) {
   st.cur = i; st.pick = []; st.multi = 1; redoing = true;
   location.hash = '#sort';
-});
+}
 
 // ---- PDFを作る ----
 const PAGE = { W: 2480, H: 1754 }; // A3横・150dpi
@@ -569,8 +581,18 @@ async function makePdfs() {
     const all = orderForPdf(st.photos, S.trades);
     const groups = tradeGroups(st.photos, S.trades, resolve);
     const jobs = [{ main: true, name: '全部', photos: all }, ...groups.map((g) => ({ ...g, main: false }))];
-    const nums = pinNumbers(st.photos);
-    jobs.forEach((j) => { j.plans = plansWithPins(st.plans, j.photos, nums); });
+    const nums = allNums();
+    const colorsOf = (p) => p.marks.map(resolve).filter(Boolean).map((m) => m.color);
+    jobs.forEach((j) => {
+      // 全部入り：1つ目の業者さんの番号と、全部の色／業者さんごと：その業者さんの番号と色
+      const info = j.main
+        ? (p) => ({ no: (nums.get(p.id) || [])[0], colors: colorsOf(p) })
+        : (p) => {
+          const i = p.marks.findIndex((m) => markKey(m, S.trades, resolve) === j.key);
+          return { no: (nums.get(p.id) || [])[i], colors: [j.color] };
+        };
+      j.plans = plansWithPins(st.plans, j.photos, info);
+    });
     const pagesTotal = jobs.reduce((n, j) => n + j.plans.length + Math.ceil(j.photos.length / 16), 0);
     let done = 0;
     const tick = () => toast(`PDFを作っています… ${done} / ${pagesTotal} ページ`, 0);
@@ -667,7 +689,7 @@ async function renderPlanPage({ plan, pins }, { head, trade, page, pages }) {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, PAGE.W, PAGE.H);
   const M = 44, TOP = 132;
   const ps = pins.map((p) => st.photos.find((x) => x.id === p.id)).filter(Boolean);
-  const used = legendItems(ps);
+  const used = legendItems(ps).filter((t) => !trade || t.name === trade); // 業者さんごとのPDFは、その業者さんだけ
   const BOTTOM = S.legend && used.length ? 96 : M;
   pageHead(g, `是正写真　${head.kind}　図面 ${plan.name}${trade ? `　【${trade}】` : ''}`, head, page, pages);
   const box = { x: M, y: TOP, w: PAGE.W - M * 2, h: PAGE.H - TOP - BOTTOM };
@@ -676,10 +698,7 @@ async function renderPlanPage({ plan, pins }, { head, trade, page, pages }) {
   g.drawImage(img, f.dx, f.dy, f.dw, f.dh);
   g.strokeStyle = '#e6e6e6'; g.lineWidth = 2; g.strokeRect(f.dx, f.dy, f.dw, f.dh);
   const r = Math.max(20, Math.min(34, Math.min(f.dw, f.dh) * 0.022));
-  for (const p of pins) {
-    const colors = (p.marks || []).map(resolve).filter(Boolean).map((m) => m.color);
-    drawPinCanvas(g, f.dx + p.x * f.dw, f.dy + p.y * f.dh, r, colors.length ? colors : ['#888888'], p.no);
-  }
+  for (const p of pins) drawPinCanvas(g, f.dx + p.x * f.dw, f.dy + p.y * f.dh, r, p.colors.length ? p.colors : ['#888888'], p.no);
   if (S.legend && used.length) drawLegend(g, used, M);
   const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.88));
   c.width = c.height = 0;
@@ -716,7 +735,7 @@ function legendItems(photos) {
   return [...seen.values()].sort((a, b) => (order.get(a.name + a.color) ?? 99) - (order.get(b.name + b.color) ?? 99));
 }
 
-async function drawCell(g, p, cell, no) {
+async function drawCell(g, p, cell, no) { // no：印ごとの番付
   const marks = p.marks.map(resolve).filter(Boolean);
   const ft = Math.round(Math.min(cell.w, cell.h) * 0.05);
   g.save();
@@ -737,21 +756,42 @@ async function drawCell(g, p, cell, no) {
     g.restore();
   } catch { /* 読めなかった写真は灰色のまま */ }
   // 左上に【業種】日付
-  const pre = no ? circled(no) : '';
-  const one = pre + labelText(marks.map((m) => m.name), dateFor(p));
+  const names = numbered(marks, no);
+  const one = labelText(names, dateFor(p));
   const maxW = inner.w - 40;
   let fs = Math.round(inner.h * 0.08);
   g.font = `700 ${fs}px ${FONT}`;
   // 1行に入らなければ、【業種】と日付の2行にする
-  const lines = g.measureText(one).width <= maxW ? [one] : [`${pre}【${marks.map((m) => m.name).join('・')}】`, formatDate(dateFor(p))];
+  const lines = g.measureText(one).width <= maxW ? [one] : [`【${names.join('・')}】`, formatDate(dateFor(p))];
   const widest = () => Math.max(...lines.map((l) => g.measureText(l).width));
   while (fs > 14 && widest() > maxW) { fs -= 1; g.font = `700 ${fs}px ${FONT}`; }
+  // 補足は【業種】の下の行に（入りきらなければ2行まで、それより長いと「…」）
+  const nt = noteText(p.note);
+  if (nt) lines.push(...wrapText(g, nt, maxW, 2));
   const tw = widest(), pad = Math.round(fs * 0.4), lh = Math.round(fs * 1.25);
   g.fillStyle = 'rgba(255,255,255,.93)';
   roundRect(g, inner.x + 8, inner.y + 8, tw + pad * 2, lh * lines.length + pad * 0.9, 8); g.fill();
   g.fillStyle = '#111111'; g.textBaseline = 'middle';
   lines.forEach((l, i) => g.fillText(l, inner.x + 8 + pad, inner.y + 8 + pad * 0.45 + lh * (i + 0.5) + 1));
   g.textBaseline = 'alphabetic';
+}
+
+function wrapText(g, text, maxW, maxLines) {
+  const out = [];
+  let cur = '';
+  for (const ch of Array.from(text)) {
+    if (g.measureText(cur + ch).width > maxW && cur) {
+      out.push(cur); cur = ch;
+      if (out.length === maxLines) break;
+    } else cur += ch;
+  }
+  if (out.length < maxLines && cur) out.push(cur);
+  else if (out.length === maxLines && (cur || out.join('').length < Array.from(text).length)) {
+    let last = out[maxLines - 1];
+    while (last && g.measureText(last + '…').width > maxW) last = last.slice(0, -1);
+    out[maxLines - 1] = last + '…';
+  }
+  return out;
 }
 
 function roundRect(g, x, y, w, h, r) {
@@ -841,11 +881,13 @@ function renderSettings() {
       <button class="ib" type="button" data-mv="-1" ${i === 0 ? 'disabled' : ''} aria-label="上へ">↑</button>
       <button class="ib" type="button" data-mv="1" ${i === S.trades.length - 1 ? 'disabled' : ''} aria-label="下へ">↓</button>
       <button class="ib" type="button" data-del aria-label="消す">✕</button>
+      <input type="text" class="tnotes" value="${esc(notesOf(t).join('、'))}" data-k="notes" aria-label="${esc(t.name)}の補足の言葉" placeholder="補足の言葉（、で区切る）">
     </div>`).join('');
   document.querySelectorAll('input[name=fit]').forEach((r) => { r.checked = r.value === S.fit; });
   document.querySelectorAll('input[name=dateMode]').forEach((r) => { r.checked = r.value === S.dateMode; });
   $('#fixed-date').value = S.fixedDate || '';
   $('#legend').checked = S.legend;
+  $('#notes-after').checked = S.notesAfter;
 }
 
 function saveS(rerender = true) {
@@ -862,6 +904,7 @@ $('#trade-rows').addEventListener('input', (e) => {
   if (k === 'color') t.color = e.target.value.toLowerCase();
   if (k === 'name') t.name = e.target.value;
   if (k === 'wheel') t.wheel = e.target.checked;
+  if (k === 'notes') { t.notes = parseNotes(e.target.value); saveS(false); return; }
   saveS(k === 'wheel');
 });
 $('#trade-rows').addEventListener('change', (e) => { if (e.target.dataset.k === 'name') saveS(); });
@@ -904,7 +947,7 @@ document.addEventListener('click', (e) => {
   }
   if (a === 'add-trade') {
     const wheelOn = S.trades.filter((t) => t.wheel).length < MAX_WHEEL;
-    S.trades.push({ id: `u${Date.now().toString(36)}`, name: '新しい業者さん', color: '#ff8f00', wheel: wheelOn });
+    S.trades.push({ id: `u${Date.now().toString(36)}`, name: '新しい業者さん', color: '#ff8f00', wheel: wheelOn, notes: COMMON_NOTES.slice() });
     saveS();
     const rows = document.querySelectorAll('.trow input[type=text]');
     rows[rows.length - 1].select();
@@ -925,6 +968,7 @@ document.querySelectorAll('input[name=dateMode]').forEach((r) => r.addEventListe
 }));
 $('#fixed-date').addEventListener('change', (e) => { S.fixedDate = e.target.value; if (S.fixedDate) S.dateMode = 'fixed'; saveS(); });
 $('#legend').addEventListener('change', (e) => { S.legend = e.target.checked; saveS(false); });
+$('#notes-after').addEventListener('change', (e) => { S.notesAfter = e.target.checked; saveS(false); });
 
 /* ================= はじめ ================= */
 const toYmdInput = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1108,24 +1152,79 @@ $('#plan-items').addEventListener('click', (e) => {
 const pp = { photo: null, plan: null, v: null, ptrs: new Map(), start: null, pinch: null };
 const ppView = $('#pp-view'), ppLayer = $('#pp-layer'), ppImg = $('#pp-img');
 
-function openPinPick(p) {
-  pp.photo = p;
+function openPinPick(p, from = 'sort') {
+  pp.photo = p; pp.from = from;
   const marks = p.marks.map(resolve).filter(Boolean);
-  const no = pinNumbers(st.photos.map((x) => (x === p ? { ...x, pin: x.pin || { plan: '', x: 0, y: 0 } } : x))).get(p.id);
-  $('#pp-chip').innerHTML = `${pinHtml(marks.map((m) => m.color), no, 'chip')}${esc(marks.map((m) => m.name).join('・'))}`;
-  $('#pp-keep').hidden = !p.pin;
-  const start = (p.pin && st.plans.find((x) => x.id === p.pin.plan)) || pp.plan && st.plans.find((x) => x.id === pp.plan.id) || st.plans[0];
+  const nums = allNums().get(p.id) || [];
+  $('#pp-chip').innerHTML = `${pinHtml(marks.map((m) => m.color), nums[0], 'chip')}${esc(numbered(marks, nums).join('・'))}`;
+  const hasPlan = st.plans.length > 0;
+  $('#pinpick').classList.toggle('noplan', !hasPlan);
+  $('#pp-title').textContent = hasPlan ? '場所をタップ・補足を選ぶ' : '補足を選ぶ';
+  $('#pp-resort').hidden = from !== 'list';
+  $('#pp-done').textContent = from === 'list' ? '決める' : '次へ';
+  // 補足：選んだ業者さんの言葉をまとめて並べる（前に選んだ言葉も出す）
+  const words = [];
+  for (const m of p.marks) {
+    const t = m.id && S.trades.find((x) => x.id === m.id);
+    for (const w of (t ? notesOf(t) : COMMON_NOTES)) if (!words.includes(w)) words.push(w);
+  }
+  for (const w of p.note.tags) if (!words.includes(w)) words.push(w);
+  pp.tags = new Set(p.note.tags);
+  pp.words = words;
+  drawTags();
+  $('#pp-text').value = p.note.text;
   $('#pinpick').hidden = false;
   document.body.classList.add('list-drawer-open');
-  showPlan(start);
+  $('#pp-unpin').hidden = !p.pin;
+  if (hasPlan) {
+    const start = (p.pin && st.plans.find((x) => x.id === p.pin.plan)) || pp.plan && st.plans.find((x) => x.id === pp.plan.id) || st.plans[0];
+    showPlan(start);
+  }
+}
+
+function drawTags() {
+  $('#pp-tags').innerHTML = pp.words.map((w) =>
+    `<button type="button" data-tag="${esc(w)}" class="${pp.tags.has(w) ? 'on' : ''}">${esc(w)}</button>`).join('');
 }
 
 function closePinPick() {
   $('#pinpick').hidden = true;
   document.body.classList.remove('list-drawer-open');
+  const from = pp.from;
   pp.photo = null;
-  renderSort(false);
+  if (from === 'list') renderList(); else renderSort(false);
 }
+
+// 決める：補足を写真に入れて閉じる（場所はタップしたときに入っている）
+function finishPinPick() {
+  const p = pp.photo;
+  if (p) {
+    p.note = { tags: pp.words.filter((w) => pp.tags.has(w)), text: $('#pp-text').value.trim() };
+    st.pdfs = null;
+  }
+  closePinPick();
+}
+
+$('#pp-tags').addEventListener('click', (e) => {
+  const w = e.target.dataset && e.target.dataset.tag;
+  if (w == null) return;
+  if (pp.tags.has(w)) pp.tags.delete(w); else pp.tags.add(w);
+  e.target.classList.toggle('on', pp.tags.has(w));
+});
+$('#pp-done').addEventListener('click', finishPinPick);
+$('#pp-text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); finishPinPick(); } });
+$('#pp-unpin').addEventListener('click', () => {
+  if (!pp.photo) return;
+  pp.photo.pin = null; st.pdfs = null;
+  $('#pp-unpin').hidden = true;
+  drawPins();
+});
+$('#pp-resort').addEventListener('click', () => {
+  const p = pp.photo;
+  finishPinPick();
+  const i = st.photos.indexOf(p);
+  if (i >= 0) resortPhoto(i);
+});
 
 function showPlan(plan) {
   pp.plan = plan;
@@ -1148,11 +1247,11 @@ function applyView() {
 
 // 図面の上の印。いま付けている写真の印ははっきり、ほかの写真の印はうすく
 function drawPins(nowId) {
-  const nums = pinNumbers(st.photos);
+  const nums = allNums();
   $('#pp-pins').innerHTML = st.photos.filter((p) => p.pin && p.pin.plan === pp.plan.id && nums.has(p.id)).map((p) => {
     const cols = p.marks.map(resolve).filter(Boolean).map((m) => m.color);
     const cls = p === pp.photo ? (p.id === nowId ? 'now' : '') : 'other';
-    return pinHtml(cols, nums.get(p.id), cls, p.pin.x * pp.plan.w, p.pin.y * pp.plan.h);
+    return pinHtml(cols, nums.get(p.id)[0], cls, p.pin.x * pp.plan.w, p.pin.y * pp.plan.h);
   }).join('');
 }
 
@@ -1173,8 +1272,6 @@ $('#pp-fit').addEventListener('click', () => { const r = ppView.getBoundingClien
 const zoomBy = (f) => { const r = ppView.getBoundingClientRect(); pp.v = zoomAt(pp.v, pp.v.k * f, r.width / 2, r.height / 2); applyView(); };
 $('#pp-in').addEventListener('click', () => zoomBy(1.6));
 $('#pp-out').addEventListener('click', () => zoomBy(1 / 1.6));
-$('#pp-skip').addEventListener('click', () => { if (pp.photo) pp.photo.pin = null; st.pdfs = null; closePinPick(); });
-$('#pp-keep').addEventListener('click', () => closePinPick());
 
 // 指の動き：1本指でずらす（ほとんど動かさずに離したら、そこに印）、2本指で拡大
 const local = (e) => { const r = ppView.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -1219,7 +1316,7 @@ const ppUp = (e) => {
     st.pdfs = null;
     if (navigator.vibrate) navigator.vibrate(12);
     drawPins(pp.photo.id);
-    setTimeout(closePinPick, 420);
+    $('#pp-unpin').hidden = false;
   }
 };
 ppView.addEventListener('pointerup', ppUp);
@@ -1234,16 +1331,17 @@ ppView.addEventListener('wheel', (e) => {
 // ---- 一覧：図面と場所 ----
 function renderPlanOverview() {
   const box = $('#plan-overview');
-  const nums = pinNumbers(st.photos);
+  const nums = allNums();
   const ok = st.photos.filter((p) => p.decided && !p.excluded);
-  const withPins = plansWithPins(st.plans, ok, nums);
+  const withPins = plansWithPins(st.plans, ok, (p) => ({ no: (nums.get(p.id) || [])[0], colors: p.marks.map(resolve).filter(Boolean).map((m) => m.color) }));
   const noPin = ok.filter((p) => !p.pin).length;
+  const hasPin = ok.length - noPin;
   if (!st.plans.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="group plan-ov">
-    <div class="ghead"><b>図面と場所</b><span class="cnt">場所あり ${nums.size} 枚${noPin ? `・場所なし ${noPin} 枚` : ''}</span></div>
+    <div class="ghead"><b>図面と場所</b><span class="cnt">場所あり ${hasPin} 枚${noPin ? `・場所なし ${noPin} 枚` : ''}</span></div>
     <div class="plan-ov-grid">${(withPins.length ? withPins : st.plans.map((plan) => ({ plan, pins: [] }))).map(({ plan, pins }) => `
       <div class="plan-mini"><div class="pm-in"><img src="${plan.url}" alt="">
-        ${pins.map((p) => pinHtml(p.marks.map(resolve).filter(Boolean).map((m) => m.color), p.no, '', null, null)
+        ${pins.map((p) => pinHtml(p.colors, p.no, '', null, null)
           .replace('style="', `style="left:${(p.x * 100).toFixed(3)}%;top:${(p.y * 100).toFixed(3)}%;`)).join('')}
       </div><span class="pn">${esc(plan.name)}</span></div>`).join('')}</div></div>`;
 }

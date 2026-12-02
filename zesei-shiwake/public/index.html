@@ -94,7 +94,7 @@
     <!-- ===== 一覧・PDF ===== -->
     <section id="view-list" data-view="list" hidden>
       <div class="phead"><div><div class="title"><h1>一覧・PDF</h1></div>
-        <div class="sub">写真をたたくと、しわけをやり直せます。</div></div></div>
+        <div class="sub">写真をたたくと、補足・図面の場所・仕分けを直せます。</div></div></div>
       <div class="summary" id="summary"></div>
       <div class="card pad pdfbox">
         <h2 class="h2">ページの上に書くこと</h2>
@@ -142,6 +142,10 @@
           <legend>写真の左上に書く日付</legend>
           <label><input type="radio" name="dateMode" value="photo"> 撮った日（分からない写真は取り込んだ日）</label>
           <label><input type="radio" name="dateMode" value="fixed"> 全部同じ日にする <input type="date" id="fixed-date"></label>
+        </fieldset>
+        <fieldset class="opt">
+          <legend>補足</legend>
+          <label><input type="checkbox" id="notes-after"> 写真を払ったあとに、補足を入れる画面を出す（図面があるときはいつも出ます）</label>
         </fieldset>
         <fieldset class="opt">
           <legend>色の見本</legend>
@@ -195,7 +199,7 @@
     <div class="vid-list" id="vid-list" hidden></div>
 
     <nav class="help-toc" aria-label="目次">
-      <a href="#h-safe">写真の扱い</a><a href="#h-sort">しわけ</a><a href="#h-sheet">長押し</a><a href="#h-list">一覧・PDF</a><a href="#h-plan">図面</a><a href="#h-set">設定</a><a href="#h-pdf">PDFの中身</a>
+      <a href="#h-safe">写真の扱い</a><a href="#h-sort">しわけ</a><a href="#h-sheet">長押し</a><a href="#h-list">一覧・PDF</a><a href="#h-note">番付・補足</a><a href="#h-plan">図面</a><a href="#h-set">設定</a><a href="#h-pdf">PDFの中身</a>
     </nav>
 
     <section class="help-sec safe" id="h-safe">
@@ -289,14 +293,26 @@
       <p class="small muted">設定はこの端末に保存されます。別のスマホやパソコンでは、それぞれ設定します。</p>
     </section>
 
+    <section class="help-sec" id="h-note">
+      <h3>番付・補足</h3>
+      <ul>
+        <li><b>番付</b>…業者さんごとに、取り込んだ順で①②…と自動で付きます（例：【クロス屋さん①】）。2つ・3つ選んだ写真は、業者さんごとに番号が付きます（例：【クロス屋さん③・クリーニング②】）。図面の丸にも同じ番号が入ります。</li>
+        <li><b>補足</b>…写真を払ったあとに出る画面で、よく使う言葉のボタン（はがれ・浮き など）をたたきます。いくつでも選べます。ほかのことは下の欄に書けます。「次へ」で決まります。</li>
+        <li>補足の言葉は、業者さんごとに違います。設定の各業者さんの下の欄で変えられます（「、」で区切る）。</li>
+        <li><b>あとから入れる・直す</b>…一覧で写真をたたくと、同じ画面が開きます。補足・図面の場所を直して「決める」。業者さんを変えるときは「仕分けを直す」。</li>
+        <li>払うたびに補足の画面を出したくないときは、設定の「補足」で外せます（図面があるときは場所を付けるので、いつも出ます）。</li>
+        <li>PDFでは、写真の左上の【業種】の下の行に補足が入ります。図面のページには書きません。</li>
+      </ul>
+    </section>
+
     <section class="help-sec" id="h-plan">
       <h3>図面</h3>
       <ul>
         <li><b>図面を入れる</b>…はじめの画面の「図面を入れる」か、しわけの画面の「図面」から入れます。PDFでも、図面を撮った写真・スクショでも入れられます。PDFは1ページずつ1枚の図面になります（1階・2階など何枚でも）。</li>
-        <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。場所を1回タップすると、業者さんの色の丸に番号が入って付きます。写真の左上にも同じ番号（①②…）が入ります。</li>
+        <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。場所をタップすると、業者さんの色の丸に番付の番号が入って付きます（たたき直すと動きます）。補足を選んで「次へ」。</li>
         <li><b>拡大・ずらす</b>…2本指で広げると拡大、1本指でずらせます。「＋」「－」「全体」でも変えられます。図面が何枚かあるときは、上のボタンで切り替えます。</li>
-        <li><b>場所なし</b>…場所を付けない写真は「場所なし」で飛ばせます（番号は付きません）。</li>
-        <li><b>付け直す</b>…一覧で写真をたたいて仕分け直すと、もう一度図面が開きます。「今の場所のまま」で変えずに進めます。</li>
+        <li><b>場所なし</b>…場所をタップせずに「次へ」で進めます。付けた場所は「場所を消す」で消せます。</li>
+        <li><b>付け直す</b>…一覧で写真をたたくと、図面と補足の画面が開きます。</li>
         <li><b>図面を消す</b>…「図面」の画面で図面の右上の ✕。その図面に付けた場所も消えます。</li>
         <li>図面も写真と同じく、この端末の中だけで扱い、外へは送りません。</li>
       </ul>
@@ -343,18 +359,27 @@
   <div id="pinpick" class="pinpick" hidden>
     <div class="pp-head">
       <span class="pp-chip" id="pp-chip"></span>
-      <b>図面の場所を1回タップ</b>
-      <span class="small muted">2本指で拡大・ずらす</span>
+      <b id="pp-title">図面の場所を1回タップ</b>
+      <span class="small muted pp-planonly">2本指で拡大・ずらす</span>
     </div>
-    <div class="pp-tabs" id="pp-tabs"></div>
-    <div class="pp-view" id="pp-view"><div class="pp-layer" id="pp-layer"><img id="pp-img" alt="図面" draggable="false"><div id="pp-pins"></div></div></div>
-    <div class="pp-foot">
+    <div class="pp-tabs pp-planonly" id="pp-tabs"></div>
+    <div class="pp-view pp-planonly" id="pp-view"><div class="pp-layer" id="pp-layer"><img id="pp-img" alt="図面" draggable="false"><div id="pp-pins"></div></div></div>
+    <div class="pp-zoom pp-planonly">
       <button class="btn btn-sm" type="button" id="pp-out" aria-label="小さく">－</button>
       <button class="btn btn-sm" type="button" id="pp-fit">全体</button>
       <button class="btn btn-sm" type="button" id="pp-in" aria-label="大きく">＋</button>
       <span class="spacer"></span>
-      <button class="btn btn-sm" type="button" id="pp-keep" hidden>今の場所のまま</button>
-      <button class="btn" type="button" id="pp-skip">場所なし</button>
+      <button class="btn btn-sm" type="button" id="pp-unpin" hidden>場所を消す</button>
+    </div>
+    <div class="pp-notes">
+      <div class="pp-k">補足 <small>いくつでも選べます</small></div>
+      <div class="chips" id="pp-tags"></div>
+      <input type="text" id="pp-text" class="free" placeholder="ほかに書く（例：ドア上の角）" maxlength="40">
+    </div>
+    <div class="pp-foot">
+      <button class="btn" type="button" id="pp-resort" hidden>仕分けを直す</button>
+      <span class="spacer"></span>
+      <button class="btn-primary pp-done" type="button" id="pp-done">次へ</button>
     </div>
   </div>
   <input type="file" id="plan-file" accept="application/pdf,.pdf,image/*" multiple hidden>
