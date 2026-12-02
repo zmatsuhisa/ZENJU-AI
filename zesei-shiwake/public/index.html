@@ -52,6 +52,11 @@
             <small>まとめて何枚でも</small>
           </button>
         </div>
+        <button class="plan-row" type="button" data-act="plans" id="plan-row">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="7" width="30" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M5 19h13v14M18 19V7M24 7v12h11" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+          <span class="pr-t"><b id="plan-row-t">図面を入れる（PDF・画像）</b><small id="plan-row-s">先に入れておくと、写真を払ったあと図面に場所を付けられます</small></span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
         <ul class="gest">
           <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="18" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M27 14l8-6M30 8h5v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>払う</b><span>色の方へ</span></li>
           <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="5" fill="currentColor"/><circle cx="20" cy="20" r="10" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".45"/></svg><b>2回・3回たたく</b><span>2つ・3つ選べる</span></li>
@@ -64,6 +69,7 @@
           <span class="progress"><b class="num" id="pos">1</b><span class="muted"> / <span class="num" id="total">0</span> 枚目</span></span>
           <span class="spacer"></span>
           <button class="btn btn-sm" type="button" data-act="undo" id="undo-btn">↶ 1つ戻る</button>
+          <button class="btn btn-sm" type="button" data-act="plans" id="plans-btn">図面</button>
           <button class="btn btn-sm" type="button" data-act="add">＋ 写真を足す</button>
         </div>
         <div id="stage" class="stage">
@@ -107,6 +113,7 @@
           <button class="btn" type="button" id="share-each" hidden>業者さんごとのPDFをまとめて共有</button>
         </div>
       </div>
+      <div id="plan-overview"></div>
       <div id="groups"></div>
       <p class="clear-row"><button class="btn btn-sm" type="button" data-act="clear">写真を全部消して最初から</button></p>
     </section>
@@ -188,12 +195,12 @@
     <div class="vid-list" id="vid-list" hidden></div>
 
     <nav class="help-toc" aria-label="目次">
-      <a href="#h-safe">写真の扱い</a><a href="#h-sort">しわけ</a><a href="#h-sheet">長押し</a><a href="#h-list">一覧・PDF</a><a href="#h-set">設定</a><a href="#h-pdf">PDFの中身</a>
+      <a href="#h-safe">写真の扱い</a><a href="#h-sort">しわけ</a><a href="#h-sheet">長押し</a><a href="#h-list">一覧・PDF</a><a href="#h-plan">図面</a><a href="#h-set">設定</a><a href="#h-pdf">PDFの中身</a>
     </nav>
 
     <section class="help-sec safe" id="h-safe">
       <h3>写真の扱い（安全について）</h3>
-      <p class="help-lead">選んだ写真は、<b>このスマホ（パソコン）の中だけ</b>で扱います。インターネットへ送ったり、どこかに保存したりはしません。</p>
+      <p class="help-lead">選んだ写真と図面は、<b>このスマホ（パソコン）の中だけ</b>で扱います。インターネットへ送ったり、どこかに保存したりはしません。</p>
       <dl class="help-dl">
         <dt>読み込むとき</dt>
         <dd>写真を軽くするため、この端末の中で小さく作り直して使います。このとき、写真に入っている<b>撮影場所（位置情報）などの情報は消えます</b>。撮った日だけを読み取って、【業種】日付に使います。</dd>
@@ -204,7 +211,7 @@
         <dt>保存・共有するとき</dt>
         <dd>「保存」「共有」を押すと、PDFをこの端末の保存・共有の画面に渡します。Claude のアプリで開いているときは、Claude のアプリが保存・共有の画面を出します。LINE やメールで送ると、<b>送った相手と、送るのに使ったサービスにPDFが届きます</b>。送り先をよく確かめてください。</dd>
         <dt>この端末に残るもの</dt>
-        <dd>業者さんの名前・色・並び、PDFの設定、担当の名前だけです。<b>写真・仕分け・物件の記号は残しません</b>。</dd>
+        <dd>業者さんの名前・色・並び、PDFの設定、担当の名前だけです。<b>写真・図面・仕分け・物件の記号は残しません</b>。</dd>
         <dt>外とのやりとり</dt>
         <dd>画面の文字の形（書体）を受け取るときだけ、Google のサーバーにつながります。写真や入力した内容は送りません。</dd>
         <dt>ほかの人に共有したとき</dt>
@@ -282,9 +289,23 @@
       <p class="small muted">設定はこの端末に保存されます。別のスマホやパソコンでは、それぞれ設定します。</p>
     </section>
 
+    <section class="help-sec" id="h-plan">
+      <h3>図面</h3>
+      <ul>
+        <li><b>図面を入れる</b>…はじめの画面の「図面を入れる」か、しわけの画面の「図面」から入れます。PDFでも、図面を撮った写真・スクショでも入れられます。PDFは1ページずつ1枚の図面になります（1階・2階など何枚でも）。</li>
+        <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。場所を1回タップすると、業者さんの色の丸に番号が入って付きます。写真の左上にも同じ番号（①②…）が入ります。</li>
+        <li><b>拡大・ずらす</b>…2本指で広げると拡大、1本指でずらせます。「＋」「－」「全体」でも変えられます。図面が何枚かあるときは、上のボタンで切り替えます。</li>
+        <li><b>場所なし</b>…場所を付けない写真は「場所なし」で飛ばせます（番号は付きません）。</li>
+        <li><b>付け直す</b>…一覧で写真をたたいて仕分け直すと、もう一度図面が開きます。「今の場所のまま」で変えずに進めます。</li>
+        <li><b>図面を消す</b>…「図面」の画面で図面の右上の ✕。その図面に付けた場所も消えます。</li>
+        <li>図面も写真と同じく、この端末の中だけで扱い、外へは送りません。</li>
+      </ul>
+    </section>
+
     <section class="help-sec" id="h-pdf">
       <h3>PDFの中身</h3>
       <ul>
+        <li>図面に場所を付けた写真があるときは、最初のページに印の付いた図面が入ります。業者さんごとのPDFの図面には、その業者さんの印だけが出ます。</li>
         <li>A3横、1ページに16枚（4×4）。業者さんの並び順にまとめます。</li>
         <li>写真の枠は業者さんの色。2つ・3つ選んだ写真は、枠を左から2色・3色に塗り分けます。</li>
         <li>写真の左上に【業種】日付。ページの上に、検査・物件の記号・日付・担当。</li>
@@ -304,6 +325,39 @@
       </div>
     </div>
   </dialog>
+
+  <!-- 図面を入れる・消す -->
+  <dialog id="plans-dlg" class="sheet">
+    <div class="sheet-in">
+      <h2 class="h2">図面</h2>
+      <p class="small muted">PDFは1ページずつ、1枚の図面になります（1階・2階など何枚でも）。図面もこの端末の中だけで扱い、外へは送りません。</p>
+      <div id="plan-items" class="plan-items"></div>
+      <div class="sheet-btns">
+        <button class="btn-primary" type="button" id="plan-add">＋ 図面を足す（PDF・画像）</button>
+        <button class="btn" type="button" id="plans-close">閉じる</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 払ったあと：図面に場所を付ける -->
+  <div id="pinpick" class="pinpick" hidden>
+    <div class="pp-head">
+      <span class="pp-chip" id="pp-chip"></span>
+      <b>図面の場所を1回タップ</b>
+      <span class="small muted">2本指で拡大・ずらす</span>
+    </div>
+    <div class="pp-tabs" id="pp-tabs"></div>
+    <div class="pp-view" id="pp-view"><div class="pp-layer" id="pp-layer"><img id="pp-img" alt="図面" draggable="false"><div id="pp-pins"></div></div></div>
+    <div class="pp-foot">
+      <button class="btn btn-sm" type="button" id="pp-out" aria-label="小さく">－</button>
+      <button class="btn btn-sm" type="button" id="pp-fit">全体</button>
+      <button class="btn btn-sm" type="button" id="pp-in" aria-label="大きく">＋</button>
+      <span class="spacer"></span>
+      <button class="btn btn-sm" type="button" id="pp-keep" hidden>今の場所のまま</button>
+      <button class="btn" type="button" id="pp-skip">場所なし</button>
+    </div>
+  </div>
+  <input type="file" id="plan-file" accept="application/pdf,.pdf,image/*" multiple hidden>
 
   <input type="file" id="file" accept="image/*" multiple hidden>
   <div class="toast" id="toast" hidden></div>

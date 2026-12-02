@@ -2,3 +2,4 @@ node_modules/
 dist/
 docs/videos/
 __pycache__/
+docs/vendor/

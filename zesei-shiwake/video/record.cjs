@@ -15,7 +15,7 @@ const scenes = JSON.parse(fs.readFileSync(path.join(__dirname, 'scenes.json'), '
 const durations = JSON.parse(fs.readFileSync(path.join(WORK, 'durations.json'), 'utf8'));
 
 // アプリ（public/）と舞台（video/）を同じ所から配る
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4' };
 function serve() {
   return new Promise((ok) => {
     const srv = http.createServer((req, res) => {

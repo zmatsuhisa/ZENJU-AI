@@ -530,6 +530,58 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .vp-foot { display: flex; justify-content: space-between; gap: 8px; }
 @media (max-width: 760px) { .vid-player { border-radius: 0; width: 100vw; height: 100dvh; } .vp-in { padding: max(10px, env(safe-area-inset-top)) 10px 10px; } }
 
+/* ---------- 図面 ---------- */
+.plan-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: 0; border-radius: 16px;
+  background: #fff; box-shadow: var(--shadow); text-align: left; color: var(--ink); }
+.plan-row svg { width: 30px; height: 30px; flex: none; color: var(--ink-2); }
+.plan-row .pr-t { flex: 1; min-width: 0; display: grid; }
+.plan-row b { font-size: 14px; letter-spacing: .06em; }
+.plan-row small { font-size: 11px; color: var(--muted); }
+.plan-row .chev { font-size: 22px; color: var(--muted); }
+.plan-row.has { box-shadow: inset 0 0 0 2px var(--ink), var(--shadow); }
+.plan-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 12px 0; }
+.plan-item { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.plan-item img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fafafa; }
+.plan-item .pn { display: block; padding: 6px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-item .del { position: absolute; right: 6px; top: 6px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(39,39,39,.75); color: #fff; }
+.plan-empty { padding: 18px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+
+.pinpick { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 8px; background: rgba(240,240,240,.98);
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.pp-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pp-head b { font-size: 16px; letter-spacing: .06em; }
+.pp-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: var(--pill); background: #fff; box-shadow: var(--shadow); font-weight: 700; font-size: 13px; }
+.pp-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.pp-tabs:empty { display: none; }
+.pp-tabs button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: var(--pill); padding: 6px 14px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+.pp-tabs button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pp-view { flex: 1; position: relative; overflow: hidden; border-radius: 14px; background: #fff; box-shadow: var(--shadow); touch-action: none; cursor: crosshair; min-height: 0; }
+.pp-layer { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.pp-layer img { display: block; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.pp-foot { display: flex; align-items: center; gap: 6px; }
+
+/* 図面の上の印（番号入りの色の丸）。--z は見ている倍率（拡大しても丸の大きさは変えない） */
+.pin { position: absolute; width: calc(30px / var(--z, 1)); height: calc(30px / var(--z, 1)); margin: calc(-15px / var(--z, 1)) 0 0 calc(-15px / var(--z, 1));
+  border-radius: 50%; display: grid; place-items: center; font: 700 calc(14px / var(--z, 1)) / 1 Poppins, "Zen Kaku Gothic New", sans-serif;
+  box-shadow: 0 0 0 calc(2.5px / var(--z, 1)) #fff, 0 calc(2px / var(--z, 1)) calc(6px / var(--z, 1)) rgba(0,0,0,.35); pointer-events: none; }
+.pin.other { opacity: .5; }
+.pin.now { animation: pin-drop .35s cubic-bezier(.16,1,.3,1) both; }
+@keyframes pin-drop { from { transform: translateY(calc(-14px / var(--z, 1))) scale(1.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* 一覧：図面と場所 */
+.plan-ov { margin-top: 16px; }
+.plan-ov .ghead b { font-weight: 700; }
+.plan-ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.plan-mini { position: relative; background: #fff; border-radius: 12px; box-shadow: var(--shadow); overflow: hidden; }
+.plan-mini .pm-in { position: relative; }
+.plan-mini img { display: block; width: 100%; height: auto; }
+.plan-mini .pin { --z: 1.6; }
+.plan-mini .pn { display: block; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+.pp-chip .pin { position: static; margin: 0; --z: 1; width: 26px; height: 26px; font-size: 13px; }
+.lno { font-family: "Zen Kaku Gothic New", sans-serif; margin-right: 1px; }
+
+.hero-stage .wheel.still path { animation: none; }
+
 </style>
 </head>
 <body>
@@ -567,6 +619,11 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
             <small>まとめて何枚でも</small>
           </button>
         </div>
+        <button class="plan-row" type="button" data-act="plans" id="plan-row">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="7" width="30" height="26" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M5 19h13v14M18 19V7M24 7v12h11" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+          <span class="pr-t"><b id="plan-row-t">図面を入れる（PDF・画像）</b><small id="plan-row-s">先に入れておくと、写真を払ったあと図面に場所を付けられます</small></span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
         <ul class="gest">
           <li><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="18" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M27 14l8-6M30 8h5v5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><b>払う</b><span>色の方へ</span></li>
           <li><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="5" fill="currentColor"/><circle cx="20" cy="20" r="10" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="20" cy="20" r="16" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".45"/></svg><b>2回・3回たたく</b><span>2つ・3つ選べる</span></li>
@@ -579,6 +636,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
           <span class="progress"><b class="num" id="pos">1</b><span class="muted"> / <span class="num" id="total">0</span> 枚目</span></span>
           <span class="spacer"></span>
           <button class="btn btn-sm" type="button" data-act="undo" id="undo-btn">↶ 1つ戻る</button>
+          <button class="btn btn-sm" type="button" data-act="plans" id="plans-btn">図面</button>
           <button class="btn btn-sm" type="button" data-act="add">＋ 写真を足す</button>
         </div>
         <div id="stage" class="stage">
@@ -622,6 +680,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
           <button class="btn" type="button" id="share-each" hidden>業者さんごとのPDFをまとめて共有</button>
         </div>
       </div>
+      <div id="plan-overview"></div>
       <div id="groups"></div>
       <p class="clear-row"><button class="btn btn-sm" type="button" data-act="clear">写真を全部消して最初から</button></p>
     </section>
@@ -703,12 +762,12 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
     <div class="vid-list" id="vid-list" hidden></div>
 
     <nav class="help-toc" aria-label="目次">
-      <a href="#h-safe">写真の扱い</a><a href="#h-sort">しわけ</a><a href="#h-sheet">長押し</a><a href="#h-list">一覧・PDF</a><a href="#h-set">設定</a><a href="#h-pdf">PDFの中身</a>
+      <a href="#h-safe">写真の扱い</a><a href="#h-sort">しわけ</a><a href="#h-sheet">長押し</a><a href="#h-list">一覧・PDF</a><a href="#h-plan">図面</a><a href="#h-set">設定</a><a href="#h-pdf">PDFの中身</a>
     </nav>
 
     <section class="help-sec safe" id="h-safe">
       <h3>写真の扱い（安全について）</h3>
-      <p class="help-lead">選んだ写真は、<b>このスマホ（パソコン）の中だけ</b>で扱います。インターネットへ送ったり、どこかに保存したりはしません。</p>
+      <p class="help-lead">選んだ写真と図面は、<b>このスマホ（パソコン）の中だけ</b>で扱います。インターネットへ送ったり、どこかに保存したりはしません。</p>
       <dl class="help-dl">
         <dt>読み込むとき</dt>
         <dd>写真を軽くするため、この端末の中で小さく作り直して使います。このとき、写真に入っている<b>撮影場所（位置情報）などの情報は消えます</b>。撮った日だけを読み取って、【業種】日付に使います。</dd>
@@ -719,7 +778,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
         <dt>保存・共有するとき</dt>
         <dd>「保存」「共有」を押すと、PDFをこの端末の保存・共有の画面に渡します。Claude のアプリで開いているときは、Claude のアプリが保存・共有の画面を出します。LINE やメールで送ると、<b>送った相手と、送るのに使ったサービスにPDFが届きます</b>。送り先をよく確かめてください。</dd>
         <dt>この端末に残るもの</dt>
-        <dd>業者さんの名前・色・並び、PDFの設定、担当の名前だけです。<b>写真・仕分け・物件の記号は残しません</b>。</dd>
+        <dd>業者さんの名前・色・並び、PDFの設定、担当の名前だけです。<b>写真・図面・仕分け・物件の記号は残しません</b>。</dd>
         <dt>外とのやりとり</dt>
         <dd>画面の文字の形（書体）を受け取るときだけ、Google のサーバーにつながります。写真や入力した内容は送りません。</dd>
         <dt>ほかの人に共有したとき</dt>
@@ -797,9 +856,23 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
       <p class="small muted">設定はこの端末に保存されます。別のスマホやパソコンでは、それぞれ設定します。</p>
     </section>
 
+    <section class="help-sec" id="h-plan">
+      <h3>図面</h3>
+      <ul>
+        <li><b>図面を入れる</b>…はじめの画面の「図面を入れる」か、しわけの画面の「図面」から入れます。PDFでも、図面を撮った写真・スクショでも入れられます。PDFは1ページずつ1枚の図面になります（1階・2階など何枚でも）。</li>
+        <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。場所を1回タップすると、業者さんの色の丸に番号が入って付きます。写真の左上にも同じ番号（①②…）が入ります。</li>
+        <li><b>拡大・ずらす</b>…2本指で広げると拡大、1本指でずらせます。「＋」「－」「全体」でも変えられます。図面が何枚かあるときは、上のボタンで切り替えます。</li>
+        <li><b>場所なし</b>…場所を付けない写真は「場所なし」で飛ばせます（番号は付きません）。</li>
+        <li><b>付け直す</b>…一覧で写真をたたいて仕分け直すと、もう一度図面が開きます。「今の場所のまま」で変えずに進めます。</li>
+        <li><b>図面を消す</b>…「図面」の画面で図面の右上の ✕。その図面に付けた場所も消えます。</li>
+        <li>図面も写真と同じく、この端末の中だけで扱い、外へは送りません。</li>
+      </ul>
+    </section>
+
     <section class="help-sec" id="h-pdf">
       <h3>PDFの中身</h3>
       <ul>
+        <li>図面に場所を付けた写真があるときは、最初のページに印の付いた図面が入ります。業者さんごとのPDFの図面には、その業者さんの印だけが出ます。</li>
         <li>A3横、1ページに16枚（4×4）。業者さんの並び順にまとめます。</li>
         <li>写真の枠は業者さんの色。2つ・3つ選んだ写真は、枠を左から2色・3色に塗り分けます。</li>
         <li>写真の左上に【業種】日付。ページの上に、検査・物件の記号・日付・担当。</li>
@@ -819,6 +892,39 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
       </div>
     </div>
   </dialog>
+
+  <!-- 図面を入れる・消す -->
+  <dialog id="plans-dlg" class="sheet">
+    <div class="sheet-in">
+      <h2 class="h2">図面</h2>
+      <p class="small muted">PDFは1ページずつ、1枚の図面になります（1階・2階など何枚でも）。図面もこの端末の中だけで扱い、外へは送りません。</p>
+      <div id="plan-items" class="plan-items"></div>
+      <div class="sheet-btns">
+        <button class="btn-primary" type="button" id="plan-add">＋ 図面を足す（PDF・画像）</button>
+        <button class="btn" type="button" id="plans-close">閉じる</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 払ったあと：図面に場所を付ける -->
+  <div id="pinpick" class="pinpick" hidden>
+    <div class="pp-head">
+      <span class="pp-chip" id="pp-chip"></span>
+      <b>図面の場所を1回タップ</b>
+      <span class="small muted">2本指で拡大・ずらす</span>
+    </div>
+    <div class="pp-tabs" id="pp-tabs"></div>
+    <div class="pp-view" id="pp-view"><div class="pp-layer" id="pp-layer"><img id="pp-img" alt="図面" draggable="false"><div id="pp-pins"></div></div></div>
+    <div class="pp-foot">
+      <button class="btn btn-sm" type="button" id="pp-out" aria-label="小さく">－</button>
+      <button class="btn btn-sm" type="button" id="pp-fit">全体</button>
+      <button class="btn btn-sm" type="button" id="pp-in" aria-label="大きく">＋</button>
+      <span class="spacer"></span>
+      <button class="btn btn-sm" type="button" id="pp-keep" hidden>今の場所のまま</button>
+      <button class="btn" type="button" id="pp-skip">場所なし</button>
+    </div>
+  </div>
+  <input type="file" id="plan-file" accept="application/pdf,.pdf,image/*" multiple hidden>
 
   <input type="file" id="file" accept="image/*" multiple hidden>
   <div class="toast" id="toast" hidden></div>
@@ -1179,6 +1285,72 @@ function buildPdf(pages, size = A3_LANDSCAPE) {
   return out;
 }
 
+// ---- plans.js ----
+// 図面と、図面に付ける印（場所）の計算。描く処理は app.js 側。
+// 写真の場所は p.pin = { plan: 図面のid, x, y }（x, y は図面の左上を0・右下を1にした割合）
+
+// 図面に場所を付けた写真に、取り込んだ順で 1, 2, 3 … と番号を振る
+// （PDFに入らない写真・まだの写真は数えない）
+function pinNumbers(photos) {
+  const nums = new Map();
+  let n = 0;
+  for (const p of photos) if (p.pin && p.decided && !p.excluded) nums.set(p.id, ++n);
+  return nums;
+}
+
+// 1 → ①、21 → ㉑ … 50 → ㊿。51 からは (51)
+function circled(n) {
+  if (n >= 1 && n <= 20) return String.fromCharCode(0x2460 + n - 1);
+  if (n >= 21 && n <= 35) return String.fromCharCode(0x3251 + n - 21);
+  if (n >= 36 && n <= 50) return String.fromCharCode(0x32b1 + n - 36);
+  return `(${n})`;
+}
+
+// 図面ごとに、その上に付く印。photos に入っている写真の印だけ（業者さんごとのPDFでは、その業者さんの分だけ）
+function plansWithPins(plans, photos, nums) {
+  return plans
+    .map((plan) => ({
+      plan,
+      pins: photos
+        .filter((p) => p.pin && p.pin.plan === plan.id && nums.has(p.id))
+        .map((p) => ({ id: p.id, x: p.pin.x, y: p.pin.y, no: nums.get(p.id), marks: p.marks }))
+        .sort((a, b) => a.no - b.no),
+    }))
+    .filter((x) => x.pins.length);
+}
+
+// ---- 図面を見る窓の、拡大と移動 ----
+// 見え方は { k: 倍率, tx, ty: 図面の左上が窓のどこにあるか }
+
+// 図面の全体が窓に入る見え方
+function fitView(vw, vh, iw, ih) {
+  const k = Math.min(vw / iw, vh / ih);
+  return { k, tx: (vw - iw * k) / 2, ty: (vh - ih * k) / 2 };
+}
+
+// 窓の (cx, cy) を中心に、倍率を k2 にする（その点は動かない）
+function zoomAt(v, k2, cx, cy) {
+  const r = k2 / v.k;
+  return { k: k2, tx: cx - (cx - v.tx) * r, ty: cy - (cy - v.ty) * r };
+}
+
+// 図面が窓の外へ逃げないようにする。倍率は「全体」から8倍まで
+function clampView(v, vw, vh, iw, ih) {
+  const min = Math.min(vw / iw, vh / ih);
+  const k = Math.max(min, Math.min(min * 8, v.k));
+  let { tx, ty } = k === v.k ? v : zoomAt(v, k, vw / 2, vh / 2);
+  const w = iw * k, h = ih * k;
+  tx = w <= vw ? (vw - w) / 2 : Math.min(0, Math.max(vw - w, tx));
+  ty = h <= vh ? (vh - h) / 2 : Math.min(0, Math.max(vh - h, ty));
+  return { k, tx, ty };
+}
+
+// 窓の上の点 → 図面の上の割合（図面の外なら null）
+function toPlan(v, px, py, iw, ih) {
+  const x = (px - v.tx) / v.k / iw, y = (py - v.ty) / v.k / ih;
+  return x < 0 || x > 1 || y < 0 || y > 1 ? null : { x, y };
+}
+
 // ---- app.js ----
 // 是正写真しわけ：画面の動き。写真はこの端末の中だけで扱い、どこへも送らない。
 const $ = (s) => document.querySelector(s);
@@ -1186,7 +1358,8 @@ const store = (() => { try { return window.localStorage; } catch { return null; 
 
 let S = loadSettings(store);
 const st = {
-  photos: [], // {id,url,w,h,date,marks:[{id}|{name,color}],excluded,decided}
+  photos: [], // {id,url,w,h,date,marks:[{id}|{name,color}],excluded,decided,pin:{plan,x,y}|null}
+  plans: [], // 図面 {id,name,url,w,h}
   cur: -1, // しわけ中の写真の番号
   pick: [], // いま選んでいる印（2つ・3つ選ぶときにためる）
   multi: 1, // いくつ選ぶか（2回たたくと2、3回たたくと3）
@@ -1281,7 +1454,7 @@ async function readPhoto(file) {
     const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
     c.width = c.height = 0;
     if (!blob) throw new Error('jpeg');
-    return { id: ++seq, url: URL.createObjectURL(blob), w, h, date, marks: [], excluded: false, decided: false };
+    return { id: ++seq, url: URL.createObjectURL(blob), w, h, date, marks: [], excluded: false, decided: false, pin: null };
   } finally {
     URL.revokeObjectURL(src);
   }
@@ -1399,10 +1572,13 @@ function bandWidth(w, h) {
 function renderHero() {
   const hs = $('#hero-stage');
   const top = hs.getBoundingClientRect().top + window.scrollY;
-  const rest = window.innerHeight - top - $('.gest').offsetHeight - 40;
+  const rest = window.innerHeight - top - $('.gest').offsetHeight - $('#plan-row').offsetHeight - 54;
   hs.style.height = `${Math.max(340, Math.min(620, rest))}px`;
   drawWheel(hs, $('#hero-wheel'), $('#hero-labels'));
-  $('#hero-wheel').querySelectorAll('path').forEach((p, i) => { p.style.animationDelay = `${i * 45}ms`; });
+  const hw = $('#hero-wheel');
+  if (hw.dataset.shown) hw.classList.add('still');
+  else hw.querySelectorAll('path').forEach((p, i) => { p.style.animationDelay = `${i * 45}ms`; });
+  hw.dataset.shown = '1';
 }
 
 function showCard(p) {
@@ -1418,7 +1594,7 @@ function showCard(p) {
   card.style.transform = 'translate(-50%,-50%)';
   const marks = (st.pick.length ? st.pick : p.marks).map((m) => resolveMark(m, S)).filter(Boolean);
   paintFrame(marks, p.excluded && !st.pick.length);
-  $('#card-label').innerHTML = p.excluded && !st.pick.length ? `【PDFに入れない】${labelHtml([], dateFor(p))}` : labelHtml(marks, dateFor(p));
+  $('#card-label').innerHTML = p.excluded && !st.pick.length ? `【PDFに入れない】${labelHtml([], dateFor(p))}` : labelHtml(marks, dateFor(p), st.pick.length ? 0 : pinNumbers(st.photos).get(p.id));
   const mode = $('#card-mode');
   mode.hidden = st.multi < 2;
   if (st.multi > 1) mode.textContent = st.pick.length ? `${st.pick.length + 1}つ目の色へ払う` : `${st.multi}つ選べます：1つ目の色へ払う`;
@@ -1442,9 +1618,10 @@ function frame(marks, excluded) {
 }
 
 // 画面に出す【業種】日付。長いときは日付の前で折り返す
-function labelHtml(marks, date) {
+function labelHtml(marks, date, no) {
   const d = `<span class="ld">${esc(formatDate(date))}</span>`;
-  return marks.length ? `${esc(`【${marks.map((m) => m.name).join('・')}】`)}${d}` : d;
+  const n = no ? `<b class="lno">${circled(no)}</b>` : '';
+  return marks.length ? `${n}${esc(`【${marks.map((m) => m.name).join('・')}】`)}${d}` : n + d;
 }
 
 // ---- 指の動き：払う・2回／3回たたく・長押し ----
@@ -1555,7 +1732,7 @@ function excludeCurrent() {
   const p = curPhoto();
   if (!p) return;
   if (!st.pick.length) st.history.push({ id: p.id, prev: snap(p) });
-  commit(p, { marks: [], excluded: true, decided: true });
+  commit(p, { marks: [], excluded: true, decided: true, pin: null });
 }
 
 function commit(p, next) {
@@ -1564,6 +1741,8 @@ function commit(p, next) {
   if (navigator.vibrate) navigator.vibrate(10);
   st.cur = nextUndecided(st.cur);
   renderSort(false);
+  // 図面があれば、続けて場所を付けてもらう
+  if (!p.excluded && st.plans.length) openPinPick(p);
 }
 
 function nextUndecided(from) {
@@ -1598,7 +1777,7 @@ function restore(h) {
   st.cur = i;
 }
 
-const snap = (p) => ({ marks: p.marks.slice(), excluded: p.excluded, decided: p.decided });
+const snap = (p) => ({ marks: p.marks.slice(), excluded: p.excluded, decided: p.decided, pin: p.pin ? { ...p.pin } : null });
 const sameMark = (a, b) => (a.id && b.id ? a.id === b.id : !a.id && !b.id && a.name === b.name && a.color === b.color);
 
 /* ================= 長押し：名前と色を別々に選ぶ ================= */
@@ -1684,6 +1863,8 @@ function renderList() {
     : !done ? 'しわけた写真がまだありません'
       : todo ? `まだの写真 ${todo} 枚は入りません` : `${done} 枚を業者さんごとに並べます`;
 
+  listNums = pinNumbers(ps);
+  renderPlanOverview();
   const groups = [];
   groups.push(...tradeGroups(ps.filter((p) => p.decided), S.trades, resolve));
   const rest = ps.filter((p) => !p.decided);
@@ -1699,11 +1880,12 @@ function renderList() {
   renderPdfOut();
 }
 
+let listNums = new Map();
 function thumb(p) {
   const marks = p.marks.map(resolve).filter(Boolean);
   const f = frame(marks, p.excluded);
   return `<button type="button" class="thumb${p.excluded ? ' out' : ''}" data-id="${p.id}" style="border:8px solid ${f.border};background:${f.background}">
-    <img src="${p.url}" alt="" loading="lazy"><span class="tl">${labelHtml(marks, dateFor(p))}</span></button>`;
+    <img src="${p.url}" alt="" loading="lazy"><span class="tl">${labelHtml(marks, dateFor(p), listNums.get(p.id))}</span></button>`;
 }
 
 $('#groups').addEventListener('click', (e) => {
@@ -1735,7 +1917,9 @@ async function makePdfs() {
     const all = orderForPdf(st.photos, S.trades);
     const groups = tradeGroups(st.photos, S.trades, resolve);
     const jobs = [{ main: true, name: '全部', photos: all }, ...groups.map((g) => ({ ...g, main: false }))];
-    const pagesTotal = jobs.reduce((n, j) => n + Math.ceil(j.photos.length / 16), 0);
+    const nums = pinNumbers(st.photos);
+    jobs.forEach((j) => { j.plans = plansWithPins(st.plans, j.photos, nums); });
+    const pagesTotal = jobs.reduce((n, j) => n + j.plans.length + Math.ceil(j.photos.length / 16), 0);
     let done = 0;
     const tick = () => toast(`PDFを作っています… ${done} / ${pagesTotal} ページ`, 0);
     tick();
@@ -1743,8 +1927,14 @@ async function makePdfs() {
     for (const j of jobs) {
       const pages = [];
       const chunks = paginate(j.photos, 16);
+      const all = j.plans.length + chunks.length;
+      // 最初のページに、印の付いた図面（業者さんごとのPDFでは、その業者さんの印だけ）
+      for (let i = 0; i < j.plans.length; i++) {
+        pages.push(await renderPlanPage(j.plans[i], { head, trade: j.main ? null : j.name, page: i + 1, pages: all }));
+        done++; tick();
+      }
       for (let i = 0; i < chunks.length; i++) {
-        pages.push(await renderPage(chunks[i], { head, trade: j.main ? null : j.name, page: i + 1, pages: chunks.length }));
+        pages.push(await renderPage(chunks[i], { head, trade: j.main ? null : j.name, page: j.plans.length + i + 1, pages: all, nums }));
         done++; tick();
       }
       const bytes = buildPdf(pages);
@@ -1766,7 +1956,7 @@ async function makePdfs() {
 
 const ymd = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
 
-async function renderPage(photos, { head, trade, page, pages }) {
+async function renderPage(photos, { head, trade, page, pages, nums }) {
   const c = document.createElement('canvas');
   c.width = PAGE.W; c.height = PAGE.H;
   const g = c.getContext('2d');
@@ -1775,10 +1965,26 @@ async function renderPage(photos, { head, trade, page, pages }) {
   const usedTrades = legendItems(photos);
   const BOTTOM = S.legend && usedTrades.length ? 96 : M;
 
-  // ---- ページの上 ----
+  pageHead(g, `是正写真　${head.kind}${trade ? `　【${trade}】` : ''}`, head, page, pages);
+
+  // ---- 写真 ----
+  const cells = cellRects({ pageW: PAGE.W, pageH: PAGE.H, cols: 4, rows: 4, margin: M, gap: 22, top: TOP, bottom: BOTTOM });
+  for (let i = 0; i < photos.length; i++) {
+    await drawCell(g, photos[i], cells[i], nums && nums.get(photos[i].id));
+  }
+
+  if (S.legend && usedTrades.length) drawLegend(g, usedTrades, M);
+
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+  c.width = c.height = 0;
+  return { jpeg: new Uint8Array(await blob.arrayBuffer()), width: PAGE.W, height: PAGE.H };
+}
+
+// ページの上（題・物件・日付・担当・ページ）
+function pageHead(g, title, head, page, pages) {
+  const M = 44;
   g.fillStyle = '#272727'; g.textBaseline = 'alphabetic';
   g.font = `700 50px ${FONT}`;
-  const title = `是正写真　${head.kind}${trade ? `　【${trade}】` : ''}`;
   g.fillText(title, M, 84);
   g.font = `500 32px ${FONT}`; g.textAlign = 'right';
   const right = [head.code && `物件 ${head.code}`, head.date && formatDate(head.date), head.person && `担当 ${head.person}`, pages > 1 && `${page} / ${pages}`]
@@ -1786,29 +1992,66 @@ async function renderPage(photos, { head, trade, page, pages }) {
   g.fillText(right, PAGE.W - M, 82);
   g.textAlign = 'left';
   g.fillStyle = '#f7890a'; g.fillRect(M, 106, PAGE.W - M * 2, 5);
+}
 
-  // ---- 写真 ----
-  const cells = cellRects({ pageW: PAGE.W, pageH: PAGE.H, cols: 4, rows: 4, margin: M, gap: 22, top: TOP, bottom: BOTTOM });
-  for (let i = 0; i < photos.length; i++) {
-    await drawCell(g, photos[i], cells[i]);
+// 色の見本（ページの下）
+function drawLegend(g, items, M) {
+  let x = M;
+  const y = PAGE.H - 44;
+  g.font = `700 30px ${FONT}`; g.textBaseline = 'middle';
+  for (const t of items) {
+    g.fillStyle = t.color; roundRect(g, x, y - 18, 36, 36, 8); g.fill();
+    g.fillStyle = '#272727'; g.fillText(t.name, x + 48, y + 1);
+    x += 48 + g.measureText(t.name).width + 44;
   }
+  g.textBaseline = 'alphabetic';
+}
 
-  // ---- 色の見本 ----
-  if (S.legend && usedTrades.length) {
-    let x = M;
-    const y = PAGE.H - 44;
-    g.font = `700 30px ${FONT}`; g.textBaseline = 'middle';
-    for (const t of usedTrades) {
-      g.fillStyle = t.color; roundRect(g, x, y - 18, 36, 36, 8); g.fill();
-      g.fillStyle = '#272727'; g.fillText(t.name, x + 48, y + 1);
-      x += 48 + g.measureText(t.name).width + 44;
-    }
-    g.textBaseline = 'alphabetic';
+// 図面のページ：図面をできるだけ大きく入れ、番号入りの色の丸を描く
+async function renderPlanPage({ plan, pins }, { head, trade, page, pages }) {
+  const c = document.createElement('canvas');
+  c.width = PAGE.W; c.height = PAGE.H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, PAGE.W, PAGE.H);
+  const M = 44, TOP = 132;
+  const ps = pins.map((p) => st.photos.find((x) => x.id === p.id)).filter(Boolean);
+  const used = legendItems(ps);
+  const BOTTOM = S.legend && used.length ? 96 : M;
+  pageHead(g, `是正写真　${head.kind}　図面 ${plan.name}${trade ? `　【${trade}】` : ''}`, head, page, pages);
+  const box = { x: M, y: TOP, w: PAGE.W - M * 2, h: PAGE.H - TOP - BOTTOM };
+  const img = await loadImg(plan.url);
+  const f = fitImage(img.naturalWidth, img.naturalHeight, box, 'contain');
+  g.drawImage(img, f.dx, f.dy, f.dw, f.dh);
+  g.strokeStyle = '#e6e6e6'; g.lineWidth = 2; g.strokeRect(f.dx, f.dy, f.dw, f.dh);
+  const r = Math.max(20, Math.min(34, Math.min(f.dw, f.dh) * 0.022));
+  for (const p of pins) {
+    const colors = (p.marks || []).map(resolve).filter(Boolean).map((m) => m.color);
+    drawPinCanvas(g, f.dx + p.x * f.dw, f.dy + p.y * f.dh, r, colors.length ? colors : ['#888888'], p.no);
   }
-
-  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+  if (S.legend && used.length) drawLegend(g, used, M);
+  const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.88));
   c.width = c.height = 0;
   return { jpeg: new Uint8Array(await blob.arrayBuffer()), width: PAGE.W, height: PAGE.H };
+}
+
+// 番号入りの色の丸（2つ・3つのときは色を分けて塗る）
+function drawPinCanvas(g, x, y, r, colors, no) {
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = r * 0.4; g.shadowOffsetY = r * 0.12;
+  g.beginPath(); g.arc(x, y, r + r * 0.16, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill();
+  g.restore();
+  const k = colors.length;
+  colors.forEach((col, i) => {
+    g.beginPath(); g.moveTo(x, y);
+    g.arc(x, y, r, -Math.PI / 2 + (Math.PI * 2 * i) / k, -Math.PI / 2 + (Math.PI * 2 * (i + 1)) / k);
+    g.closePath(); g.fillStyle = col; g.fill();
+  });
+  const t = String(no);
+  g.font = `700 ${Math.round(r * (t.length > 1 ? 1.0 : 1.15))}px Poppins, ${FONT}`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = r * 0.18; g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeText(t, x, y + r * 0.06);
+  g.fillStyle = '#ffffff'; g.fillText(t, x, y + r * 0.06);
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
 }
 
 function legendItems(photos) {
@@ -1821,7 +2064,7 @@ function legendItems(photos) {
   return [...seen.values()].sort((a, b) => (order.get(a.name + a.color) ?? 99) - (order.get(b.name + b.color) ?? 99));
 }
 
-async function drawCell(g, p, cell) {
+async function drawCell(g, p, cell, no) {
   const marks = p.marks.map(resolve).filter(Boolean);
   const ft = Math.round(Math.min(cell.w, cell.h) * 0.05);
   g.save();
@@ -1842,12 +2085,13 @@ async function drawCell(g, p, cell) {
     g.restore();
   } catch { /* 読めなかった写真は灰色のまま */ }
   // 左上に【業種】日付
-  const one = labelText(marks.map((m) => m.name), dateFor(p));
+  const pre = no ? circled(no) : '';
+  const one = pre + labelText(marks.map((m) => m.name), dateFor(p));
   const maxW = inner.w - 40;
   let fs = Math.round(inner.h * 0.08);
   g.font = `700 ${fs}px ${FONT}`;
   // 1行に入らなければ、【業種】と日付の2行にする
-  const lines = g.measureText(one).width <= maxW ? [one] : [`【${marks.map((m) => m.name).join('・')}】`, formatDate(dateFor(p))];
+  const lines = g.measureText(one).width <= maxW ? [one] : [`${pre}【${marks.map((m) => m.name).join('・')}】`, formatDate(dateFor(p))];
   const widest = () => Math.max(...lines.map((l) => g.measureText(l).width));
   while (fs > 14 && widest() > maxW) { fs -= 1; g.font = `700 ${fs}px ${FONT}`; }
   const tw = widest(), pad = Math.round(fs * 0.4), lh = Math.round(fs * 1.25);
@@ -1993,6 +2237,7 @@ document.addEventListener('click', (e) => {
   if (!act) return;
   const a = act.dataset.act;
   if (a === 'add') $('#file').click();
+  if (a === 'plans') openPlans();
   if (a === 'undo') undo();
   if (a === 'pdf') makePdfs();
   if (a === 'clear') {
@@ -2103,6 +2348,253 @@ $('#vid-player').addEventListener('close', () => { const el = $('#vp-video'); el
 $('#vp-prev').addEventListener('click', () => playVideo(vidIndex - 1));
 $('#vp-next').addEventListener('click', () => playVideo(vidIndex + 1));
 $('#vp-video').addEventListener('ended', () => { if (vidIndex < VIDEOS.length - 1) playVideo(vidIndex + 1); });
+
+/* ================= 図面 ================= */
+const PLAN_MAX = 3000; // 図面を絵にするときの長い辺（細かい線も読めるように）
+let planSeq = 0, pdfjsLib = null;
+
+async function loadPdfjs() {
+  if (pdfjsLib) return pdfjsLib;
+  const base = new URL('vendor/pdfjs/', document.baseURI).href;
+  pdfjsLib = await import(base + 'pdf.min.mjs');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+  return pdfjsLib;
+}
+
+async function canvasToPlan(cv, name) {
+  const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
+  const plan = { id: `pl${++planSeq}`, name, url: URL.createObjectURL(blob), w: cv.width, h: cv.height };
+  cv.width = cv.height = 0;
+  return plan;
+}
+
+async function addPlanFiles(files) {
+  const list = [...files];
+  if (!list.length) return;
+  let failed = 0;
+  for (const f of list) {
+    const base = f.name.replace(/\.[^.]+$/, '') || '図面';
+    try {
+      if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+        toast('図面を読み込み中…', 0);
+        const pdfjs = await loadPdfjs();
+        const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise;
+        for (let i = 1; i <= doc.numPages; i++) {
+          toast(`図面を読み込み中… ${i} / ${doc.numPages} ページ`, 0);
+          const pg = await doc.getPage(i);
+          const v1 = pg.getViewport({ scale: 1 });
+          const vp = pg.getViewport({ scale: PLAN_MAX / Math.max(v1.width, v1.height) });
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+          const g = cv.getContext('2d');
+          g.fillStyle = '#ffffff'; g.fillRect(0, 0, cv.width, cv.height);
+          await pg.render({ canvasContext: g, viewport: vp }).promise;
+          st.plans.push(await canvasToPlan(cv, doc.numPages > 1 ? `${base} ${i}ページ` : base));
+        }
+        doc.destroy();
+      } else {
+        const src = URL.createObjectURL(f);
+        try {
+          const img = await loadImg(src);
+          const k = Math.min(1, PLAN_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          st.plans.push(await canvasToPlan(cv, base));
+        } finally { URL.revokeObjectURL(src); }
+      }
+    } catch (e) {
+      console.error(e);
+      failed++;
+    }
+  }
+  st.pdfs = null;
+  $('#toast').hidden = true;
+  if (failed) toast(`読めない図面が ${failed} 件ありました`, 4000);
+  else toast(`図面が ${st.plans.length} 枚になりました`, 1800);
+  renderPlans();
+}
+
+function openPlans() {
+  renderPlans();
+  const d = $('#plans-dlg');
+  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+}
+
+function renderPlans() {
+  $('#plan-items').innerHTML = st.plans.length ? st.plans.map((pl) => `
+    <div class="plan-item"><img src="${pl.url}" alt=""><span class="pn">${esc(pl.name)}</span>
+      <button class="del" type="button" data-del="${pl.id}" aria-label="${esc(pl.name)}を消す">✕</button></div>`).join('')
+    : '<p class="plan-empty">まだ図面がありません。「図面を足す」から、PDFか図面の写真を選んでください。</p>';
+  const n = st.plans.length;
+  $('#plan-row').classList.toggle('has', n > 0);
+  $('#plan-row-t').textContent = n ? `図面 ${n} 枚が入っています` : '図面を入れる（PDF・画像）';
+  $('#plan-row-s').textContent = n ? '写真を払ったあと、図面に場所を付けます。たたくと足す・消す' : '先に入れておくと、写真を払ったあと図面に場所を付けられます';
+  $('#plans-btn').textContent = n ? `図面 ${n}` : '図面';
+  if (isView('list')) renderList();
+  if (isView('sort') && !st.photos.length) renderHero();
+}
+
+$('#plan-add').addEventListener('click', () => $('#plan-file').click());
+$('#plan-file').addEventListener('change', (e) => { addPlanFiles(e.target.files); e.target.value = ''; });
+$('#plans-close').addEventListener('click', () => $('#plans-dlg').close());
+$('#plan-items').addEventListener('click', (e) => {
+  const id = e.target.dataset && e.target.dataset.del;
+  if (!id) return;
+  const pl = st.plans.find((x) => x.id === id);
+  ask(`図面「${pl.name}」を消しますか？（この図面に付けた場所も消えます）`, '消す').then((ok) => {
+    if (!ok) return;
+    st.photos.forEach((p) => { if (p.pin && p.pin.plan === id) p.pin = null; });
+    st.plans = st.plans.filter((x) => x.id !== id);
+    URL.revokeObjectURL(pl.url);
+    st.pdfs = null;
+    renderPlans();
+  });
+});
+
+// ---- 払ったあと：図面に場所を付ける ----
+const pp = { photo: null, plan: null, v: null, ptrs: new Map(), start: null, pinch: null };
+const ppView = $('#pp-view'), ppLayer = $('#pp-layer'), ppImg = $('#pp-img');
+
+function openPinPick(p) {
+  pp.photo = p;
+  const marks = p.marks.map(resolve).filter(Boolean);
+  const no = pinNumbers(st.photos.map((x) => (x === p ? { ...x, pin: x.pin || { plan: '', x: 0, y: 0 } } : x))).get(p.id);
+  $('#pp-chip').innerHTML = `${pinHtml(marks.map((m) => m.color), no, 'chip')}${esc(marks.map((m) => m.name).join('・'))}`;
+  $('#pp-keep').hidden = !p.pin;
+  const start = (p.pin && st.plans.find((x) => x.id === p.pin.plan)) || pp.plan && st.plans.find((x) => x.id === pp.plan.id) || st.plans[0];
+  $('#pinpick').hidden = false;
+  document.body.classList.add('list-drawer-open');
+  showPlan(start);
+}
+
+function closePinPick() {
+  $('#pinpick').hidden = true;
+  document.body.classList.remove('list-drawer-open');
+  pp.photo = null;
+  renderSort(false);
+}
+
+function showPlan(plan) {
+  pp.plan = plan;
+  $('#pp-tabs').innerHTML = st.plans.length > 1 ? st.plans.map((pl) =>
+    `<button type="button" data-plan="${pl.id}" class="${pl.id === plan.id ? 'on' : ''}">${esc(pl.name)}</button>`).join('') : '';
+  ppImg.src = plan.url;
+  ppImg.width = plan.w; ppImg.height = plan.h;
+  const r = ppView.getBoundingClientRect();
+  pp.v = fitView(r.width, r.height, plan.w, plan.h);
+  drawPins();
+  applyView();
+}
+
+function applyView() {
+  const r = ppView.getBoundingClientRect();
+  pp.v = clampView(pp.v, r.width, r.height, pp.plan.w, pp.plan.h);
+  ppLayer.style.transform = `translate(${pp.v.tx}px, ${pp.v.ty}px) scale(${pp.v.k})`;
+  ppLayer.style.setProperty('--z', String(pp.v.k));
+}
+
+// 図面の上の印。いま付けている写真の印ははっきり、ほかの写真の印はうすく
+function drawPins(nowId) {
+  const nums = pinNumbers(st.photos);
+  $('#pp-pins').innerHTML = st.photos.filter((p) => p.pin && p.pin.plan === pp.plan.id && nums.has(p.id)).map((p) => {
+    const cols = p.marks.map(resolve).filter(Boolean).map((m) => m.color);
+    const cls = p === pp.photo ? (p.id === nowId ? 'now' : '') : 'other';
+    return pinHtml(cols, nums.get(p.id), cls, p.pin.x * pp.plan.w, p.pin.y * pp.plan.h);
+  }).join('');
+}
+
+// 番号入りの色の丸（HTML）。2つ・3つは色を分ける
+function pinHtml(colors, no, cls = '', x, y) {
+  const cols = colors.length ? colors : ['#888888'];
+  const k = cols.length;
+  const bg = k > 1 ? `conic-gradient(${cols.map((c, i) => `${c} ${(i / k) * 100}% ${((i + 1) / k) * 100}%`).join(', ')})` : cols[0];
+  const pos = x == null ? '' : `left:${x}px;top:${y}px;`;
+  return `<i class="pin ${cls}" style="${pos}background:${bg};color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)">${no || ''}</i>`;
+}
+
+$('#pp-tabs').addEventListener('click', (e) => {
+  const id = e.target.dataset && e.target.dataset.plan;
+  if (id) showPlan(st.plans.find((x) => x.id === id));
+});
+$('#pp-fit').addEventListener('click', () => { const r = ppView.getBoundingClientRect(); pp.v = fitView(r.width, r.height, pp.plan.w, pp.plan.h); applyView(); });
+const zoomBy = (f) => { const r = ppView.getBoundingClientRect(); pp.v = zoomAt(pp.v, pp.v.k * f, r.width / 2, r.height / 2); applyView(); };
+$('#pp-in').addEventListener('click', () => zoomBy(1.6));
+$('#pp-out').addEventListener('click', () => zoomBy(1 / 1.6));
+$('#pp-skip').addEventListener('click', () => { if (pp.photo) pp.photo.pin = null; st.pdfs = null; closePinPick(); });
+$('#pp-keep').addEventListener('click', () => closePinPick());
+
+// 指の動き：1本指でずらす（ほとんど動かさずに離したら、そこに印）、2本指で拡大
+const local = (e) => { const r = ppView.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+ppView.addEventListener('pointerdown', (e) => {
+  ppView.setPointerCapture(e.pointerId);
+  pp.ptrs.set(e.pointerId, local(e));
+  if (pp.ptrs.size === 1) pp.start = { p: local(e), v: { ...pp.v }, moved: false };
+  if (pp.ptrs.size === 2) {
+    const [a, b] = [...pp.ptrs.values()];
+    pp.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), v: { ...pp.v }, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+    pp.start = null;
+  }
+});
+ppView.addEventListener('pointermove', (e) => {
+  if (!pp.ptrs.has(e.pointerId)) return;
+  pp.ptrs.set(e.pointerId, local(e));
+  if (pp.pinch && pp.ptrs.size >= 2) {
+    const [a, b] = [...pp.ptrs.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const z = zoomAt(pp.pinch.v, pp.pinch.v.k * (d / pp.pinch.d), pp.pinch.c[0], pp.pinch.c[1]);
+    pp.v = { k: z.k, tx: z.tx + c[0] - pp.pinch.c[0], ty: z.ty + c[1] - pp.pinch.c[1] };
+    applyView();
+  } else if (pp.start) {
+    const [x, y] = local(e);
+    const dx = x - pp.start.p[0], dy = y - pp.start.p[1];
+    if (Math.hypot(dx, dy) > 8) pp.start.moved = true;
+    if (pp.start.moved) { pp.v = { ...pp.start.v, tx: pp.start.v.tx + dx, ty: pp.start.v.ty + dy }; applyView(); }
+  }
+});
+const ppUp = (e) => {
+  if (!pp.ptrs.has(e.pointerId)) return;
+  const was = pp.start;
+  pp.ptrs.delete(e.pointerId);
+  if (pp.ptrs.size < 2) pp.pinch = null;
+  if (pp.ptrs.size === 0) pp.start = null;
+  if (e.type === 'pointerup' && was && !was.moved && pp.photo) {
+    const [x, y] = local(e);
+    const at = toPlan(pp.v, x, y, pp.plan.w, pp.plan.h);
+    if (!at) return;
+    pp.photo.pin = { plan: pp.plan.id, x: at.x, y: at.y };
+    st.pdfs = null;
+    if (navigator.vibrate) navigator.vibrate(12);
+    drawPins(pp.photo.id);
+    setTimeout(closePinPick, 420);
+  }
+};
+ppView.addEventListener('pointerup', ppUp);
+ppView.addEventListener('pointercancel', ppUp);
+ppView.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const [x, y] = local(e);
+  pp.v = zoomAt(pp.v, pp.v.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), x, y);
+  applyView();
+}, { passive: false });
+
+// ---- 一覧：図面と場所 ----
+function renderPlanOverview() {
+  const box = $('#plan-overview');
+  const nums = pinNumbers(st.photos);
+  const ok = st.photos.filter((p) => p.decided && !p.excluded);
+  const withPins = plansWithPins(st.plans, ok, nums);
+  const noPin = ok.filter((p) => !p.pin).length;
+  if (!st.plans.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="group plan-ov">
+    <div class="ghead"><b>図面と場所</b><span class="cnt">場所あり ${nums.size} 枚${noPin ? `・場所なし ${noPin} 枚` : ''}</span></div>
+    <div class="plan-ov-grid">${(withPins.length ? withPins : st.plans.map((plan) => ({ plan, pins: [] }))).map(({ plan, pins }) => `
+      <div class="plan-mini"><div class="pm-in"><img src="${plan.url}" alt="">
+        ${pins.map((p) => pinHtml(p.marks.map(resolve).filter(Boolean).map((m) => m.color), p.no, '', null, null)
+          .replace('style="', `style="left:${(p.x * 100).toFixed(3)}%;top:${(p.y * 100).toFixed(3)}%;`)).join('')}
+      </div><span class="pn">${esc(plan.name)}</span></div>`).join('')}</div></div>`;
+}
 
 let resizeTimer;
 window.addEventListener('resize', () => {
