@@ -1,5 +1,6 @@
-// 業者さんと色の設定。最初の8つは「北欧」の配色（どの2色も見分けやすいよう、色の差 ΔE2000 を20以上にしてある）。
+// 業者さんと色の設定。最初の10は「北欧」の配色（どの2色も見分けやすいよう、色の差 ΔE2000 を20以上にしてある）。
 // 是正報告の凡例と同じ色の系統（クロス＝青、電気＝黄 …）で、建具屋さんだけ木の茶色にした。
+// コーキング屋さん（墨色）とリペア屋さん（えんじ）はあとから足した。
 // 設定画面で 名前・色・輪に出すか・並び を変えられる。保存先はこの端末のブラウザの中だけ。
 
 export const DEFAULT_TRADES = [
@@ -11,6 +12,8 @@ export const DEFAULT_TRADES = [
   { id: 'sakan', name: '左官屋さん', color: '#5fa16f' },
   { id: 'toso', name: '塗装屋さん', color: '#e06a4e' },
   { id: 'tategu', name: '建具屋さん', color: '#8a6447' },
+  { id: 'caulk', name: 'コーキング屋さん', color: '#3b3f46' },
+  { id: 'repair', name: 'リペア屋さん', color: '#a3324f' },
 ].map((t) => ({ ...t, wheel: true }));
 
 export const DEFAULT_SETTINGS = {
@@ -23,6 +26,9 @@ export const DEFAULT_SETTINGS = {
 
 export const MAX_WHEEL = 12;
 const KEY = 'zesei-shiwake.settings.v2';
+// 設定の版。上がったときは、あとから足した最初の業者さんを、保存済みの設定にも足す
+export const SETTINGS_VER = 3;
+const ADDED = { 3: ['caulk', 'repair'] };
 
 export function cloneDefaults() {
   return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
@@ -34,14 +40,30 @@ export function loadSettings(storage) {
   try { raw = storage && storage.getItem(KEY); } catch { raw = null; }
   if (!raw) return cloneDefaults();
   try {
-    return normalizeSettings(JSON.parse(raw));
+    return normalizeSettings(upgrade(JSON.parse(raw)));
   } catch {
     return cloneDefaults();
   }
 }
 
 export function saveSettings(storage, settings) {
-  try { storage && storage.setItem(KEY, JSON.stringify(settings)); return true; } catch { return false; }
+  try { storage && storage.setItem(KEY, JSON.stringify({ ...settings, ver: SETTINGS_VER })); return true; } catch { return false; }
+}
+
+// 前の版で保存した設定に、あとから足した業者さんを足す（自分で消した業者さんは、版を上げたあとは戻さない）
+export function upgrade(s) {
+  if (!s || !Array.isArray(s.trades)) return s;
+  const from = Number(s.ver) || 2;
+  const trades = s.trades.slice();
+  for (let v = from + 1; v <= SETTINGS_VER; v++) {
+    for (const id of ADDED[v] || []) {
+      if (trades.some((t) => t && t.id === id)) continue;
+      const t = DEFAULT_TRADES.find((x) => x.id === id);
+      const onWheel = trades.filter((x) => x && x.wheel !== false).length;
+      trades.push({ ...t, wheel: onWheel < MAX_WHEEL });
+    }
+  }
+  return { ...s, trades };
 }
 
 export function normalizeSettings(s) {
@@ -56,6 +78,7 @@ export function normalizeSettings(s) {
     dateMode: s && s.dateMode === 'fixed' ? 'fixed' : 'photo',
     fixedDate: s && /^\d{4}-\d{2}-\d{2}$/.test(s.fixedDate || '') ? s.fixedDate : '',
     legend: !(s && s.legend === false),
+    ver: SETTINGS_VER,
   };
 }
 

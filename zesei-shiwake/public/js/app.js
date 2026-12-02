@@ -836,7 +836,7 @@ document.addEventListener('click', (e) => {
     rows[rows.length - 1].select();
   }
   if (a === 'reset-trades') {
-    ask('業者さんを最初の8つに戻しますか？', '戻す').then((ok) => {
+    ask('業者さんを最初の10に戻しますか？', '戻す').then((ok) => {
       if (!ok) return;
       S.trades = cloneDefaults().trades;
       saveS();
