@@ -53,3 +53,5 @@
 - 写真は `video/make_samples.py` で絵に描いたサンプル（お客様の写真は使わない）
 - VOICEVOX_DIR には GitHub の公式配布物を置く：voicevox_core 0.17.1 の Python 部品、voicevox_onnxruntime 1.17.3、open_jtalk_dic_utf_8-1.11、声のデータ 4.vvm（玄野武宏）
 - 1ファイル版（`build_single_html.py`）は、HTML のとなりに `videos/` を置く。Artifact 版は公開するときに `files` で `videos/…` を一緒に出す
+
+- pdf.worker.min.mjs は、文字列の中の見えない制御文字を「\\xHH」の書き方に置き換えてある（中身の意味は同じ。claude.ai の Artifact に置けるようにするため）
