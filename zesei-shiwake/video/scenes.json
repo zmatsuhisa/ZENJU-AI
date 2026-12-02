@@ -594,9 +594,14 @@
           "sub": "補足のボタンの言葉も、\nここで変えられます。",
           "do": [
             [
+              "scroll",
+              ".trow:nth-child(8) .tnotes",
+              "center"
+            ],
+            [
               "retype",
-              ".trow:nth-child(1) .tnotes",
-              "はがれ、浮き、すき間、しわ、汚れ、突き付け"
+              ".trow:nth-child(8) .tnotes",
+              "建て付け、すき間、キズ、反り、調整"
             ]
           ]
         },
