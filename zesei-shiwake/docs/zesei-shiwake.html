@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>報告写真仕分｜グランOS</title>
   <!-- 見た目は gran-os-base.css（値は変えない）、このアプリだけの部品は app.css -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxOTIgMTkyIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkdSQU5IT1VTRSI+CiAgPCEtLSDjgrDjg6njg7Pjg4/jgqbjgrnjga7jgrfjg7Pjg5zjg6vjg57jg7zjgq/jgIJncmFuaG91c2UuY28uanAg44GuIGZhdmljb27vvIhhbmRyb2lkLWljb24tMTkyeDE5Mi5wbmfvvInjgYvjgokKICAgICAgIOW9ouOBqOiJsu+8iCNGNkFCMDDvvInjgpLjgZ3jga7jgb7jgb7otbfjgZPjgZfjgZ/jgoLjga7jgILlpJblgbTjga7jgIzOk+OAje+8i+WGheWBtOOBruOAjEPjgI3jgadH44KS5L2c44Gj44Gm44GE44KLIC0tPgogIDxnIGZpbGw9IiNGNkFCMDAiPgogICAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjE5MiIgaGVpZ2h0PSI0NCIgcng9IjYiLz4KICAgIDxyZWN0IHg9IjAiIHk9IjAiIHdpZHRoPSI0NCIgaGVpZ2h0PSIxOTIiIHJ4PSI2Ii8+CiAgICA8cmVjdCB4PSI3MCIgeT0iNzQiIHdpZHRoPSIxMjIiIGhlaWdodD0iNDQiIHJ4PSI2Ii8+CiAgICA8cmVjdCB4PSI3MCIgeT0iMTE4IiB3aWR0aD0iNDYiIGhlaWdodD0iMzAiLz4KICAgIDxyZWN0IHg9IjcwIiB5PSIxNDgiIHdpZHRoPSIxMjIiIGhlaWdodD0iNDQiIHJ4PSI2Ii8+CiAgPC9nPgo8L3N2Zz4K">
@@ -578,9 +578,9 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 @media (min-width: 761px) { .pinpick.noplan { left: 50%; right: auto; width: 560px; transform: translateX(-50%); bottom: 20px; border-radius: 20px; } }
 
 /* 図面の上の印（番号入りの色の丸）。--z は見ている倍率（拡大しても丸の大きさは変えない） */
-.pin { position: absolute; width: calc(30px / var(--z, 1)); height: calc(30px / var(--z, 1)); margin: calc(-15px / var(--z, 1)) 0 0 calc(-15px / var(--z, 1));
-  border-radius: 50%; display: grid; place-items: center; font: 700 calc(14px / var(--z, 1)) / 1 Poppins, "Zen Kaku Gothic New", sans-serif;
-  box-shadow: 0 0 0 calc(2.5px / var(--z, 1)) #fff, 0 calc(2px / var(--z, 1)) calc(6px / var(--z, 1)) rgba(0,0,0,.35); pointer-events: none; }
+.pin { position: absolute; width: calc(22px / var(--z, 1)); height: calc(22px / var(--z, 1)); margin: calc(-11px / var(--z, 1)) 0 0 calc(-11px / var(--z, 1));
+  border-radius: 50%; display: grid; place-items: center; font: 700 calc(11px / var(--z, 1)) / 1 Poppins, "Zen Kaku Gothic New", sans-serif;
+  box-shadow: 0 0 0 calc(2px / var(--z, 1)) #fff, 0 calc(2px / var(--z, 1)) calc(6px / var(--z, 1)) rgba(0,0,0,.35); pointer-events: none; }
 .pin.other { opacity: .5; }
 .pin.now { animation: pin-drop .35s cubic-bezier(.16,1,.3,1) both; }
 @keyframes pin-drop { from { transform: translateY(calc(-14px / var(--z, 1))) scale(1.4); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -616,6 +616,10 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .vw-hint { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); margin: 0; text-align: center; color: rgba(255,255,255,.6); font-size: 12px; pointer-events: none; }
 /* iPhone は16pxより小さい入力欄をたたくと画面を拡大するので、スマホでは16pxにする */
 @media (max-width: 760px) { input[type=text], input[type=date], input:not([type]), select, textarea { font-size: 16px; } }
+
+/* 図面の画面・写真を大きく見る画面では、2本指でページ全体が拡大されないようにする */
+.pinpick, .viewer { touch-action: pan-y; }
+.pp-chip .pin { width: 26px; height: 26px; font-size: 13px; }
 
 </style>
 </head>
@@ -1473,6 +1477,11 @@ function toPlan(v, px, py, iw, ih) {
 // ---- app.js ----
 // 是正写真しわけ：画面の動き。写真はこの端末の中だけで扱い、どこへも送らない。
 const $ = (s) => document.querySelector(s);
+// iPhone で画面全体が拡大されたままになり、図面の画面がはみ出すのを防ぐ（拡大は図面と写真の中だけでする）
+{
+  const vp = document.querySelector('meta[name=viewport]');
+  if (vp && !/maximum-scale/.test(vp.content)) vp.content += ', maximum-scale=1';
+}
 const store = (() => { try { return window.localStorage; } catch { return null; } })();
 
 let S = loadSettings(store);

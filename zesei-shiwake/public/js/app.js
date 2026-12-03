@@ -6,6 +6,11 @@ import { buildPdf } from './pdf.js';
 import { markNumbers, markKey, noteText, circled, plansWithPins, fitView, zoomAt, clampView, toPlan } from './plans.js';
 
 const $ = (s) => document.querySelector(s);
+// iPhone で画面全体が拡大されたままになり、図面の画面がはみ出すのを防ぐ（拡大は図面と写真の中だけでする）
+{
+  const vp = document.querySelector('meta[name=viewport]');
+  if (vp && !/maximum-scale/.test(vp.content)) vp.content += ', maximum-scale=1';
+}
 const store = (() => { try { return window.localStorage; } catch { return null; } })();
 
 let S = loadSettings(store);
