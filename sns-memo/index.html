@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SNS活用メモ 管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 実務の道具。静かで読みやすく、状態がひと目でわかる
+   IDEA: 路線図。SNSで拾ったネタが「未着手→試す→活用中」の駅を進んでいく
+   PICTURE: 上部の太い路線ライン（駅=ステータス、駅の大きさ=件数）がそのままフィルタになる
+   COLOUR and TYPE: 白地＋黒、路線色 赤・青・黄・緑。Figtree 800 + Noto Sans JP
+   LAYOUT: 見出し→路線→検索とタグ→カード一覧。カードを押すと右に詳細（スマホは下から） */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5b6470,#9aa4b2);--line:light-dark(#e3e6ea,#262c35);--card:light-dark(#ffffff,#161b22);--soft:light-dark(#f4f6f8,#1b2129);
+--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a;--gray:#8a94a3}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP","Figtree",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(30px,4.4vw,48px)/1.05 "Figtree","Noto Sans JP",sans-serif;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0;font-size:15px}
+.sub a{color:inherit}
+/* 路線 */
+.metro{position:relative;margin:28px 0 6px;padding:0 6px}
+.metro .rail{position:absolute;left:4%;right:4%;top:38px;height:10px;border-radius:6px;background:linear-gradient(90deg,var(--gray) 0 20%,var(--blue) 20% 40%,var(--amber) 40% 60%,var(--green) 60% 80%,var(--red) 80%)}
+.stations{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.st{background:none;border:0;color:inherit;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 0 8px;border-radius:12px}
+.st:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.dot{width:var(--s,40px);height:var(--s,40px);border-radius:50%;background:var(--bg);border:7px solid var(--c);display:grid;place-items:center;font:800 15px "Figtree";margin-top:calc(43px - var(--s,40px)/2);transition:transform .2s}
+.st.on .dot{background:var(--c);color:#fff}
+.st:hover .dot{transform:scale(1.07)}
+.st b{font-size:14px;font-weight:700;white-space:nowrap}
+.st small{font-size:13px;color:var(--mute);margin-top:-6px}
+/* コントロール */
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+.ctl input[type=search]{flex:1 1 260px;font:inherit;font-size:16px;padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);min-height:44px}
+.ctl input:focus-visible,.ctl select:focus-visible{outline:none;border-color:var(--blue)}
+select,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tag{font:inherit;font-size:14px;min-height:36px;padding:4px 12px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tag.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.count{color:var(--mute);font-size:14px;margin:16px 0 0}
+/* カード */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding-top:6px}
+.card{position:relative;text-align:left;font:inherit;color:inherit;background:var(--card);border:2px solid var(--line);border-left:8px solid var(--c,var(--gray));border-radius:14px;padding:14px 16px 14px 16px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.card:hover{border-color:color-mix(in srgb,var(--c,var(--gray)) 60%,var(--line));border-left-color:var(--c,var(--gray))}
+.card:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.no{font:800 13px "Figtree";color:var(--ink)}
+.card h3{margin:0;font-size:16.5px;line-height:1.4}
+.card p{margin:0;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pill{display:inline-block;font-size:12.5px;padding:1px 9px;border-radius:999px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.pill.s{background:var(--c);color:#fff;font-weight:700}
+.pill.s.am{color:#111}
+.fav{position:absolute;top:10px;right:12px;font-size:19px;color:var(--amber);line-height:1}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+/* 詳細パネル */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.panel{position:fixed;top:0;right:0;height:100%;width:min(520px,100%);background:var(--bg);border-left:2px solid var(--line);transform:translateX(105%);transition:transform .25s ease;overflow-y:auto;padding:22px 22px 40px;z-index:5}
+.panel.open{transform:none}
+.panel h2{font-size:22px;line-height:1.35;margin:6px 0 10px}
+.panel h4{font-size:14px;margin:18px 0 6px;color:var(--mute);font-weight:700}
+.panel p{margin:0;font-size:15.5px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:700}
+.seg button.on.am{color:#111}
+textarea,.panel input[type=text],.panel input[type=date]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+textarea:focus-visible,.panel input:focus-visible{outline:none;border-color:var(--blue)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.close{position:sticky;top:0;float:right;font-size:22px;width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.saved{font-size:13px;color:var(--green)}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+label.f{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+@media(max-width:600px){
+ .metro .rail{top:30px}.dot{--s:30px!important;border-width:5px;margin-top:20px;font-size:12px}.st b{font-size:12px}.st small{font-size:12px}
+ .panel{top:auto;bottom:0;height:88%;width:100%;border-left:0;border-top:2px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(105%)}
+ .grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:8px"><div class="wrap">
+ <h1>SNS活用メモ</h1>
+ <p class="sub" id="lead">Instagram・X・Threadsで見つけた投稿を、仕事に流用できる形で整理した保管庫。元データ：<a href="https://drive.google.com/file/d/1A4Z-1xp-vpBlY38ZgA3JHnBgaTrcZ8ds/view">Google Drive「00_INDEX_SNS活用メモ」</a></p>
+ <nav class="metro" aria-label="ステータスで絞り込み"><div class="rail"></div><div class="stations" id="stations"></div></nav>
+ <div class="ctl">
+  <input type="search" id="q" placeholder="キーワード・投稿者で検索（例：動画、Claude、屋根）" aria-label="検索">
+  <select id="sort" aria-label="並び順"><option value="new">新しい順</option><option value="old">古い順</option><option value="fav">★お気に入り優先</option></select>
+  <button class="btn" id="favOnly" aria-pressed="false">★のみ</button>
+  <button class="btn pri" id="addBtn">＋ 追加</button>
+ </div>
+ <div class="tags" id="tags" role="group" aria-label="タグ"></div>
+ <p class="count" id="count"></p>
+</div></header>
+<main class="band" style="padding-top:8px"><div class="wrap"><div class="grid" id="grid"></div></div></main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" aria-hidden="true"></aside>
+
+<script>
+{
+const STS=[
+ {k:"todo",n:"未着手",c:"var(--gray)"},
+ {k:"try",n:"試したい",c:"var(--blue)"},
+ {k:"tried",n:"試した",c:"var(--amber)",am:1},
+ {k:"use",n:"活用中",c:"var(--green)"},
+ {k:"skip",n:"見送り",c:"var(--red)"}];
+const SM=Object.fromEntries(STS.map(s=>[s.k,s]));
+// n,受信日,投稿日,テーマ,投稿者,SNS,タグ,確認度(0不明/1視聴のみ/2確認済),要点,流用先
+const D=[
+[1,"2026-11-12","2026-11-12","UI用語6選（AIへの指示出し）","design_book.ai","SNS","UI|デザイン",0,"画面の部品名を知っておくと、AIへの画面依頼が一発で通りやすくなる。","GRANOS・画面依頼の語彙"],
+[2,"2026-11-13","2026-11-10","Claude CodeでApple風サイトを作る4ステップ","misawo0930","SNS","ClaudeCode|Web",0,"Claude Codeで高品質なApple風Webサイトを作る4つの手順。GSAP／Three.jsで動きをつける。","高品質なWebページ・スペース作成"],
+[3,"2026-11-14","2026-10-23","Claude Codeで動画編集 GitHubツール7選","shiro_sns01","SNS","ClaudeCode|動画",0,"Claude Codeから使える動画編集系のGitHubツール7選。","動画プレゼン・解説動画"],
+[4,"2026-11-16","2026-11-16","localhostを理解する","ai26jp","SNS","Web",0,"localhost（自分のPC内だけで動くWebサーバー）の基礎解説。","Web公開の基礎・取引先へ見せる時"],
+[5,"2026-11-16","2026-11-16","Claude Code AIプラグイン（スキル）5選","mao_hiiro","SNS","ClaudeCode|スキル",0,"Claude Codeに入れるプラグイン（スキル）5選。導入前にSkillSpectorで安全確認する順番が安全。","スキル導入の候補リスト"],
+[6,"2026-11-17","2026-11-16","ローディングアニメーション20種","crownzdesigns","SNS","UI",0,"読み込み表示20種。「Spinner Arcで」「Skeleton Shimmerで」と名前で指定できる。","GRANOS等の読み込み表示"],
+[7,"2026-11-17","2026-11-16","AIで3Dモデルから紹介動画を作る","fujisawa.seeds / ph_ryosuke","SNS","動画|建築",0,"3DモデルをもとにAIで紹介動画を作る手法。","物件・外構の紹介動画"],
+[8,"2026-11-17","2026-11-17","CLI-AnythingでClaudeが何でも操作","benkimball.ai","Instagram","ClaudeCode|ツール",1,"MCP連携のない対象をClaude Codeが解析し専用CLIを自作して操作（実在確認は未了・要検証）。","業務システムのAI操作の方向性"],
+[9,"2026-11-18","2026-11-18","AI時代に求める3タイプの人材","outlierjapan","Instagram","考え方",1,"AI時代の人材3型（ブロック型ジェネラリスト／深い専門家／規格外の新卒）。発言と投稿者解説を分けて記録。","採用・育成の考え方"],
+[10,"2026-11-19","2026-11-19","木のカビ取りスプレー実演","amu_no_ie._","Instagram","暮らし|建築",1,"水で落ちない木のカビ・黒シミがスプレーで落ちる実演（商品名は未特定）。","アフター対応・メンテ案内"],
+[11,"2026-11-19","2026-11-19","REEKONデジタルメジャー実測連携","reekontools","Instagram","建築|ツール",1,"デジタルメジャーで実測→寸法がスマホのスケッチに自動で入る実演。","現場実測の効率化"],
+[12,"2026-11-22","2026-11-22","ClaudeとRevitでオフィスレイアウト生成","valiullinalina","Instagram","建築|AI設計",1,"ClaudeでRevitのオフィスレイアウトを生成し、スクリプトと要素のつながりを可視化（接続方式は未確認）。","設計補助へのAI活用"],
+[13,"2026-11-25","2026-11-25","ペットの除菌剤PALJETと次亜塩素酸","wancom_tasty","Instagram","暮らし",1,"ペットの尿のアンモニア臭には次亜塩素酸系スプレー（PALJET）が効くという店員解説（価格・濃度は未確認）。","施主の暮らし相談"],
+[14,"2026-11-25","2026-11-25","Claude Codeのdynamic workflow","taiyaki_ai3","X","ClaudeCode",1,"新機能dynamic workflow（計画→複数AI並行実行→検証→報告）と /effort の ultracode 設定の画面録画。","大きな作業の進め方"],
+[15,"2026-11-27","2026-11-26","UIマイクロインタラクション36種合集","guanmo_ai","X","UI",1,"Tab Bar／Toast／Skeleton／Swipe Actions等を6×6カタログで見せる「UI Moments」（GitHubは404で未確認）。","画面の動きの語彙"],
+[16,"2026-11-27","2026-11-13","Copilotデザインスタイル48選","po_slide","Threads","デザイン|資料",2,"PowerPointのCopilotにスタイル名を伝えるだけで同じスライドが48通りに変わる実験。全48種を画像で確認済み。","スライドのデザイン依頼"],
+[17,"2026-11-27","2026-11-26","窓の種類7種と立面記号の読み方","dinodesigndrafting","Instagram","建築",1,"窓の開き方7種を立面図＋3D図で見せる1枚カタログ。破線＝ヒンジ・矢印＝開く方向・F＝FIX。","施主向けの説明資料"],
+[18,"2026-11-27","2026-11-26","ドアの種類6種と平面記号","dinodesigndrafting","Instagram","建築",1,"ドアの開き方6種を平面記号＋3Dアニメで見せる。窓7種と対になる開口部カタログ（記号は海外式の簡略版）。","施主向けの説明資料"],
+[19,"2026-11-27","2026-11-26","Claudeに頼むとWi-Fiが速くなる","mao_hiiro","Instagram","ClaudeCode",1,"Claude CodeにWi-Fi診断を頼む実演。公式スキルはなく自作・非公開、倍増の裏付けなし、管理者パスワードのAI入力は避ける。","社内ネットワークの点検"],
+[20,"2026-11-28","2026-11-26","照明の正しい寸法4種 LIGHT IT RIGHT","credencelighting","Instagram","建築",1,"ペンダント高さ140→75cm、ダウンライト間隔30→90cm等、照明の寸法ミス4種。数値は海外の目安で国内基準の裏取りが前提。","照明計画の打合せ"],
+[21,"2026-11-28","2026-11-26","AIがコードで代々木体育館の街を生成","sena_archisoft","Instagram","建築|AI設計",1,"PLATEAU＋OpenStreetMapを土台に、AIがコード2.3万行で街を丸ごと生成。風・日当たりのシミュレーションも可能と主張。","周辺環境の見える化"],
+[22,"2026-11-28","2026-10-23","AIだけで確認申請図面を作成","sena_archisoft","Instagram","建築|AI設計",1,"CADもBIMもなしでAIだけで確認申請図面一式を作る実験。別AIにダメ出しさせると重い指摘15件。責任は建築士と明言。","AIレビューの型"],
+[23,"2026-11-28","2026-11-09","Plamoで工場レイアウトをAIレビュー","app.illoca","Instagram","建築|AI設計",1,"赤入れ図面を渡すと単位照合から入り、5ステップでレビューして調整ターゲット表を返す。出力の型が資料照合に転用可。","図面・資料の照合"],
+[24,"2026-11-28","2026-11-15","屋根の種類8種","oneguardroofing","Instagram","建築",1,"同じ平屋に屋根だけ差し替えて8種を見せる12秒カタログ。国内実務は切妻・寄棟・片流れ・陸屋根の4種。","施主への屋根候補提示"],
+[25,"2026-11-28","2026-10-11","屋根の種類26種一覧","samshirafkan","Instagram","建築",1,"屋根形状26種を3Dイラスト＋英語ラベルで一覧化。部位別英語名称カタログの屋根編。","英語名称の参照"],
+[26,"2026-11-28","2026-11-06","REAで有料アプリを解析","alien_sabo","Instagram","ツール",1,"無料ツール「REA」で有料アプリの内部構造をAIに解析させるアニメ解説。数値は投稿側の主張で裏取りなし。","アプリ構造の理解"],
+[27,"2026-11-28","2026-11-20","Claude動画の効果音を整える無料ツール3種","alien_sabo","Instagram","動画",1,"OPENVERSE（検索・DL）／EARSHOT（音量LUFS等を分析）／REAL SFX（フレーム単位で自動配置）。調達・分析・配置に分ける型。","動画の音づくり"],
+[28,"2026-11-28","2026-11-26","アプリの構造を解析するReverse Engineer Anything","yukemuri_ai","Instagram","ツール|ClaudeCode",2,"OSS「REA」（GitHub morluto/rea）。アプリを渡すと画面・処理・通信・データの流れを根拠付きで説明。ローカル解析・MIT License。","アプリ構造の理解"],
+[29,"2026-11-29","2026-11-05","Claudeをクリエイティブにするスキル5種","ai.creation.aotaka","Instagram","スキル",1,"Remotion／Competitive Ads Extractor／Voice DNA／Canvas Design／Frontend Design。文体学習と「方針を先に言葉で決める」型。","業務連絡の下書き・資料作り"],
+[30,"2026-11-29","2026-11-28","ベッドの向きで通路幅が変わる","zumenkara","Instagram","建築",1,"6畳にダブルベッド、向きを90度変えるだけで通路幅54cm→114cm（推奨60cm）。寸法ラベルで差を見せる構成。","施主への家具配置説明"],
+[31,"2026-11-29","2026-11-28","階段の種類7種と平面記号の読み方","dinodesigndrafting","Instagram","建築",2,"階段7種を平面図＋3Dで。矢印＝登り方向、線1本＝1段、四角＝踊り場、扇状＝回り段。","打合せの確認項目"],
+[32,"2026-11-30","2026-10-06","AIインフルエンサーアンリのリアルさの作り方","anricoben","Instagram","動画",1,"リアルさは綺麗な顔ではなく「無意識の人間らしい動き」。結論→理由→具体例の構成。","現場の進捗動画"],
+[33,"2026-11-30","2026-11-28","振り子ロゴが拭うWebヒーローテンプレート","smartduke_technologies","Instagram","Web|UI",2,"ロゴが振り子で見出しを拭い「問い」を「答え」に変える。テンプレ＋変数差し替えの型。","資料・画面の見せ方"],
+[34,"2026-12-01","2026-11-30","UIモーションのスプリングと位相差","zero100.ai","Instagram","UI",1,"等速とバネの比較、Δt=0.07sの位相差でパネルが生きて見える。「変数を1つ変えて左右比較」の見せ方。","説明資料の見せ方"],
+[35,"2026-12-01","2026-11-29","UIモーション物理 LINEAR対SPRING","zero100.ai","Instagram","UI",2,"同じUI部品3種を等速とバネで比較。「見た目は同じ。違うのは物理だけ」。オーバーシュート、スカッシュ＆ストレッチ。","GRANOSの押した感触"],
+[36,"2026-12-01","2026-11-24","無料MuseとBlender3D箱で車映像を実写化","zero100.ai","Instagram","動画",1,"Blenderの3D箱動画で構図を固定→Museで実写化→FFmpegで一括編集。「先に骨格を固定してから生成」の型。","イメージ映像の作り方"],
+[37,"2026-12-01","2026-11-29","Claude Codeだけで作った3DCGオープニング映像","shiho_ai_insta","Instagram","動画|ClaudeCode",2,"動画生成AIを使わずコードで3DCGを描いた15秒映像。字幕だけで内容が完結する構成。","報告動画の定型化"],
+[38,"2026-12-01","2026-11-27","3Dの箱から実写級の車動画をAIで自動生成","zero100.ai","Instagram","動画",2,"3Dの箱＋条件指定でAIが実写化。編集はVOICEVOX→hyperframes→ffmpegをコードで回す。","施主向けイメージ映像"],
+[39,"2026-12-01","2026-11-28","Claudeに繋ぐ外部ツール5種","kurushiba_ai","Instagram","ツール",1,"Firecrawl／PostHog／Composio／Agent Browser／Perplexity。役割ごとに専用ツールを繋ぐ考え方。","AIの道具立て"],
+[40,"2026-12-01","2026-11-19","Hyperresearchで深掘り調査","leobeckerdesign","Instagram","スキル",1,"Claude Code用の深掘り調査スキル（GitHub jordan-gibbs/hyperresearch）。出典付きの詳細レポート。","調べ物の型"],
+[41,"2026-12-01","2026-11-18","Brand Harness ブランドガイドラインを生きたソフトウェアに","leobeckerdesign","Instagram","デザイン|考え方",1,"ブランドのルールをMarkdownでコード化し、人とAIがMCP経由で参照する「生きているガイドライン」。","手順書・定型文の一元化"],
+[42,"2026-12-01","2026-11-27","CLI-AnythingでMCPなしにアプリを操作","darveloff","Instagram","ツール",1,"HKUDSのOSS。アプリのUIを解析しCLIコネクタを生成してClaude Codeから操作。承認制は崩さない前提で記録。","業務システムのAI操作"],
+[43,"2026-12-01","2026-11-28","Claude Codeの無料プラグイン5種","thedigitalkinggg","Instagram","ClaudeCode|スキル",1,"Playwright MCP／OmniRoute／Headroom／Humanizer／Marketing Skills。文脈の不要部分を先に落とす考え方。","スキル導入の候補"],
+[44,"2026-12-01","2026-11-30","Renoise Agentでブランドモーショングラフィックス","jas.min3388","Instagram","動画",1,"スキルを選んでプロンプトを入れるだけでドットグリッドのブランド動画を自動生成。","動画の定型化"],
+[45,"2026-12-01","2026-11-29","GitHubトレンディング上位5件","koba_j__","Instagram","ツール",2,"Claude-BugHunter／superpowers／CLI-Anything／minimind／cursor plugins。上位5件中4件がAIエージェント関連。","開発手法の型"],
+[46,"2026-12-01","2026-11-02","PLATEAUからArchicadに887棟の街モデル","architect_fu.nature","Instagram","建築|AI設計",1,"PLATEAUを入力にArchicad×Claude Codeで887棟と地形を約30分で自動生成。BIMソフト内生成のアプローチ。","周辺環境の見える化"],
+[47,"2026-12-01","2026-06-28","AIで地元業者のサイトを作って売る副業","dousatsunote","Instagram","Web|考え方",1,"口コミからAIでサイトを作り売る誇張系訴求。転用できるのは「正当な情報からAIが紹介文の下書きを作る」部品だけ。","紹介文の下書き"],
+[48,"2026-12-01","2026-11-03","デザイン美学スタイル10種と56のビジュアルコア","ccconji","Instagram","デザイン",2,"Claymorphism／Frutiger Aero／Dirty Gradients等10種。スタイル名が画像生成・デザイン指示のキーワード集になる。","デザイン指示の語彙"],
+[49,"2026-12-01","2026-09-13","AI画像の見た目7種エフェクト","marcelgrauu","Instagram","デザイン",2,"Datamosh／CRT／1-bit dither等7種。見た目の型に名前を付けて呼び出す発想。","画像生成の指示"],
+[50,"2026-12-01","2026-11-23","Claude対応の動画制作ツール5種","ippeimatsuo","Instagram","動画",1,"HyperFrames／onetake／vox-director／Claude Animation Base／Lemo Opuscar（綴りは要確認）。","動画ツール選定"],
+[51,"2026-12-01","2026-10-23","ClaudeとCodexのデザインスキルTop10","brochbuilds","Instagram","スキル|デザイン",1,"1位 UI UX Pro Max（139kスター）ほか。スター数は人気指標で品質保証ではない。","スキル導入の候補"],
+[52,"2026-12-02","2026-10-20","保存数が上がるCapCut効果音20選 part1","bucho_chan","Instagram","動画",2,"CapCutで名前検索すれば同じ音が引ける効果音カタログ（画面確認21件）。","動画の効果音"],
+[53,"2026-12-02","2026-12-01","Renoise Agent手順実演 ドットグリッドブランド動画","halu.renoise","Instagram","動画",1,"#44と同じツールの手順寄り版。スキル「Dot Grid Tech Brand Film Skill」を選びプロンプトを貼る。","動画の定型化"],
+[54,"2026-12-03","2026-12-02","Claude Codeで作るVoxスタイル動画の4つのコツ","tomozo_ai","Instagram","動画|ClaudeCode",2,"①紙の質感 ②コマ送り ③切り抜き ④1つずつ落とす。背景・人物・文字を別々に生成して重ねると奥行きが出る。","解説動画の作風"]
+].map(r=>({id:"n"+r[0],no:r[0],rec:r[1],post:r[2],t:r[3],a:r[4],sns:r[5],tags:r[6].split("|"),v:r[7],sum:r[8],use:r[9]}));
+
+const VL=["確認度不明","視聴のみ（要確認）","内容確認済み"];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+let state={}, extra=[], db=null, f={st:null,tag:null,q:"",fav:false,sort:"new"}, openId=null;
+try{const s=JSON.parse(localStorage.getItem("snsF")||"null");if(s)Object.assign(f,s,{q:""})}catch(e){}
+try{state=JSON.parse(localStorage.getItem("snsState")||"{}")}catch(e){}
+const all=()=>D.concat(extra);
+const stOf=id=>(state[id]&&state[id].st)||"todo";
+
+function renderStations(){
+ const items=all(),tot=items.length||1;
+ $("stations").innerHTML=STS.map(s=>{const n=items.filter(i=>stOf(i.id)===s.k).length;const sz=Math.round(30+26*Math.sqrt(n/tot));
+  return `<button class="st${f.st===s.k?" on":""}" data-st="${s.k}" style="--c:${s.c};--s:${sz}px" aria-pressed="${f.st===s.k}"><span class="dot">${n}</span><b>${s.n}</b></button>`}).join("");
+}
+function renderTags(){
+ const cnt={};all().forEach(i=>i.tags.forEach(t=>cnt[t]=(cnt[t]||0)+1));
+ const ts=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+ $("tags").innerHTML=`<button class="tag${!f.tag?" on":""}" data-tag="">すべて</button>`+ts.map(t=>`<button class="tag${f.tag===t?" on":""}" data-tag="${esc(t)}">#${esc(t)} <span style="opacity:.6">${cnt[t]}</span></button>`).join("");
+}
+function list(){
+ const q=f.q.trim().toLowerCase();
+ let r=all().filter(i=>(!f.st||stOf(i.id)===f.st)&&(!f.tag||i.tags.includes(f.tag))&&(!f.fav||state[i.id]?.fav)&&(!q||[i.t,i.a,i.sum,i.use,i.tags.join(" "),state[i.id]?.memo||""].join(" ").toLowerCase().includes(q)));
+ r.sort((a,b)=>f.sort==="old"?a.rec.localeCompare(b.rec)||a.no-b.no:b.rec.localeCompare(a.rec)||b.no-a.no);
+ if(f.sort==="fav")r.sort((a,b)=>(state[b.id]?.fav?1:0)-(state[a.id]?.fav?1:0));
+ return r;
+}
+function renderGrid(){
+ const r=list();
+ $("count").textContent=`${r.length}件を表示（全${all().length}件）`;
+ $("grid").innerHTML=r.length?r.map(i=>{const s=SM[stOf(i.id)],st=state[i.id]||{};
+  return `<button class="card" data-id="${esc(i.id)}" style="--c:${s.c}">${st.fav?'<span class="fav" aria-label="お気に入り">★</span>':""}
+  <span class="meta"><span class="no">#${esc(i.no)}</span><span>${esc(i.rec)}</span><span>@${esc(i.a)}</span></span>
+  <h3>${esc(i.t)}</h3><p>${esc(i.sum)}</p>
+  <span class="meta"><span class="pill s${s.am?" am":""}" style="--c:${s.c}">${s.n}</span>${i.tags.map(t=>`<span class="pill">#${esc(t)}</span>`).join("")}${st.memo?'<span class="pill">メモあり</span>':""}</span></button>`}).join(""):`<div class="empty">条件に合うメモはありません。絞り込みを外してみてください。</div>`;
+}
+function render(){renderStations();renderTags();renderGrid();$("favOnly").setAttribute("aria-pressed",f.fav);$("favOnly").style.borderColor=f.fav?"var(--amber)":"";$("sort").value=f.sort;try{localStorage.setItem("snsF",JSON.stringify(f))}catch(e){}}
+
+function openPanel(id){
+ const i=all().find(x=>x.id===id);if(!i)return;openId=id;const st=state[id]||{};
+ $("panel").innerHTML=`<button class="close" id="cl" aria-label="閉じる">×</button>
+ <div class="meta"><span class="no">#${esc(i.no)}</span><span>${esc(i.sns)}</span><span>@${esc(i.a)}</span></div>
+ <h2>${esc(i.t)}</h2>
+ <div class="meta"><span>受信 ${esc(i.rec)}</span><span>投稿 ${esc(i.post||"—")}</span><span class="pill">${VL[i.v]||VL[0]}</span></div>
+ <h4>ステータス</h4><div class="seg" id="seg">${STS.map(s=>`<button data-k="${s.k}" class="${stOf(id)===s.k?"on":""}${s.am?" am":""}" style="--c:${s.c}">${s.n}</button>`).join("")}</div>
+ <div class="row"><button class="btn" id="favB" aria-pressed="${!!st.fav}">${st.fav?"★ お気に入り":"☆ お気に入りに追加"}</button></div>
+ <h4>内容の要点</h4><p>${esc(i.sum)}</p>
+ <h4>流用先の目安</h4><p>${esc(i.use)}</p>
+ <h4>タグ</h4><p>${i.tags.map(t=>"#"+esc(t)).join("　")}</p>
+ <h4>自分メモ（試した結果・次にやること）</h4><textarea id="memo" placeholder="例：GRANOSのボタンで試す。12/10までに。">${esc(st.memo||"")}</textarea>
+ <div class="row"><button class="btn pri" id="saveM">メモを保存</button><span class="saved" id="sv"></span></div>
+ ${i.custom?`<div class="row"><button class="btn" id="delB">このメモを削除</button></div>`:""}
+ <p class="note">${db?"ステータス・メモはこのページに保存され、どの端末から開いても同じ内容が見られます。":"いまは保存先に接続できないため、この端末のブラウザにだけ保存しています。"}</p>`;
+ show(true);
+ $("cl").onclick=()=>show(false);
+ $("seg").onclick=e=>{const b=e.target.closest("button");if(b)save(id,{st:b.dataset.k}).then(()=>openPanel(id))};
+ $("favB").onclick=()=>save(id,{fav:!st.fav}).then(()=>openPanel(id));
+ $("saveM").onclick=()=>save(id,{memo:$("memo").value}).then(()=>{$("sv").textContent="保存しました"});
+ if(i.custom)$("delB").onclick=async()=>{if(db){try{await db.doc("items/"+id).delete()}catch(e){}}extra=extra.filter(x=>x.id!==id);persistLocal();show(false);render()};
+}
+function show(o){$("panel").classList.toggle("open",o);$("scrim").classList.toggle("open",o);$("panel").setAttribute("aria-hidden",!o);if(!o)openId=null}
+function persistLocal(){try{localStorage.setItem("snsState",JSON.stringify(state));localStorage.setItem("snsExtra",JSON.stringify(extra))}catch(e){}}
+async function save(id,patch){
+ state[id]=Object.assign({},state[id],patch);persistLocal();render();
+ if(db){try{await db.doc("state/"+id).set(state[id])}catch(e){}}
+}
+function openAdd(){
+ const next=Math.max(...all().map(i=>i.no))+1,today=(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`)(new Date());
+ $("panel").innerHTML=`<button class="close" id="cl" aria-label="閉じる">×</button><h2>メモを追加（#${next}）</h2>
+ <form id="af"><label class="f" for="a_t">テーマ</label><input type="text" id="a_t" required>
+ <label class="f" for="a_a">投稿者（@なし）</label><input type="text" id="a_a">
+ <label class="f" for="a_s">SNS</label><select id="a_s"><option>Instagram</option><option>X</option><option>Threads</option><option>TikTok</option><option>YouTube</option><option>その他</option></select>
+ <label class="f" for="a_p">投稿日</label><input type="date" id="a_p" value="${today}">
+ <label class="f" for="a_g">タグ（スペース区切り）</label><input type="text" id="a_g" placeholder="動画 ClaudeCode">
+ <label class="f" for="a_m">内容の要点</label><textarea id="a_m"></textarea>
+ <label class="f" for="a_u">流用先の目安</label><input type="text" id="a_u">
+ <div class="row"><button class="btn pri" type="submit">追加する</button></div></form>`;
+ show(true);$("cl").onclick=()=>show(false);$("a_t").focus();
+ $("af").onsubmit=async e=>{e.preventDefault();
+  const it={id:"c"+Date.now(),no:next,rec:today,post:$("a_p").value,t:$("a_t").value.trim(),a:$("a_a").value.trim().replace(/^@/,""),sns:$("a_s").value,tags:$("a_g").value.split(/[\s　,、#]+/).filter(Boolean),v:0,sum:$("a_m").value.trim(),use:$("a_u").value.trim(),custom:1};
+  if(!it.tags.length)it.tags=["未分類"];
+  extra.push(it);persistLocal();
+  if(db){try{await db.doc("items/"+it.id).set(it)}catch(e){}}
+  render();openPanel(it.id)};
+}
+
+$("stations").onclick=e=>{const b=e.target.closest(".st");if(!b)return;f.st=f.st===b.dataset.st?null:b.dataset.st;render()};
+$("tags").onclick=e=>{const b=e.target.closest(".tag");if(!b)return;f.tag=b.dataset.tag||null;render()};
+$("q").oninput=e=>{f.q=e.target.value;renderGrid()};
+$("sort").onchange=e=>{f.sort=e.target.value;render()};
+$("favOnly").onclick=()=>{f.fav=!f.fav;render()};
+$("addBtn").onclick=openAdd;
+$("grid").onclick=e=>{const c=e.target.closest(".card");if(c)openPanel(c.dataset.id)};
+$("scrim").onclick=()=>show(false);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")show(false)});
+try{extra=JSON.parse(localStorage.getItem("snsExtra")||"[]")}catch(e){}
+render();
+
+(async()=>{
+ try{
+  if(!window.claude||!claude.use)return;
+  const d=await claude.use("db");if(!d)return;db=d;
+  const t=setTimeout(()=>{},10000);
+  d.collection("state").onSnapshot(snap=>{clearTimeout(t);const s={};(snap.docs||snap).forEach(x=>{s[x.id]=x.data?x.data():x});state=Object.assign({},state,s);persistLocal();render();if(openId&&document.activeElement?.id!=="memo")openPanel(openId)},()=>{});
+  d.collection("items").onSnapshot(snap=>{const a=[];(snap.docs||snap).forEach(x=>a.push(x.data?x.data():x));extra=a.filter(x=>x&&x.t).map(x=>Object.assign({},x,{custom:1}));persistLocal();render()},()=>{});
+ }catch(e){}
+})();
+}
+</script>
+</body>
+</html>
