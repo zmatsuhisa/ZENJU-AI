@@ -156,7 +156,7 @@ function renderSort(layout = true) {
   $('#pick').hidden = has || st.loading > 0;
   $('#sorter').hidden = !has && !st.loading;
   if ($('#sorter').hidden) { renderHero(); return; }
-  if (layout) sizeStage();
+  if (layout || !stage.style.height) sizeStage(); // はじめて写真が出るときも、見えている高さに合わせる
   renderWheel();
   const p = curPhoto();
   const allDone = has && st.photos.every((x) => x.decided) && !st.pick.length && (!p || p.decided) && !redoing;
@@ -173,9 +173,21 @@ function renderSort(layout = true) {
   if (p) showCard(p);
 }
 
+// 実際に見えている高さ。Claude のアプリの中では表示領域が画面より縦に長いことがあるので、画面の高さと上の帯の分でおさえる
+function viewH() {
+  let h = window.innerHeight;
+  if (window.visualViewport) h = Math.min(h, window.visualViewport.height);
+  if (window.top !== window && screen.height) h = Math.min(h, screen.height - 120);
+  return Math.max(420, Math.round(h));
+}
+// 図面の画面など、画面いっぱいに出すものの下はしを、見えている高さに合わせる
+function fitFixed() {
+  document.documentElement.style.setProperty('--app-gap', `${Math.max(0, window.innerHeight - viewH())}px`);
+}
+
 function sizeStage() {
   const top = stage.getBoundingClientRect().top + window.scrollY;
-  const h = Math.max(380, Math.min(900, window.innerHeight - top - 40));
+  const h = Math.max(340, Math.min(900, viewH() - top - 16));
   stage.style.height = `${h}px`;
 }
 
@@ -243,7 +255,7 @@ function bandWidth(w, h) {
 function renderHero() {
   const hs = $('#hero-stage');
   const top = hs.getBoundingClientRect().top + window.scrollY;
-  const rest = window.innerHeight - top - $('.gest').offsetHeight - $('#plan-row').offsetHeight - 54;
+  const rest = viewH() - top - $('.gest').offsetHeight - $('#plan-row').offsetHeight - 40;
   hs.style.height = `${Math.max(340, Math.min(620, rest))}px`;
   drawWheel(hs, $('#hero-wheel'), $('#hero-labels'));
   const hw = $('#hero-wheel');
@@ -587,7 +599,7 @@ const FONT = '"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",Meiryo,sans-s
 function headInfo() {
   return {
     code: $('#h-code').value.trim(), kind: $('#h-kind').value,
-    date: parseYmd($('#h-date').value), person: $('#h-person').value.trim(),
+    date: parseYmd($('#h-date').value), person: $('#h-person').value.trim(), boss: $('#h-boss').value.trim(),
   };
 }
 
@@ -680,7 +692,7 @@ function pageHead(g, title, head, page, pages) {
   g.font = `700 50px ${FONT}`;
   g.fillText(title, M, 84);
   g.font = `500 32px ${FONT}`; g.textAlign = 'right';
-  const right = [head.code && `物件 ${head.code}`, head.date && formatDate(head.date), head.person && `担当 ${head.person}`, pages > 1 && `${page} / ${pages}`]
+  const right = [head.code && `物件 ${head.code}`, head.date && formatDate(head.date), head.person && `担当 ${head.person}`, head.boss && `監督 ${head.boss}`, pages > 1 && `${page} / ${pages}`]
     .filter(Boolean).join('　　');
   g.fillText(right, PAGE.W - M, 82);
   g.textAlign = 'left';
@@ -999,7 +1011,10 @@ $('#file').addEventListener('change', (e) => { addFiles(e.target.files); e.targe
 $('#h-date').value = toYmdInput(new Date());
 try { $('#h-person').value = (store && store.getItem(HEAD_KEY)) || ''; } catch { /* 読めなくても動く */ }
 $('#h-person').addEventListener('change', (e) => { try { store && store.setItem(HEAD_KEY, e.target.value.trim()); } catch { /* 保存できなくても動く */ } });
-['#h-code', '#h-kind', '#h-date', '#h-person'].forEach((s) => $(s).addEventListener('change', () => { if (st.pdfs) { st.pdfs = null; renderList(); } }));
+const BOSS_KEY = 'zesei-shiwake.boss';
+try { $('#h-boss').value = (store && store.getItem(BOSS_KEY)) || ''; } catch { /* 読めなくても動く */ }
+$('#h-boss').addEventListener('change', (e) => { try { store && store.setItem(BOSS_KEY, e.target.value.trim()); } catch { /* 保存できなくても動く */ } });
+['#h-code', '#h-kind', '#h-date', '#h-person', '#h-boss'].forEach((s) => $(s).addEventListener('change', () => { if (st.pdfs) { st.pdfs = null; renderList(); } }));
 
 /* ================= 3本線：使い方と安全 ================= */
 const help = $('#help'), helpBtn = $('#help-button'), helpBack = $('#help-backdrop');
@@ -1468,6 +1483,8 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#vie
 let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (isView('sort')) renderSort(); }, 120);
+  resizeTimer = setTimeout(() => { fitFixed(); if (isView('sort')) renderSort(); }, 120);
 });
+fitFixed();
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitFixed);
 route();

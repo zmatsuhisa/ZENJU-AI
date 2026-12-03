@@ -137,7 +137,7 @@
 }
 
 /* ---------- ページの上に書くこと・できたPDF ---------- */
-.heads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; }
+.heads { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; }
 .heads label { display: flex; flex-direction: column; font-size: 12px; font-weight: 700; color: var(--sub); gap: 3px; }
 .heads input, .heads select { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: #fff; font-weight: 500; color: var(--ink); min-width: 0; }
 .pdf-list { display: grid; gap: 6px; margin: 14px 0 10px; }
@@ -227,7 +227,7 @@
 .plan-count { margin: 6px 0 0; font-weight: 700; font-size: 13px; }
 .plan-empty { padding: 18px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
 
-.pinpick { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; gap: 8px; background: rgba(240,240,240,.98);
+.pinpick { position: fixed; inset: 0 0 var(--app-gap, 0px) 0; z-index: 50; display: flex; flex-direction: column; gap: 8px; background: rgba(240,240,240,.98);
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 .pp-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pp-head b { font-size: 16px; letter-spacing: .06em; }
@@ -283,7 +283,7 @@
 .czoom svg { width: 18px; height: 18px; }
 .czoom:hover, .czoom:focus-visible { background: rgba(255,255,255,.9); color: var(--ink); }
 /* 写真を大きく見る画面 */
-.viewer { position: fixed; inset: 0; z-index: 55; background: #141414; }
+.viewer { position: fixed; inset: 0 0 var(--app-gap, 0px) 0; z-index: 55; background: #141414; }
 .vw-view { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .vw-view img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none !important; user-select: none; -webkit-user-select: none; }
 .vw-close { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); }
@@ -294,3 +294,5 @@
 /* 図面の画面・写真を大きく見る画面では、2本指でページ全体が拡大されないようにする */
 .pinpick, .viewer { touch-action: pan-y; }
 .pp-chip .pin { width: 26px; height: 26px; font-size: 13px; }
+
+@media (max-width: 760px) { .heads label:first-child { grid-column: 1 / -1; } }
