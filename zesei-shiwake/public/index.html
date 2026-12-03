@@ -104,7 +104,6 @@
           <label>検査<select id="h-kind"><option>仕上げ検査</option><option>施主検査</option></select></label>
           <label>日付<input type="date" id="h-date"></label>
           <label>担当<input type="text" id="h-person" maxlength="20" placeholder="名前"></label>
-          <label>監督<input type="text" id="h-boss" maxlength="20" placeholder="名前"></label>
         </div>
         <div class="pdfrow">
           <button class="btn-primary" type="button" data-act="pdf" id="pdf-btn">PDFをつくる</button>
@@ -130,7 +129,7 @@
         <div id="trade-rows" class="trade-rows"></div>
         <div class="row-btns">
           <button class="btn" type="button" data-act="add-trade">＋ 業者さんを足す</button>
-          <button class="btn btn-sm" type="button" data-act="reset-trades">最初の10に戻す</button>
+          <button class="btn btn-sm" type="button" data-act="reset-trades">最初の11に戻す</button>
         </div>
       </div>
       <div class="card pad">
@@ -272,7 +271,7 @@
       <h3>一覧・PDF</h3>
       <ul>
         <li><b>上の4つの数</b>…取り込んだ写真、しわけ済み（PDFに入る）、まだ（PDFに入らない）、入れない、の枚数。</li>
-        <li><b>ページの上に書くこと</b>…物件の記号・検査（仕上げ検査／施主検査）・日付・担当・監督。PDFの各ページの上に入ります。担当と監督の名前は、次に開いたときも残ります。</li>
+        <li><b>ページの上に書くこと</b>…物件の記号・検査（仕上げ検査／施主検査）・日付・担当。PDFの各ページの上に入ります。担当の名前は、次に開いたときも残ります。</li>
         <li><b>PDFをつくる</b>…「全部入り」1つと、「業者さんごと」のPDFを作ります。2つ・3つ選んだ写真は、その業者さん全部のPDFに入ります。</li>
         <li><b>保存・共有</b>…できたPDFを保存したり、LINE・メールなどへ送ったりします。「業者さんごとのPDFを順に保存・共有」で、続けて保存できます。</li>
         <li><b>写真の並び</b>…業者さんごとに並びます。写真をたたくと、しわけの画面でその写真を仕分け直せます。</li>
@@ -287,7 +286,7 @@
         <li><b>輪に出す</b>…印のある業者さんが、しわけの画面の色の帯に並びます（12まで）。</li>
         <li><b>↑ ↓</b>…並び順を変えます。色の帯もPDFも、この順になります。</li>
         <li><b>✕</b>…業者さんを消します。もう仕分けた写真の色はそのまま残ります。</li>
-        <li><b>業者さんを足す／最初の10に戻す</b>…業者さんを増やす、または最初の10に戻します。</li>
+        <li><b>業者さんを足す／最初の11に戻す</b>…業者さんを増やす、または最初の11に戻します。</li>
         <li><b>写真の入れ方</b>…PDFのマスに、写真の全体を見せるか、枠いっぱいに入れるか。</li>
         <li><b>写真の左上に書く日付</b>…撮った日にするか、全部同じ日にするか。</li>
         <li><b>色の見本</b>…PDFのページの下に、色と業者さんの見本を入れるか。</li>

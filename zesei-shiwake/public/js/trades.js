@@ -1,6 +1,6 @@
-// 業者さんと色の設定。最初の10は「北欧」の配色（どの2色も見分けやすいよう、色の差 ΔE2000 を20以上にしてある）。
+// 業者さんと色の設定。最初の11は「北欧」の配色（どの2色も見分けやすいよう、色の差 ΔE2000 を20以上にしてある）。
 // 是正報告の凡例と同じ色の系統（クロス＝青、電気＝黄 …）で、建具屋さんだけ木の茶色にした。
-// コーキング屋さん（墨色）とリペア屋さん（えんじ）はあとから足した。
+// コーキング屋さん（墨色）・リペア屋さん（えんじ）・監督（深緑）はあとから足した。
 // 設定画面で 名前・色・輪に出すか・並び を変えられる。保存先はこの端末のブラウザの中だけ。
 
 // 補足でよく使う言葉（業者さんごと。設定で変えられる）
@@ -15,6 +15,7 @@ export const DEFAULT_NOTES = {
   tategu: ['建て付け', 'すき間', 'ガタつき', 'キズ', '調整'],
   caulk: ['切れ', '打ち忘れ', 'はみ出し', '汚れ', '色違い'],
   repair: ['キズ', '凹み', '欠け', '色違い'],
+  kantoku: ['確認', '手配', '再検査', '説明', '写真待ち'],
 };
 export const COMMON_NOTES = ['キズ', '汚れ', 'すき間', '調整', '交換'];
 export const notesOf = (t) => (t && Array.isArray(t.notes) ? t.notes : (t && DEFAULT_NOTES[t.id]) || COMMON_NOTES);
@@ -31,6 +32,7 @@ export const DEFAULT_TRADES = [
   { id: 'tategu', name: '建具屋さん', color: '#8a6447' },
   { id: 'caulk', name: 'コーキング屋さん', color: '#3b3f46' },
   { id: 'repair', name: 'リペア屋さん', color: '#a3324f' },
+  { id: 'kantoku', name: '監督', color: '#14532d' },
 ].map((t) => ({ ...t, wheel: true, notes: DEFAULT_NOTES[t.id] }));
 
 export const DEFAULT_SETTINGS = {
@@ -45,8 +47,8 @@ export const DEFAULT_SETTINGS = {
 export const MAX_WHEEL = 12;
 const KEY = 'zesei-shiwake.settings.v2';
 // 設定の版。上がったときは、あとから足した最初の業者さんを、保存済みの設定にも足す
-export const SETTINGS_VER = 3;
-const ADDED = { 3: ['caulk', 'repair'] };
+export const SETTINGS_VER = 4;
+const ADDED = { 3: ['caulk', 'repair'], 4: ['kantoku'] };
 
 export function cloneDefaults() {
   return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));

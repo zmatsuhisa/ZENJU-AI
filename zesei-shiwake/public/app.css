@@ -137,7 +137,7 @@
 }
 
 /* ---------- ページの上に書くこと・できたPDF ---------- */
-.heads { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; }
+.heads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; }
 .heads label { display: flex; flex-direction: column; font-size: 12px; font-weight: 700; color: var(--sub); gap: 3px; }
 .heads input, .heads select { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: #fff; font-weight: 500; color: var(--ink); min-width: 0; }
 .pdf-list { display: grid; gap: 6px; margin: 14px 0 10px; }
@@ -295,4 +295,7 @@
 .pinpick, .viewer { touch-action: pan-y; }
 .pp-chip .pin { width: 26px; height: 26px; font-size: 13px; }
 
-@media (max-width: 760px) { .heads label:first-child { grid-column: 1 / -1; } }
+
+/* 払う画面では上の帯を固定せず、スクロールで隠れるようにする */
+body.sorting .topbar { position: relative; }
+#sorter { scroll-margin-top: 8px; }

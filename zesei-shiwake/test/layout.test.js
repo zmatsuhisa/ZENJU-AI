@@ -86,15 +86,15 @@ test('設定：色を変えると仕分け済みの写真にも効く・消し�
 test('設定の保存と、壊れた設定の読み直し', () => {
   const mem = new Map();
   const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
-  assert.equal(loadSettings(storage).trades.length, 10);
+  assert.equal(loadSettings(storage).trades.length, 11);
   const S = cloneDefaults(); S.trades = S.trades.slice(0, 3); S.fit = 'cover';
   saveSettings(storage, S);
   const back = loadSettings(storage);
   assert.equal(back.trades.length, 3); assert.equal(back.fit, 'cover');
   mem.set([...mem.keys()][0], '{壊れた');
-  assert.equal(loadSettings(storage).trades.length, 10);
-  assert.equal(normalizeSettings({ trades: [{ name: 'x', color: 'red' }] }).trades.length, 10);
-  assert.equal(loadSettings({ getItem() { throw new Error('blocked'); } }).trades.length, 10);
+  assert.equal(loadSettings(storage).trades.length, 11);
+  assert.equal(normalizeSettings({ trades: [{ name: 'x', color: 'red' }] }).trades.length, 11);
+  assert.equal(loadSettings({ getItem() { throw new Error('blocked'); } }).trades.length, 11);
 });
 
 test('字の色とファイル名', () => {
@@ -110,7 +110,7 @@ test('前の版で保存した設定にも、コーキング屋さんとリペ�
   const old = cloneDefaults(); old.trades = old.trades.slice(0, 8); old.trades[0].name = 'クロス屋さん（A社）'; delete old.ver;
   mem.set('zesei-shiwake.settings.v2', JSON.stringify(old));
   const S = loadSettings(storage);
-  assert.deepEqual(S.trades.map((t) => t.id).slice(-2), ['caulk', 'repair']);
+  assert.deepEqual(S.trades.map((t) => t.id).slice(-3), ['caulk', 'repair', 'kantoku']);
   assert.equal(S.trades[0].name, 'クロス屋さん（A社）'); // 自分で変えたところはそのまま
   assert.equal(S.ver, SETTINGS_VER);
   // 新しい版で保存したあとに消したら、もう足さない

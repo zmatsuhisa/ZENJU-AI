@@ -32,7 +32,7 @@ function route() {
   const view = ['sort', 'list', 'setting'].includes(v) ? v : 'sort';
   document.querySelectorAll('[data-view]').forEach((el) => { el.hidden = el.dataset.view !== view; });
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === view));
-  if (view === 'sort') renderSort();
+  if (view === 'sort') { renderSort(); setTimeout(() => toSorter(false), 60); }
   if (view === 'list') renderList();
   if (view === 'setting') renderSettings();
 }
@@ -155,8 +155,11 @@ function renderSort(layout = true) {
   const has = st.photos.length > 0;
   $('#pick').hidden = has || st.loading > 0;
   $('#sorter').hidden = !has && !st.loading;
-  if ($('#sorter').hidden) { renderHero(); return; }
-  if (layout || !stage.style.height) sizeStage(); // はじめて写真が出るときも、見えている高さに合わせる
+  if ($('#sorter').hidden) { document.body.classList.remove('sorting'); renderHero(); return; }
+  const first = !document.body.classList.contains('sorting');
+  document.body.classList.add('sorting');
+  if (layout || first || !stage.style.height) sizeStage(); // はじめて写真が出るときも、見えている高さに合わせる
+  if (first) setTimeout(() => toSorter(true), 80); // 上の帯を上へずらして、払う画面を大きく見せる
   renderWheel();
   const p = curPhoto();
   const allDone = has && st.photos.every((x) => x.decided) && !st.pick.length && (!p || p.decided) && !redoing;
@@ -185,9 +188,10 @@ function fitFixed() {
   document.documentElement.style.setProperty('--app-gap', `${Math.max(0, window.innerHeight - viewH())}px`);
 }
 
+// 払う画面は、上の帯をスクロールで隠したときに、見える高さいっぱいになるようにする
 function sizeStage() {
-  const top = stage.getBoundingClientRect().top + window.scrollY;
-  const h = Math.max(340, Math.min(900, viewH() - top - 16));
+  const bar = $('.sortbar').offsetHeight + 8, hint = $('#sorter .hint').offsetHeight + 8;
+  const h = Math.max(340, Math.min(900, viewH() - bar - hint - 16));
   stage.style.height = `${h}px`;
 }
 
@@ -599,7 +603,7 @@ const FONT = '"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic UI",Meiryo,sans-s
 function headInfo() {
   return {
     code: $('#h-code').value.trim(), kind: $('#h-kind').value,
-    date: parseYmd($('#h-date').value), person: $('#h-person').value.trim(), boss: $('#h-boss').value.trim(),
+    date: parseYmd($('#h-date').value), person: $('#h-person').value.trim(),
   };
 }
 
@@ -692,7 +696,7 @@ function pageHead(g, title, head, page, pages) {
   g.font = `700 50px ${FONT}`;
   g.fillText(title, M, 84);
   g.font = `500 32px ${FONT}`; g.textAlign = 'right';
-  const right = [head.code && `物件 ${head.code}`, head.date && formatDate(head.date), head.person && `担当 ${head.person}`, head.boss && `監督 ${head.boss}`, pages > 1 && `${page} / ${pages}`]
+  const right = [head.code && `物件 ${head.code}`, head.date && formatDate(head.date), head.person && `担当 ${head.person}`, pages > 1 && `${page} / ${pages}`]
     .filter(Boolean).join('　　');
   g.fillText(right, PAGE.W - M, 82);
   g.textAlign = 'left';
@@ -984,7 +988,7 @@ document.addEventListener('click', (e) => {
     rows[rows.length - 1].select();
   }
   if (a === 'reset-trades') {
-    ask('業者さんを最初の10に戻しますか？', '戻す').then((ok) => {
+    ask('業者さんを最初の11に戻しますか？', '戻す').then((ok) => {
       if (!ok) return;
       S.trades = cloneDefaults().trades;
       saveS();
@@ -1011,10 +1015,7 @@ $('#file').addEventListener('change', (e) => { addFiles(e.target.files); e.targe
 $('#h-date').value = toYmdInput(new Date());
 try { $('#h-person').value = (store && store.getItem(HEAD_KEY)) || ''; } catch { /* 読めなくても動く */ }
 $('#h-person').addEventListener('change', (e) => { try { store && store.setItem(HEAD_KEY, e.target.value.trim()); } catch { /* 保存できなくても動く */ } });
-const BOSS_KEY = 'zesei-shiwake.boss';
-try { $('#h-boss').value = (store && store.getItem(BOSS_KEY)) || ''; } catch { /* 読めなくても動く */ }
-$('#h-boss').addEventListener('change', (e) => { try { store && store.setItem(BOSS_KEY, e.target.value.trim()); } catch { /* 保存できなくても動く */ } });
-['#h-code', '#h-kind', '#h-date', '#h-person', '#h-boss'].forEach((s) => $(s).addEventListener('change', () => { if (st.pdfs) { st.pdfs = null; renderList(); } }));
+['#h-code', '#h-kind', '#h-date', '#h-person'].forEach((s) => $(s).addEventListener('change', () => { if (st.pdfs) { st.pdfs = null; renderList(); } }));
 
 /* ================= 3本線：使い方と安全 ================= */
 const help = $('#help'), helpBtn = $('#help-button'), helpBack = $('#help-backdrop');
@@ -1230,6 +1231,7 @@ function openPinPick(p, from = 'sort') {
   pp.words = words;
   drawTags();
   $('#pp-text').value = p.note.text;
+  toTop();
   $('#pinpick').hidden = false;
   document.body.classList.add('list-drawer-open');
   $('#pp-unpin').hidden = !p.pin;
@@ -1245,8 +1247,20 @@ function drawTags() {
     `<button type="button" data-tag="${esc(w)}" class="${pp.tags.has(w) ? 'on' : ''}">${esc(w)}</button>`).join('');
 }
 
+// 払う画面を上の帯の下までスクロールする（Claude のアプリの中でも外側ごと動く）
+function toSorter(smooth) {
+  if (!isView('sort') || $('#sorter').hidden) return;
+  $('#sorter').scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+}
+// 画面いっぱいに出すもの（図面・写真を大きく見る）は、アプリの一番上から見えるようにする
+function toTop() {
+  window.scrollTo(0, 0);
+  document.documentElement.scrollIntoView({ block: 'start' });
+}
+
 function closePinPick() {
   $('#pinpick').hidden = true;
+  if (pp.from !== 'list') setTimeout(() => toSorter(false), 30);
   document.body.classList.remove('list-drawer-open');
   const from = pp.from;
   pp.photo = null;
@@ -1417,6 +1431,7 @@ $('#card-zoom').addEventListener('click', (e) => {
 function openViewer(p) {
   vw.w = p.w; vw.h = p.h;
   vwImg.src = p.url; vwImg.style.width = `${p.w}px`; vwImg.style.height = `${p.h}px`;
+  toTop();
   $('#viewer').hidden = false;
   const r = vwView.getBoundingClientRect();
   vw.v = fitView(r.width, r.height, p.w, p.h);
@@ -1427,7 +1442,7 @@ function vwApply() {
   vw.v = clampView(vw.v, r.width, r.height, vw.w, vw.h);
   vwImg.style.transform = `translate(${vw.v.tx}px, ${vw.v.ty}px) scale(${vw.v.k})`;
 }
-$('#vw-close').addEventListener('click', () => { $('#viewer').hidden = true; });
+$('#vw-close').addEventListener('click', () => { $('#viewer').hidden = true; setTimeout(() => toSorter(false), 30); });
 const vwLocal = (e) => { const r = vwView.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 vwView.addEventListener('pointerdown', (e) => {
   vwView.setPointerCapture(e.pointerId);
