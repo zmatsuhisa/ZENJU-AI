@@ -302,3 +302,20 @@ body.sorting .topbar { position: relative; }
 
 .opt label > span { flex: 1 1 0; min-width: 0; }
 .opt label > input[type=radio], .opt label > input[type=checkbox] { flex: none; }
+
+/* 場所を付ける画面：余白を詰めて、図面をできるだけ大きく */
+.pinpick { gap: 6px; padding-top: max(8px, env(safe-area-inset-top)); padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+.pp-head { flex-wrap: nowrap; gap: 8px; min-width: 0; }
+.pp-head b { font-size: 13px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pp-chip { flex: none; padding: 3px 10px 3px 3px; font-size: 12px; box-shadow: none; }
+.pp-chip .pin { width: 22px; height: 22px; font-size: 11px; }
+.pp-notes { gap: 4px; }
+.pp-tags { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; padding-bottom: 1px; }
+.pp-tags::-webkit-scrollbar { display: none; }
+.pp-tags button { flex: none; padding: 4px 11px; font-size: 12px; }
+.pp-notes .free { padding: 5px 10px; border-radius: 8px; }
+.pp-tabs button { padding: 4px 12px; }
+.pp-view { border-radius: 10px; box-shadow: none; border: 1px solid var(--line); }
+.pp-foot { gap: 4px; }
+.pp-foot .btn-sm { padding: 6px 12px; }
+.pinpick.noplan .pp-notes .pp-tags { flex-wrap: wrap; }

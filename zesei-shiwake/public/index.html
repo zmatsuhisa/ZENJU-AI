@@ -371,25 +371,20 @@
     <div class="pp-head">
       <span class="pp-chip" id="pp-chip"></span>
       <b id="pp-title">補足を選んで、場所をタップ</b>
-      <span class="small muted pp-planonly">2本指で拡大・ずらす</span>
     </div>
     <div class="pp-notes">
-      <div class="pp-k">補足 <small>いくつでも選べます</small></div>
-      <div class="chips" id="pp-tags"></div>
+      <div class="chips pp-tags" id="pp-tags"></div>
       <input type="text" id="pp-text" class="free" placeholder="ほかに書く（例：ドア上の角）" maxlength="40">
     </div>
     <div class="pp-tabs pp-planonly" id="pp-tabs"></div>
     <div class="pp-view pp-planonly" id="pp-view"><div class="pp-layer" id="pp-layer"><img id="pp-img" alt="図面" draggable="false"><div id="pp-pins"></div></div></div>
-    <div class="pp-zoom pp-planonly">
-      <button class="btn btn-sm" type="button" id="pp-out" aria-label="小さく">－</button>
-      <button class="btn btn-sm" type="button" id="pp-fit">全体</button>
-      <button class="btn btn-sm" type="button" id="pp-in" aria-label="大きく">＋</button>
+    <div class="pp-foot">
+      <button class="btn btn-sm pp-planonly" type="button" id="pp-out" aria-label="小さく">－</button>
+      <button class="btn btn-sm pp-planonly" type="button" id="pp-fit">全体</button>
+      <button class="btn btn-sm pp-planonly" type="button" id="pp-in" aria-label="大きく">＋</button>
       <span class="spacer"></span>
       <button class="btn btn-sm" type="button" id="pp-unpin" hidden>場所を消す</button>
-    </div>
-    <div class="pp-foot">
-      <button class="btn" type="button" id="pp-resort" hidden>仕分けを直す</button>
-      <span class="spacer"></span>
+      <button class="btn btn-sm" type="button" id="pp-resort" hidden>仕分けを直す</button>
       <button class="btn pp-done" type="button" id="pp-done">場所なしで進む</button>
     </div>
   </div>

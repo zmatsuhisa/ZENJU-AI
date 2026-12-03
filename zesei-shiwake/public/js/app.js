@@ -732,7 +732,7 @@ async function renderPlanPage({ plan, pins }, { head, trade, page, pages }) {
   const f = fitImage(img.naturalWidth, img.naturalHeight, box, 'contain');
   g.drawImage(img, f.dx, f.dy, f.dw, f.dh);
   g.strokeStyle = '#e6e6e6'; g.lineWidth = 2; g.strokeRect(f.dx, f.dy, f.dw, f.dh);
-  const r = Math.max(20, Math.min(34, Math.min(f.dw, f.dh) * 0.022));
+  const r = Math.max(18, Math.min(28, Math.min(f.dw, f.dh) * 0.018));
   for (const p of pins) drawPinCanvas(g, f.dx + p.x * f.dw, f.dy + p.y * f.dh, r, p.colors.length ? p.colors : ['#888888'], p.no);
   if (S.legend && used.length) drawLegend(g, used, M);
   const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', 0.88));
@@ -1105,7 +1105,33 @@ function planName(base) {
   return name;
 }
 
+// 図面のまわりの白い余白を切る（線のある範囲だけ残すと、画面にもPDFにも大きく出る）
+function cropWhite(cv) {
+  const { width: w, height: h } = cv;
+  const d = cv.getContext('2d').getImageData(0, 0, w, h).data;
+  const dark = (i) => d[i] < 225 || d[i + 1] < 225 || d[i + 2] < 225;
+  let top = -1, bottom = -1, left = w, right = -1;
+  for (let y = 0; y < h; y += 2) {
+    let any = false;
+    for (let x = 0; x < w; x += 2) {
+      if (dark((y * w + x) * 4)) { any = true; if (x < left) left = x; if (x > right) right = x; }
+    }
+    if (any) { if (top < 0) top = y; bottom = y; }
+  }
+  if (top < 0) return cv;
+  const pad = Math.round(Math.max(w, h) * 0.012);
+  const x0 = Math.max(0, left - pad), y0 = Math.max(0, top - pad);
+  const cw = Math.min(w, right + pad + 2) - x0, ch = Math.min(h, bottom + pad + 2) - y0;
+  if (cw * ch > w * h * 0.95) return cv; // ほとんど余白がない
+  const out = document.createElement('canvas');
+  out.width = cw; out.height = ch;
+  out.getContext('2d').drawImage(cv, x0, y0, cw, ch, 0, 0, cw, ch);
+  cv.width = cv.height = 0;
+  return out;
+}
+
 async function canvasToPlan(cv, name, use) {
+  cv = cropWhite(cv);
   const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
   const plan = { id: `pl${++planSeq}`, name: planName(name), use, url: URL.createObjectURL(blob), w: cv.width, h: cv.height };
   cv.width = cv.height = 0;
@@ -1315,6 +1341,12 @@ async function rotatedUrl(plan, rot) {
   return (plan.rot[rot] = URL.createObjectURL(blob));
 }
 
+// はじめの見え方：図面の横幅を画面の横幅より少し大きく（はしの表題欄が少し切れるくらい）。全体は「全体」で
+function startView(r, d) {
+  const k = Math.max(Math.min(r.width / d.w, r.height / d.h), (r.width / d.w) * 1.1);
+  return { k, tx: (r.width - d.w * k) / 2, ty: (r.height - d.h * k) / 2 };
+}
+
 async function showPlan(plan) {
   pp.plan = plan;
   $('#pp-tabs').innerHTML = usePlans().length > 1 ? usePlans().map((pl) =>
@@ -1327,7 +1359,7 @@ async function showPlan(plan) {
   ppImg.width = pp.disp.w; ppImg.height = pp.disp.h;
   ppImg.style.width = `${pp.disp.w}px`; ppImg.style.height = `${pp.disp.h}px`; // 縮めずに、図面の大きさのまま置く（拡大・縮小は外側で）
   const r = ppView.getBoundingClientRect();
-  pp.v = fitView(r.width, r.height, pp.disp.w, pp.disp.h);
+  pp.v = startView(r, pp.disp);
   drawPins();
   applyView();
 }
