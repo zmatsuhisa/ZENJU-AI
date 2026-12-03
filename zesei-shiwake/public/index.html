@@ -145,8 +145,14 @@
           <label><input type="radio" name="dateMode" value="fixed"> 全部同じ日にする <input type="date" id="fixed-date"></label>
         </fieldset>
         <fieldset class="opt">
+          <legend>図面の向き（場所を付ける画面）</legend>
+          <label><input type="radio" name="planRotate" value="cw"><span>横長の図面を右に回して、縦長で大きく見せる</span></label>
+          <label><input type="radio" name="planRotate" value="ccw"><span>横長の図面を左に回して、縦長で大きく見せる</span></label>
+          <label><input type="radio" name="planRotate" value="none"><span>回さない（そのままの向き）</span></label>
+        </fieldset>
+        <fieldset class="opt">
           <legend>補足</legend>
-          <label><input type="checkbox" id="notes-after"> 写真を払ったあとに、補足を入れる画面を出す（図面があるときはいつも出ます）</label>
+          <label><input type="checkbox" id="notes-after"><span>写真を払ったあとに、補足を入れる画面を出す（図面があるときはいつも出ます）</span></label>
         </fieldset>
         <fieldset class="opt">
           <legend>色の見本</legend>
@@ -311,6 +317,7 @@
       <ul>
         <li><b>図面を入れる</b>…はじめの画面の「図面を入れる」か、しわけの画面の「図面」から入れます。PDFでも、図面を撮った写真・スクショでも入れられます。PDFは1ページずつ1枚の図面になります（1階・2階など何枚でも）。</li>
         <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。先に補足を選び、場所をタップすると、業者さんの色の丸に番付の番号が付いて、そのまま元の画面に戻ります。</li>
+        <li><b>図面の向き</b>…横長の図面は、スマホで大きく見えるよう縦に回して出します（場所やPDFの向きは変わりません）。回す向きは設定の「図面の向き」で変えられます。</li>
         <li><b>拡大・ずらす</b>…2本指で広げると拡大、1本指でずらせます。「＋」「－」「全体」でも変えられます。図面が何枚かあるときは、上のボタンで切り替えます。</li>
         <li><b>場所なし</b>…「場所なしで進む」で、場所を付けずに進めます。付けた場所は「場所を消す」で消せます。</li>
         <li><b>写真を大きく見る</b>…払う画面の写真の左上の小さな虫めがねで、写真を画面いっぱいに開きます。2本指か2回たたくと拡大します。</li>

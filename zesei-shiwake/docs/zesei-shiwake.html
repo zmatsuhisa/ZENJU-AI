@@ -626,6 +626,9 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 body.sorting .topbar { position: relative; }
 #sorter { scroll-margin-top: 8px; }
 
+.opt label > span { flex: 1 1 0; min-width: 0; }
+.opt label > input[type=radio], .opt label > input[type=checkbox] { flex: none; }
+
 </style>
 </head>
 <body>
@@ -756,8 +759,14 @@ body.sorting .topbar { position: relative; }
           <label><input type="radio" name="dateMode" value="fixed"> 全部同じ日にする <input type="date" id="fixed-date"></label>
         </fieldset>
         <fieldset class="opt">
+          <legend>図面の向き（場所を付ける画面）</legend>
+          <label><input type="radio" name="planRotate" value="cw"><span>横長の図面を右に回して、縦長で大きく見せる</span></label>
+          <label><input type="radio" name="planRotate" value="ccw"><span>横長の図面を左に回して、縦長で大きく見せる</span></label>
+          <label><input type="radio" name="planRotate" value="none"><span>回さない（そのままの向き）</span></label>
+        </fieldset>
+        <fieldset class="opt">
           <legend>補足</legend>
-          <label><input type="checkbox" id="notes-after"> 写真を払ったあとに、補足を入れる画面を出す（図面があるときはいつも出ます）</label>
+          <label><input type="checkbox" id="notes-after"><span>写真を払ったあとに、補足を入れる画面を出す（図面があるときはいつも出ます）</span></label>
         </fieldset>
         <fieldset class="opt">
           <legend>色の見本</legend>
@@ -922,6 +931,7 @@ body.sorting .topbar { position: relative; }
       <ul>
         <li><b>図面を入れる</b>…はじめの画面の「図面を入れる」か、しわけの画面の「図面」から入れます。PDFでも、図面を撮った写真・スクショでも入れられます。PDFは1ページずつ1枚の図面になります（1階・2階など何枚でも）。</li>
         <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。先に補足を選び、場所をタップすると、業者さんの色の丸に番付の番号が付いて、そのまま元の画面に戻ります。</li>
+        <li><b>図面の向き</b>…横長の図面は、スマホで大きく見えるよう縦に回して出します（場所やPDFの向きは変わりません）。回す向きは設定の「図面の向き」で変えられます。</li>
         <li><b>拡大・ずらす</b>…2本指で広げると拡大、1本指でずらせます。「＋」「－」「全体」でも変えられます。図面が何枚かあるときは、上のボタンで切り替えます。</li>
         <li><b>場所なし</b>…「場所なしで進む」で、場所を付けずに進めます。付けた場所は「場所を消す」で消せます。</li>
         <li><b>写真を大きく見る</b>…払う画面の写真の左上の小さな虫めがねで、写真を画面いっぱいに開きます。2本指か2回たたくと拡大します。</li>
@@ -1054,6 +1064,7 @@ const DEFAULT_SETTINGS = {
   fixedDate: '', // YYYY-MM-DD
   legend: true, // PDFの下に色の見本を入れる
   notesAfter: true, // 払ったあとに補足を入れる画面を出す
+  planRotate: 'cw', // 場所を付ける画面で横長の図面を回す：cw 右 / ccw 左 / none 回さない
 };
 
 const MAX_WHEEL = 12;
@@ -1115,6 +1126,7 @@ function normalizeSettings(s) {
     fixedDate: s && /^\d{4}-\d{2}-\d{2}$/.test(s.fixedDate || '') ? s.fixedDate : '',
     legend: !(s && s.legend === false),
     notesAfter: !(s && s.notesAfter === false),
+    planRotate: s && ['cw', 'ccw', 'none'].includes(s.planRotate) ? s.planRotate : 'cw',
     ver: SETTINGS_VER,
   };
 }
@@ -1480,6 +1492,21 @@ function toPlan(v, px, py, iw, ih) {
   const x = (px - v.tx) / v.k / iw, y = (py - v.ty) / v.k / ih;
   return x < 0 || x > 1 || y < 0 || y > 1 ? null : { x, y };
 }
+
+// ---- 図面を回して見せる（見え方だけ。場所はいつも回さない図面の上の割合で持つ） ----
+// rot: 'cw' 右に90度 / 'ccw' 左に90度 / '' 回さない
+function toDisp(x, y, rot) {
+  if (rot === 'cw') return { x: 1 - y, y: x };
+  if (rot === 'ccw') return { x: y, y: 1 - x };
+  return { x, y };
+}
+function fromDisp(x, y, rot) {
+  if (rot === 'cw') return { x: y, y: 1 - x };
+  if (rot === 'ccw') return { x: 1 - y, y: x };
+  return { x, y };
+}
+// 横長の図面だけ回す（縦長の画面で大きく見せるため）
+const rotFor = (w, h, setting) => (w > h && (setting === 'cw' || setting === 'ccw') ? setting : '');
 
 // ---- app.js ----
 // 是正写真しわけ：画面の動き。写真はこの端末の中だけで扱い、どこへも送らない。
@@ -2401,6 +2428,7 @@ function renderSettings() {
   $('#fixed-date').value = S.fixedDate || '';
   $('#legend').checked = S.legend;
   $('#notes-after').checked = S.notesAfter;
+  document.querySelectorAll('input[name=planRotate]').forEach((r) => { r.checked = r.value === S.planRotate; });
 }
 
 function saveS(rerender = true) {
@@ -2482,6 +2510,7 @@ document.querySelectorAll('input[name=dateMode]').forEach((r) => r.addEventListe
 $('#fixed-date').addEventListener('change', (e) => { S.fixedDate = e.target.value; if (S.fixedDate) S.dateMode = 'fixed'; saveS(); });
 $('#legend').addEventListener('change', (e) => { S.legend = e.target.checked; saveS(false); });
 $('#notes-after').addEventListener('change', (e) => { S.notesAfter = e.target.checked; saveS(false); });
+document.querySelectorAll('input[name=planRotate]').forEach((r) => r.addEventListener('change', () => { S.planRotate = r.value; saveS(false); }));
 
 /* ================= はじめ ================= */
 const toYmdInput = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -2776,22 +2805,41 @@ $('#pp-resort').addEventListener('click', () => {
   if (i >= 0) resortPhoto(i);
 });
 
-function showPlan(plan) {
+// 回した図面の絵（一度作ったら取っておく）
+async function rotatedUrl(plan, rot) {
+  plan.rot = plan.rot || {};
+  if (plan.rot[rot]) return plan.rot[rot];
+  const img = await loadImg(plan.url);
+  const c = document.createElement('canvas');
+  c.width = plan.h; c.height = plan.w;
+  const g = c.getContext('2d');
+  if (rot === 'cw') { g.translate(plan.h, 0); g.rotate(Math.PI / 2); } else { g.translate(0, plan.w); g.rotate(-Math.PI / 2); }
+  g.drawImage(img, 0, 0);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+  c.width = c.height = 0;
+  return (plan.rot[rot] = URL.createObjectURL(blob));
+}
+
+async function showPlan(plan) {
   pp.plan = plan;
   $('#pp-tabs').innerHTML = usePlans().length > 1 ? usePlans().map((pl) =>
     `<button type="button" data-plan="${pl.id}" class="${pl.id === plan.id ? 'on' : ''}">${esc(pl.name)}</button>`).join('') : '';
-  ppImg.src = plan.url;
-  ppImg.width = plan.w; ppImg.height = plan.h;
-  ppImg.style.width = `${plan.w}px`; ppImg.style.height = `${plan.h}px`; // 縮めずに、図面の大きさのまま置く（拡大・縮小は外側で）
+  // スマホの縦長の画面で大きく見えるよう、横長の図面は設定の向きに回して見せる（場所は元の図面の位置で持つ）
+  const rot = rotFor(plan.w, plan.h, S.planRotate);
+  pp.disp = rot ? { rot, w: plan.h, h: plan.w } : { rot: '', w: plan.w, h: plan.h };
+  ppImg.src = rot ? await rotatedUrl(plan, rot) : plan.url;
+  if (pp.plan !== plan) return;
+  ppImg.width = pp.disp.w; ppImg.height = pp.disp.h;
+  ppImg.style.width = `${pp.disp.w}px`; ppImg.style.height = `${pp.disp.h}px`; // 縮めずに、図面の大きさのまま置く（拡大・縮小は外側で）
   const r = ppView.getBoundingClientRect();
-  pp.v = fitView(r.width, r.height, plan.w, plan.h);
+  pp.v = fitView(r.width, r.height, pp.disp.w, pp.disp.h);
   drawPins();
   applyView();
 }
 
 function applyView() {
   const r = ppView.getBoundingClientRect();
-  pp.v = clampView(pp.v, r.width, r.height, pp.plan.w, pp.plan.h);
+  pp.v = clampView(pp.v, r.width, r.height, pp.disp.w, pp.disp.h);
   ppLayer.style.transform = `translate(${pp.v.tx}px, ${pp.v.ty}px) scale(${pp.v.k})`;
   ppLayer.style.setProperty('--z', String(pp.v.k));
 }
@@ -2802,7 +2850,8 @@ function drawPins(nowId) {
   $('#pp-pins').innerHTML = st.photos.filter((p) => p.pin && p.pin.plan === pp.plan.id && nums.has(p.id)).map((p) => {
     const cols = p.marks.map(resolve).filter(Boolean).map((m) => m.color);
     const cls = p === pp.photo ? (p.id === nowId ? 'now' : '') : 'other';
-    return pinHtml(cols, nums.get(p.id)[0], cls, p.pin.x * pp.plan.w, p.pin.y * pp.plan.h);
+    const d = toDisp(p.pin.x, p.pin.y, pp.disp.rot);
+    return pinHtml(cols, nums.get(p.id)[0], cls, d.x * pp.disp.w, d.y * pp.disp.h);
   }).join('');
 }
 
@@ -2819,7 +2868,7 @@ $('#pp-tabs').addEventListener('click', (e) => {
   const id = e.target.dataset && e.target.dataset.plan;
   if (id) showPlan(st.plans.find((x) => x.id === id));
 });
-$('#pp-fit').addEventListener('click', () => { const r = ppView.getBoundingClientRect(); pp.v = fitView(r.width, r.height, pp.plan.w, pp.plan.h); applyView(); });
+$('#pp-fit').addEventListener('click', () => { const r = ppView.getBoundingClientRect(); pp.v = fitView(r.width, r.height, pp.disp.w, pp.disp.h); applyView(); });
 const zoomBy = (f) => { const r = ppView.getBoundingClientRect(); pp.v = zoomAt(pp.v, pp.v.k * f, r.width / 2, r.height / 2); applyView(); };
 $('#pp-in').addEventListener('click', () => zoomBy(1.6));
 $('#pp-out').addEventListener('click', () => zoomBy(1 / 1.6));
@@ -2861,8 +2910,9 @@ const ppUp = (e) => {
   if (pp.ptrs.size === 0) pp.start = null;
   if (e.type === 'pointerup' && was && !was.moved && pp.photo) {
     const [x, y] = local(e);
-    const at = toPlan(pp.v, x, y, pp.plan.w, pp.plan.h);
-    if (!at) return;
+    const atD = toPlan(pp.v, x, y, pp.disp.w, pp.disp.h);
+    if (!atD) return;
+    const at = fromDisp(atD.x, atD.y, pp.disp.rot);
     pp.photo.pin = { plan: pp.plan.id, x: at.x, y: at.y };
     st.pdfs = null;
     if (navigator.vibrate) navigator.vibrate(12);

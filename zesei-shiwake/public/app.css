@@ -299,3 +299,6 @@
 /* 払う画面では上の帯を固定せず、スクロールで隠れるようにする */
 body.sorting .topbar { position: relative; }
 #sorter { scroll-margin-top: 8px; }
+
+.opt label > span { flex: 1 1 0; min-width: 0; }
+.opt label > input[type=radio], .opt label > input[type=checkbox] { flex: none; }

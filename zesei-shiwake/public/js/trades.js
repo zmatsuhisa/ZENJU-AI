@@ -42,6 +42,7 @@ export const DEFAULT_SETTINGS = {
   fixedDate: '', // YYYY-MM-DD
   legend: true, // PDFの下に色の見本を入れる
   notesAfter: true, // 払ったあとに補足を入れる画面を出す
+  planRotate: 'cw', // 場所を付ける画面で横長の図面を回す：cw 右 / ccw 左 / none 回さない
 };
 
 export const MAX_WHEEL = 12;
@@ -103,6 +104,7 @@ export function normalizeSettings(s) {
     fixedDate: s && /^\d{4}-\d{2}-\d{2}$/.test(s.fixedDate || '') ? s.fixedDate : '',
     legend: !(s && s.legend === false),
     notesAfter: !(s && s.notesAfter === false),
+    planRotate: s && ['cw', 'ccw', 'none'].includes(s.planRotate) ? s.planRotate : 'cw',
     ver: SETTINGS_VER,
   };
 }

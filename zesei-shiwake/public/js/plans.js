@@ -88,3 +88,18 @@ export function toPlan(v, px, py, iw, ih) {
   const x = (px - v.tx) / v.k / iw, y = (py - v.ty) / v.k / ih;
   return x < 0 || x > 1 || y < 0 || y > 1 ? null : { x, y };
 }
+
+// ---- 図面を回して見せる（見え方だけ。場所はいつも回さない図面の上の割合で持つ） ----
+// rot: 'cw' 右に90度 / 'ccw' 左に90度 / '' 回さない
+export function toDisp(x, y, rot) {
+  if (rot === 'cw') return { x: 1 - y, y: x };
+  if (rot === 'ccw') return { x: y, y: 1 - x };
+  return { x, y };
+}
+export function fromDisp(x, y, rot) {
+  if (rot === 'cw') return { x: y, y: 1 - x };
+  if (rot === 'ccw') return { x: 1 - y, y: x };
+  return { x, y };
+}
+// 横長の図面だけ回す（縦長の画面で大きく見せるため）
+export const rotFor = (w, h, setting) => (w > h && (setting === 'cw' || setting === 'ccw') ? setting : '');

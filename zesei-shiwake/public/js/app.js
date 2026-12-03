@@ -3,7 +3,7 @@ import { loadSettings, saveSettings, normalizeSettings, cloneDefaults, wheelTrad
 import { wedgeIndex, wedgeMidDeg, rayToRect, isFlick, formatDate, parseYmd, labelText, orderForPdf, paginate, cellRects, fitImage, tradeGroups, safeName } from './layout.js';
 import { exifDate } from './exif.js';
 import { buildPdf } from './pdf.js';
-import { markNumbers, markKey, noteText, circled, plansWithPins, fitView, zoomAt, clampView, toPlan } from './plans.js';
+import { markNumbers, markKey, noteText, circled, plansWithPins, fitView, zoomAt, clampView, toPlan, toDisp, fromDisp, rotFor } from './plans.js';
 
 const $ = (s) => document.querySelector(s);
 // iPhone で画面全体が拡大されたままになり、図面の画面がはみ出すのを防ぐ（拡大は図面と写真の中だけでする）
@@ -923,6 +923,7 @@ function renderSettings() {
   $('#fixed-date').value = S.fixedDate || '';
   $('#legend').checked = S.legend;
   $('#notes-after').checked = S.notesAfter;
+  document.querySelectorAll('input[name=planRotate]').forEach((r) => { r.checked = r.value === S.planRotate; });
 }
 
 function saveS(rerender = true) {
@@ -1004,6 +1005,7 @@ document.querySelectorAll('input[name=dateMode]').forEach((r) => r.addEventListe
 $('#fixed-date').addEventListener('change', (e) => { S.fixedDate = e.target.value; if (S.fixedDate) S.dateMode = 'fixed'; saveS(); });
 $('#legend').addEventListener('change', (e) => { S.legend = e.target.checked; saveS(false); });
 $('#notes-after').addEventListener('change', (e) => { S.notesAfter = e.target.checked; saveS(false); });
+document.querySelectorAll('input[name=planRotate]').forEach((r) => r.addEventListener('change', () => { S.planRotate = r.value; saveS(false); }));
 
 /* ================= はじめ ================= */
 const toYmdInput = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1298,22 +1300,41 @@ $('#pp-resort').addEventListener('click', () => {
   if (i >= 0) resortPhoto(i);
 });
 
-function showPlan(plan) {
+// 回した図面の絵（一度作ったら取っておく）
+async function rotatedUrl(plan, rot) {
+  plan.rot = plan.rot || {};
+  if (plan.rot[rot]) return plan.rot[rot];
+  const img = await loadImg(plan.url);
+  const c = document.createElement('canvas');
+  c.width = plan.h; c.height = plan.w;
+  const g = c.getContext('2d');
+  if (rot === 'cw') { g.translate(plan.h, 0); g.rotate(Math.PI / 2); } else { g.translate(0, plan.w); g.rotate(-Math.PI / 2); }
+  g.drawImage(img, 0, 0);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+  c.width = c.height = 0;
+  return (plan.rot[rot] = URL.createObjectURL(blob));
+}
+
+async function showPlan(plan) {
   pp.plan = plan;
   $('#pp-tabs').innerHTML = usePlans().length > 1 ? usePlans().map((pl) =>
     `<button type="button" data-plan="${pl.id}" class="${pl.id === plan.id ? 'on' : ''}">${esc(pl.name)}</button>`).join('') : '';
-  ppImg.src = plan.url;
-  ppImg.width = plan.w; ppImg.height = plan.h;
-  ppImg.style.width = `${plan.w}px`; ppImg.style.height = `${plan.h}px`; // 縮めずに、図面の大きさのまま置く（拡大・縮小は外側で）
+  // スマホの縦長の画面で大きく見えるよう、横長の図面は設定の向きに回して見せる（場所は元の図面の位置で持つ）
+  const rot = rotFor(plan.w, plan.h, S.planRotate);
+  pp.disp = rot ? { rot, w: plan.h, h: plan.w } : { rot: '', w: plan.w, h: plan.h };
+  ppImg.src = rot ? await rotatedUrl(plan, rot) : plan.url;
+  if (pp.plan !== plan) return;
+  ppImg.width = pp.disp.w; ppImg.height = pp.disp.h;
+  ppImg.style.width = `${pp.disp.w}px`; ppImg.style.height = `${pp.disp.h}px`; // 縮めずに、図面の大きさのまま置く（拡大・縮小は外側で）
   const r = ppView.getBoundingClientRect();
-  pp.v = fitView(r.width, r.height, plan.w, plan.h);
+  pp.v = fitView(r.width, r.height, pp.disp.w, pp.disp.h);
   drawPins();
   applyView();
 }
 
 function applyView() {
   const r = ppView.getBoundingClientRect();
-  pp.v = clampView(pp.v, r.width, r.height, pp.plan.w, pp.plan.h);
+  pp.v = clampView(pp.v, r.width, r.height, pp.disp.w, pp.disp.h);
   ppLayer.style.transform = `translate(${pp.v.tx}px, ${pp.v.ty}px) scale(${pp.v.k})`;
   ppLayer.style.setProperty('--z', String(pp.v.k));
 }
@@ -1324,7 +1345,8 @@ function drawPins(nowId) {
   $('#pp-pins').innerHTML = st.photos.filter((p) => p.pin && p.pin.plan === pp.plan.id && nums.has(p.id)).map((p) => {
     const cols = p.marks.map(resolve).filter(Boolean).map((m) => m.color);
     const cls = p === pp.photo ? (p.id === nowId ? 'now' : '') : 'other';
-    return pinHtml(cols, nums.get(p.id)[0], cls, p.pin.x * pp.plan.w, p.pin.y * pp.plan.h);
+    const d = toDisp(p.pin.x, p.pin.y, pp.disp.rot);
+    return pinHtml(cols, nums.get(p.id)[0], cls, d.x * pp.disp.w, d.y * pp.disp.h);
   }).join('');
 }
 
@@ -1341,7 +1363,7 @@ $('#pp-tabs').addEventListener('click', (e) => {
   const id = e.target.dataset && e.target.dataset.plan;
   if (id) showPlan(st.plans.find((x) => x.id === id));
 });
-$('#pp-fit').addEventListener('click', () => { const r = ppView.getBoundingClientRect(); pp.v = fitView(r.width, r.height, pp.plan.w, pp.plan.h); applyView(); });
+$('#pp-fit').addEventListener('click', () => { const r = ppView.getBoundingClientRect(); pp.v = fitView(r.width, r.height, pp.disp.w, pp.disp.h); applyView(); });
 const zoomBy = (f) => { const r = ppView.getBoundingClientRect(); pp.v = zoomAt(pp.v, pp.v.k * f, r.width / 2, r.height / 2); applyView(); };
 $('#pp-in').addEventListener('click', () => zoomBy(1.6));
 $('#pp-out').addEventListener('click', () => zoomBy(1 / 1.6));
@@ -1383,8 +1405,9 @@ const ppUp = (e) => {
   if (pp.ptrs.size === 0) pp.start = null;
   if (e.type === 'pointerup' && was && !was.moved && pp.photo) {
     const [x, y] = local(e);
-    const at = toPlan(pp.v, x, y, pp.plan.w, pp.plan.h);
-    if (!at) return;
+    const atD = toPlan(pp.v, x, y, pp.disp.w, pp.disp.h);
+    if (!atD) return;
+    const at = fromDisp(atD.x, atD.y, pp.disp.rot);
     pp.photo.pin = { plan: pp.plan.id, x: at.x, y: at.y };
     st.pdfs = null;
     if (navigator.vibrate) navigator.vibrate(12);

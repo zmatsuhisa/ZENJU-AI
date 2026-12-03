@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { markNumbers, noteText, circled, plansWithPins, fitView, zoomAt, clampView, toPlan } from '../public/js/plans.js';
+import { markNumbers, noteText, circled, plansWithPins, fitView, zoomAt, clampView, toPlan, toDisp, fromDisp, rotFor } from '../public/js/plans.js';
 import { DEFAULT_TRADES, resolveMark, cloneDefaults, normalizeSettings, notesOf, parseNotes } from '../public/js/trades.js';
 const S = cloneDefaults();
 const res = (m) => resolveMark(m, S);
@@ -64,4 +64,18 @@ test('図面の拡大と移動', () => {
   // 図面の外は null
   assert.equal(toPlan(v, 200, 10, 800, 400), null);
   assert.deepEqual(toPlan(v, 400, 250, 800, 400), { x: 1, y: 1 });
+});
+
+test('図面を回して見せても、場所は元の図面の位置に戻る', () => {
+  for (const rot of ['cw', 'ccw', '']) {
+    for (const [x, y] of [[0.1, 0.2], [0.9, 0.3], [0.5, 0.5]]) {
+      const d = toDisp(x, y, rot), o = fromDisp(d.x, d.y, rot);
+      assert.ok(Math.abs(o.x - x) < 1e-9 && Math.abs(o.y - y) < 1e-9, rot);
+    }
+  }
+  assert.deepEqual(toDisp(0, 0, 'cw'), { x: 1, y: 0 }); // 左上 → 右上
+  assert.deepEqual(toDisp(1, 0, 'cw'), { x: 1, y: 1 }); // 右上 → 右下
+  assert.equal(rotFor(3000, 2000, 'cw'), 'cw');
+  assert.equal(rotFor(2000, 3000, 'cw'), ''); // 縦長の図面は回さない
+  assert.equal(rotFor(3000, 2000, ''), '');
 });
