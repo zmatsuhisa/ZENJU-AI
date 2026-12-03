@@ -1,6 +1,6 @@
 {
   "nodes": [
-    {"id":"vault","type":"text","x":0,"y":0,"width":300,"height":120,"color":"6","text":"## 🗂 Obsidian Vault\nこのリポジトリ（.md / .base / .canvas）"},
+    {"id":"vault","type":"text","x":0,"y":0,"width":300,"height":120,"color":"6","text":"## 🗂 Obsidian Vault\nobsidian-vault フォルダ（.md / .base / .canvas）"},
     {"id":"claude","type":"text","x":-460,"y":-20,"width":300,"height":160,"color":"5","text":"## 🤖 Claude Code\n公式プラグイン\n`obsidian@obsidian-skills`\n（.claude/settings.json で自動有効化）"},
     {"id":"cli","type":"text","x":-460,"y":220,"width":300,"height":120,"color":"4","text":"### obsidian CLI\n起動中のデスクトップ版を操作\n（v1.12〜 / PC ローカル）"},
     {"id":"headless","type":"text","x":460,"y":-20,"width":300,"height":140,"color":"3","text":"### Obsidian Headless (`ob`)\nアプリ不要で Sync / Publish\nNode.js 22+ ・ open beta"},

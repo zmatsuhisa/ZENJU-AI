@@ -13,20 +13,21 @@ MCP サーバーではなく「スキル」形式で、Claude 公式プラグイ
 
 ![[images/連携マップ.png]]
 
-## 導入済みの内容（このリポジトリ）
-- `.claude/settings.json` … マーケットプレイス登録＋プラグイン自動有効化。
+## 導入済みの内容
+- リポジトリ直下の `.claude/settings.json` … マーケットプレイス登録＋プラグイン自動有効化。
   このリポジトリで Claude Code を開くと、初回に「信頼しますか？」と聞かれるので許可すれば自動で入る
-- `CLAUDE.md` … Vault の使い方ルール
+- `obsidian-vault/` … 保管庫本体（社内ツール `gran-shogo/` とは分けてある）
+- `obsidian-vault/CLAUDE.md` … Vault の使い方ルール
 - `Home.md` / `Inbox/` / `Notes/` / `Templates/` … Vault の骨組み
 - `ノート一覧.base` … Bases の一覧ビュー（全ノート／未整理）
 - `連携マップ.canvas` … 構成図（Obsidian で開くと編集可）
 
 ## 自分の PC で使う手順
 1. Obsidian（v1.12 以降）をインストール
-2. このリポジトリを clone して「フォルダを保管庫として開く」で開く
+2. このリポジトリを clone し、`obsidian-vault` フォルダを「フォルダを保管庫として開く」で開く
 3. **設定 → 一般 → コマンドラインインターフェース** を ON（`obsidian` コマンドが使えるようになる）
 4. 設定 → コアプラグイン → **Bases** を ON
-5. ターミナルで Vault フォルダに移動して `claude` を起動
+5. ターミナルで `obsidian-vault` フォルダに移動して `claude` を起動
    - 手動で入れる場合：
      ```sh
      claude plugin marketplace add obsidianmd/obsidian-skills
@@ -50,8 +51,8 @@ MCP サーバーではなく「スキル」形式で、Claude 公式プラグイ
 ```sh
 npm install -g obsidian-headless   # Node.js 22+
 ob login                           # 自分のターミナルで実行（パスワードは Claude に渡さない）
-ob sync-setup --vault "ZENJU-AI" --path .
-ob sync --path .
+ob sync-setup --vault "ZENJU-AI" --path ./obsidian-vault
+ob sync --path ./obsidian-vault
 ```
 ※ 同じ端末でデスクトップ版 Sync と Headless Sync を併用しないこと（競合する）。
 
