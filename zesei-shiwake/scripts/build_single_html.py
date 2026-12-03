@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "public"
 # 依存される側から順に並べる
-ORDER = ["trades.js", "layout.js", "exif.js", "pdf.js", "plans.js", "app.js"]
+ORDER = ["trades.js", "layout.js", "exif.js", "pdf.js", "plans.js", "session.js", "app.js"]
 
 
 def replace_once(s: str, old: str, new: str) -> str:

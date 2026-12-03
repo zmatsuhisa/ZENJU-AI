@@ -847,13 +847,13 @@ body.sorting .topbar { position: relative; }
         <dt>読み込むとき</dt>
         <dd>写真を軽くするため、この端末の中で小さく作り直して使います。このとき、写真に入っている<b>撮影場所（位置情報）などの情報は消えます</b>。撮った日だけを読み取って、【業種】日付に使います。</dd>
         <dt>仕分けているあいだ</dt>
-        <dd>写真と仕分けは、この画面の中にだけあります。<b>画面を閉じたり読み込み直したりすると消えます</b>。端末にも残りません。必要なPDFは、閉じる前に保存してください。</dd>
+        <dd>写真・図面・仕分け・補足は、<b>この端末のブラウザの中にだけ</b>残します。LINE などへ共有して戻ったときや、アプリを開き直したときも続きから開けます。<b>「写真を全部消して最初から」で消えます</b>（図面は「図面を全部消す」）。</dd>
         <dt>PDFを作るとき</dt>
         <dd>PDFも、この端末の中で作ります。作るときに外へ送ることはありません。</dd>
         <dt>保存・共有するとき</dt>
         <dd>「保存」「共有」を押すと、PDFをこの端末の保存・共有の画面に渡します。Claude のアプリで開いているときは、Claude のアプリが保存・共有の画面を出します。LINE やメールで送ると、<b>送った相手と、送るのに使ったサービスにPDFが届きます</b>。送り先をよく確かめてください。</dd>
         <dt>この端末に残るもの</dt>
-        <dd>業者さんの名前・色・並び、PDFの設定、担当の名前だけです。<b>写真・図面・仕分け・物件の記号は残しません</b>。</dd>
+        <dd>業者さんの名前・色・並び、PDFの設定、担当の名前。それと、作業中の写真・図面・仕分け・補足・物件の記号（全部消すまで）。どれもこの端末の中だけで、外へは送りません。ほかの人のスマホからは見えません。</dd>
         <dt>外とのやりとり</dt>
         <dd>画面の文字の形（書体）を受け取るときだけ、Google のサーバーにつながります。写真や入力した内容は送りません。</dd>
         <dt>ほかの人に共有したとき</dt>
@@ -950,6 +950,7 @@ body.sorting .topbar { position: relative; }
         <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。先に補足を選び、場所をタップすると、業者さんの色の丸に番付の番号が付いて、そのまま元の画面に戻ります。</li>
         <li><b>図面の向き</b>…横長の図面は、スマホで大きく見えるよう縦に回して出します（場所やPDFの向きは変わりません）。回す向きは設定の「図面の向き」で変えられます。</li>
         <li><b>拡大・ずらす</b>…2本指で広げると拡大、1本指でずらせます。「＋」「－」「全体」でも変えられます。図面が何枚かあるときは、上のボタンで切り替えます。</li>
+        <li><b>戻る</b>…図面の画面の左下の「↶ 戻る」で、払ったのを取り消してその写真に戻ります。</li>
         <li><b>場所なし</b>…「場所なしで進む」で、場所を付けずに進めます。付けた場所は「場所を消す」で消せます。</li>
         <li><b>写真を大きく見る</b>…払う画面の写真の左上の小さな虫めがねで、写真を画面いっぱいに開きます。2本指か2回たたくと拡大します。</li>
         <li><b>付け直す</b>…一覧で写真をたたくと、図面と補足の画面が開きます。</li>
@@ -1010,6 +1011,7 @@ body.sorting .topbar { position: relative; }
     <div class="pp-tabs pp-planonly" id="pp-tabs"></div>
     <div class="pp-view pp-planonly" id="pp-view"><div class="pp-layer" id="pp-layer"><img id="pp-img" alt="図面" draggable="false"><div id="pp-pins"></div></div></div>
     <div class="pp-foot">
+      <button class="btn btn-sm pp-back" type="button" id="pp-back">↶ 戻る</button>
       <button class="btn btn-sm pp-planonly" type="button" id="pp-out" aria-label="小さく">－</button>
       <button class="btn btn-sm pp-planonly" type="button" id="pp-fit">全体</button>
       <button class="btn btn-sm pp-planonly" type="button" id="pp-in" aria-label="大きく">＋</button>
@@ -1520,6 +1522,52 @@ function fromDisp(x, y, rot) {
 // 横長の図面だけ回す（縦長の画面で大きく見せるため）
 const rotFor = (w, h, setting) => (w > h && (setting === 'cw' || setting === 'ccw') ? setting : '');
 
+// ---- session.js ----
+// 取り込んだ写真・図面・仕分けを、この端末のブラウザの中（IndexedDB）に残す。
+// LINE などへ共有して戻ったときにアプリが読み込み直されても、続きから開けるようにするため。
+// どこへも送らない。「写真を全部消して最初から」で消える。
+const IDB_NAME = 'zesei-shiwake', IDB_VER = 1;
+
+function idbOpen() {
+  return new Promise((ok, ng) => {
+    let req;
+    try { req = indexedDB.open(IDB_NAME, IDB_VER); } catch (e) { ng(e); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+      if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
+    };
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => ng(req.error);
+  });
+}
+
+let idbP = null;
+const idb = () => (idbP = idbP || idbOpen().catch(() => null));
+
+async function idbRun(store, mode, fn) {
+  const d = await idb();
+  if (!d) return null;
+  return new Promise((ok) => {
+    try {
+      const tx = d.transaction(store, mode);
+      const r = fn(tx.objectStore(store));
+      tx.oncomplete = () => ok(r && 'result' in r ? r.result : null);
+      tx.onerror = tx.onabort = () => ok(null);
+    } catch { ok(null); }
+  });
+}
+
+const putBlob = (key, blob) => idbRun('blobs', 'readwrite', (s) => s.put(blob, key));
+const getBlob = (key) => idbRun('blobs', 'readonly', (s) => s.get(key));
+const delBlob = (key) => idbRun('blobs', 'readwrite', (s) => s.delete(key));
+const putMeta = (meta) => idbRun('kv', 'readwrite', (s) => s.put(meta, 'meta'));
+const getMeta = () => idbRun('kv', 'readonly', (s) => s.get('meta'));
+async function clearAll() {
+  await idbRun('blobs', 'readwrite', (s) => s.clear());
+  await idbRun('kv', 'readwrite', (s) => s.clear());
+}
+
 // ---- app.js ----
 // 是正写真しわけ：画面の動き。写真はこの端末の中だけで扱い、どこへも送らない。
 const $ = (s) => document.querySelector(s);
@@ -1628,7 +1676,9 @@ async function readPhoto(file) {
     const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.86));
     c.width = c.height = 0;
     if (!blob) throw new Error('jpeg');
-    return { id: ++seq, url: URL.createObjectURL(blob), w, h, date, marks: [], excluded: false, decided: false, pin: null, note: { tags: [], text: '' } };
+    const id = ++seq;
+    putBlob(`p${id}`, blob);
+    return { id, url: URL.createObjectURL(blob), w, h, date, marks: [], excluded: false, decided: false, pin: null, note: { tags: [], text: '' } };
   } finally {
     URL.revokeObjectURL(src);
   }
@@ -1946,6 +1996,7 @@ function excludeCurrent() {
 
 function commit(p, next) {
   Object.assign(p, next);
+  saveSoon();
   st.pick = []; st.multi = 1; st.pdfs = null; redoing = false;
   if (navigator.vibrate) navigator.vibrate(10);
   st.cur = nextUndecided(st.cur);
@@ -1976,6 +2027,7 @@ function undo() {
   restore(h);
   st.multi = 1; st.pdfs = null;
   redoing = true;
+  saveSoon();
   renderSort(false);
 }
 
@@ -2493,7 +2545,9 @@ document.addEventListener('click', (e) => {
     ask('取り込んだ写真と仕分けを全部消しますか？', '全部消す').then((ok) => {
       if (!ok) return;
       st.photos.forEach((p) => URL.revokeObjectURL(p.url));
+      st.photos.forEach((p) => delBlob(`p${p.id}`));
       Object.assign(st, { photos: [], cur: -1, pick: [], multi: 1, history: [], pdfs: null });
+      saveSoon();
       location.hash = '#sort';
       route();
     });
@@ -2651,6 +2705,7 @@ async function canvasToPlan(cv, name, use) {
   cv = cropWhite(cv);
   const blob = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
   const plan = { id: `pl${++planSeq}`, name: planName(name), use, url: URL.createObjectURL(blob), w: cv.width, h: cv.height };
+  putBlob(plan.id, blob);
   cv.width = cv.height = 0;
   return plan;
 }
@@ -2710,6 +2765,7 @@ function openPlans() {
 }
 
 function renderPlans() {
+  saveSoon();
   $('#plan-items').innerHTML = st.plans.length ? st.plans.map((pl) => `
     <button type="button" class="plan-item${pl.use ? ' on' : ''}" data-pick="${pl.id}" aria-pressed="${pl.use}">
       <img src="${pl.url}" alt=""><span class="pn">${esc(pl.name)}</span><i class="pick" aria-hidden="true">${pl.use ? '✓' : ''}</i></button>`).join('')
@@ -2744,7 +2800,7 @@ $('#plan-clear').addEventListener('click', () => {
   ask('入れた図面を全部消しますか？（図面に付けた場所も消えます）', '全部消す').then((ok) => {
     if (!ok) return;
     st.photos.forEach((p) => { p.pin = null; });
-    st.plans.forEach((pl) => URL.revokeObjectURL(pl.url));
+    st.plans.forEach((pl) => { URL.revokeObjectURL(pl.url); delBlob(pl.id); });
     st.plans = []; st.pdfs = null;
     renderPlans();
   });
@@ -2818,6 +2874,7 @@ function finishPinPick() {
   if (p) {
     p.note = { tags: pp.words.filter((w) => pp.tags.has(w)), text: $('#pp-text').value.trim() };
     st.pdfs = null;
+    saveSoon();
   }
   closePinPick();
 }
@@ -2829,10 +2886,16 @@ $('#pp-tags').addEventListener('click', (e) => {
   e.target.classList.toggle('on', pp.tags.has(w));
 });
 $('#pp-done').addEventListener('click', finishPinPick);
+// 戻る：払ったところから取り消して、その写真に戻る（一覧から開いたときは何も変えずに閉じる）
+$('#pp-back').addEventListener('click', () => {
+  const from = pp.from;
+  closePinPick();
+  if (from !== 'list') undo();
+});
 $('#pp-text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); finishPinPick(); } });
 $('#pp-unpin').addEventListener('click', () => {
   if (!pp.photo) return;
-  pp.photo.pin = null; st.pdfs = null;
+  pp.photo.pin = null; st.pdfs = null; saveSoon();
   $('#pp-unpin').hidden = true;
   drawPins();
 });
@@ -3067,6 +3130,53 @@ vwView.addEventListener('wheel', (e) => {
 }, { passive: false });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#viewer').hidden) $('#viewer').hidden = true; });
 
+/* ================= 続きから開く（この端末の中に残す） ================= */
+let saveTimer = 0;
+function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 400); }
+function saveNow() {
+  clearTimeout(saveTimer);
+  return putMeta({
+    v: 1, seq, planSeq, cur: st.cur,
+    head: { code: $('#h-code').value, kind: $('#h-kind').value, date: $('#h-date').value },
+    photos: st.photos.map((p) => ({ id: p.id, w: p.w, h: p.h, date: p.date ? p.date.getTime() : null, marks: p.marks, excluded: p.excluded, decided: p.decided, pin: p.pin, note: p.note })),
+    plans: st.plans.map((pl) => ({ id: pl.id, name: pl.name, use: pl.use, w: pl.w, h: pl.h })),
+  });
+}
+// アプリから離れるとき（LINE などへ共有するとき）は、すぐ残す
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+window.addEventListener('pagehide', () => { saveNow(); });
+['#h-code', '#h-kind', '#h-date'].forEach((k) => $(k).addEventListener('change', saveSoon));
+
+async function restoreSession() {
+  const m = await getMeta();
+  if (!m || !Array.isArray(m.photos) || (!m.photos.length && !(m.plans || []).length)) return;
+  const photos = [];
+  for (const p of m.photos) {
+    const blob = await getBlob(`p${p.id}`);
+    if (!blob) continue;
+    photos.push({ ...p, url: URL.createObjectURL(blob), date: p.date ? new Date(p.date) : new Date(), note: p.note || { tags: [], text: '' } });
+  }
+  const plans = [];
+  for (const pl of m.plans || []) {
+    const blob = await getBlob(pl.id);
+    if (blob) plans.push({ ...pl, url: URL.createObjectURL(blob) });
+  }
+  if (st.photos.length || st.plans.length) return; // 読み込む間に新しく始めていたら、そちらを優先
+  st.photos = photos; st.plans = plans;
+  seq = Math.max(m.seq || 0, ...photos.map((p) => p.id), 0);
+  planSeq = Math.max(m.planSeq || 0, ...plans.map((pl) => +String(pl.id).slice(2) || 0), 0);
+  st.cur = photos.length ? Math.min(Math.max(0, m.cur | 0), photos.length - 1) : -1;
+  if (st.cur >= 0 && photos[st.cur].decided) st.cur = nextUndecided(st.cur);
+  if (m.head) {
+    if (m.head.code) $('#h-code').value = m.head.code;
+    if (m.head.kind) $('#h-kind').value = m.head.kind;
+    if (m.head.date) $('#h-date').value = m.head.date;
+  }
+  renderPlans();
+  route();
+  if (photos.length) toast(`前回の続きから開きました（写真 ${photos.length} 枚）`, 2600);
+}
+
 let resizeTimer;
 window.addEventListener('resize', () => {
   clearTimeout(resizeTimer);
@@ -3075,6 +3185,7 @@ window.addEventListener('resize', () => {
 fitFixed();
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitFixed);
 route();
+restoreSession();
 
 </script>
 </body>
