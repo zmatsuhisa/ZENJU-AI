@@ -77,6 +77,7 @@
           <div id="wlabels"></div>
           <div id="card" class="pcardx" role="img" aria-label="仕分ける写真">
             <img id="card-img" alt="" draggable="false">
+            <button class="czoom" id="card-zoom" type="button" aria-label="写真を大きく見る"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
             <div class="clabel" id="card-label"></div>
             <div class="cmode" id="card-mode" hidden></div>
           </div>
@@ -297,7 +298,7 @@
       <h3>番付・補足</h3>
       <ul>
         <li><b>番付</b>…業者さんごとに、取り込んだ順で①②…と自動で付きます（例：【クロス屋さん①】）。2つ・3つ選んだ写真は、業者さんごとに番号が付きます（例：【クロス屋さん③・クリーニング②】）。図面の丸にも同じ番号が入ります。</li>
-        <li><b>補足</b>…写真を払ったあとに出る画面で、よく使う言葉のボタン（はがれ・浮き など）をたたきます。いくつでも選べます。ほかのことは下の欄に書けます。「次へ」で決まります。</li>
+        <li><b>補足</b>…写真を払ったあとに出る画面で、よく使う言葉のボタン（はがれ・浮き など）をたたきます。いくつでも選べます。ほかのことは下の欄に書けます。図面があるときは、補足を選んでから図面の場所をタップすると、そのまま次の写真へ進みます（図面がないときは「決める」）。</li>
         <li>補足の言葉は、業者さんごとに違います。設定の各業者さんの下の欄で変えられます（「、」で区切る）。</li>
         <li><b>あとから入れる・直す</b>…一覧で写真をたたくと、同じ画面が開きます。補足・図面の場所を直して「決める」。業者さんを変えるときは「仕分けを直す」。</li>
         <li>払うたびに補足の画面を出したくないときは、設定の「補足」で外せます（図面があるときは場所を付けるので、いつも出ます）。</li>
@@ -309,9 +310,10 @@
       <h3>図面</h3>
       <ul>
         <li><b>図面を入れる</b>…はじめの画面の「図面を入れる」か、しわけの画面の「図面」から入れます。PDFでも、図面を撮った写真・スクショでも入れられます。PDFは1ページずつ1枚の図面になります（1階・2階など何枚でも）。</li>
-        <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。場所をタップすると、業者さんの色の丸に番付の番号が入って付きます（たたき直すと動きます）。補足を選んで「次へ」。</li>
+        <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。先に補足を選び、場所をタップすると、業者さんの色の丸に番付の番号が付いて、そのまま元の画面に戻ります。</li>
         <li><b>拡大・ずらす</b>…2本指で広げると拡大、1本指でずらせます。「＋」「－」「全体」でも変えられます。図面が何枚かあるときは、上のボタンで切り替えます。</li>
-        <li><b>場所なし</b>…場所をタップせずに「次へ」で進めます。付けた場所は「場所を消す」で消せます。</li>
+        <li><b>場所なし</b>…「場所なしで進む」で、場所を付けずに進めます。付けた場所は「場所を消す」で消せます。</li>
+        <li><b>写真を大きく見る</b>…払う画面の写真の左上の小さな虫めがねで、写真を画面いっぱいに開きます。2本指か2回たたくと拡大します。</li>
         <li><b>付け直す</b>…一覧で写真をたたくと、図面と補足の画面が開きます。</li>
         <li><b>使う図面を選ぶ</b>…PDFを入れると全ページが並びます。使う図面（1階平面図など）をたたいて選びます。もう一度たたくとはずれます。別の物件にするときは「図面を全部消す」。</li>
         <li>図面も写真と同じく、この端末の中だけで扱い、外へは送りません。</li>
@@ -361,8 +363,13 @@
   <div id="pinpick" class="pinpick" hidden>
     <div class="pp-head">
       <span class="pp-chip" id="pp-chip"></span>
-      <b id="pp-title">図面の場所を1回タップ</b>
+      <b id="pp-title">補足を選んで、場所をタップ</b>
       <span class="small muted pp-planonly">2本指で拡大・ずらす</span>
+    </div>
+    <div class="pp-notes">
+      <div class="pp-k">補足 <small>いくつでも選べます</small></div>
+      <div class="chips" id="pp-tags"></div>
+      <input type="text" id="pp-text" class="free" placeholder="ほかに書く（例：ドア上の角）" maxlength="40">
     </div>
     <div class="pp-tabs pp-planonly" id="pp-tabs"></div>
     <div class="pp-view pp-planonly" id="pp-view"><div class="pp-layer" id="pp-layer"><img id="pp-img" alt="図面" draggable="false"><div id="pp-pins"></div></div></div>
@@ -373,16 +380,17 @@
       <span class="spacer"></span>
       <button class="btn btn-sm" type="button" id="pp-unpin" hidden>場所を消す</button>
     </div>
-    <div class="pp-notes">
-      <div class="pp-k">補足 <small>いくつでも選べます</small></div>
-      <div class="chips" id="pp-tags"></div>
-      <input type="text" id="pp-text" class="free" placeholder="ほかに書く（例：ドア上の角）" maxlength="40">
-    </div>
     <div class="pp-foot">
       <button class="btn" type="button" id="pp-resort" hidden>仕分けを直す</button>
       <span class="spacer"></span>
-      <button class="btn-primary pp-done" type="button" id="pp-done">次へ</button>
+      <button class="btn pp-done" type="button" id="pp-done">場所なしで進む</button>
     </div>
+  </div>
+  <!-- 写真を大きく見る -->
+  <div id="viewer" class="viewer" hidden>
+    <div class="vw-view" id="vw-view"><img id="vw-img" alt="写真" draggable="false"></div>
+    <button class="list-drawer-close vw-close" id="vw-close" type="button" aria-label="閉じる">×</button>
+    <p class="vw-hint">2本指で拡大・2回たたくと拡大</p>
   </div>
   <input type="file" id="plan-file" accept="application/pdf,.pdf,image/*" multiple hidden>
 

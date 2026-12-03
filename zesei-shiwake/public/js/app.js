@@ -299,7 +299,7 @@ const allNums = () => markNumbers(st.photos, S.trades, resolve);
 let drag = null, taps = 0, tapTimer = 0, pressTimer = 0, redoing = false;
 
 card.addEventListener('pointerdown', (e) => {
-  if (e.button > 0) return;
+  if (e.button > 0 || e.target.closest('.czoom')) return;
   card.setPointerCapture(e.pointerId);
   card.classList.remove('anim');
   drag = { x0: e.clientX, y0: e.clientY, t0: performance.now(), dx: 0, dy: 0, moved: false };
@@ -1195,9 +1195,10 @@ function openPinPick(p, from = 'sort') {
   $('#pp-chip').innerHTML = `${pinHtml(marks.map((m) => m.color), nums[0], 'chip')}${esc(numbered(marks, nums).join('・'))}`;
   const hasPlan = usePlans().length > 0;
   $('#pinpick').classList.toggle('noplan', !hasPlan);
-  $('#pp-title').textContent = hasPlan ? '場所をタップ・補足を選ぶ' : '補足を選ぶ';
+  $('#pp-title').textContent = hasPlan ? '補足を選んで、場所をタップ' : '補足を選ぶ';
   $('#pp-resort').hidden = from !== 'list';
-  $('#pp-done').textContent = from === 'list' ? '決める' : '次へ';
+  // 図面があるときは、場所をタップした時点で閉じる。このボタンは場所を付けないときだけ
+  $('#pp-done').textContent = hasPlan ? (p.pin ? '場所はそのままで閉じる' : '場所なしで進む') : '決める';
   // 補足：選んだ業者さんの言葉をまとめて並べる（前に選んだ言葉も出す）
   const words = [];
   for (const m of p.marks) {
@@ -1355,6 +1356,7 @@ const ppUp = (e) => {
     if (navigator.vibrate) navigator.vibrate(12);
     drawPins(pp.photo.id);
     $('#pp-unpin').hidden = false;
+    setTimeout(finishPinPick, 260); // 場所をタップしたら、補足も入れて元の画面へ
   }
 };
 ppView.addEventListener('pointerup', ppUp);
@@ -1383,6 +1385,80 @@ function renderPlanOverview() {
           .replace('style="', `style="left:${(p.x * 100).toFixed(3)}%;top:${(p.y * 100).toFixed(3)}%;`)).join('')}
       </div><span class="pn">${esc(plan.name)}</span></div>`).join('')}</div></div>`;
 }
+
+/* ================= 写真を大きく見る ================= */
+const vw = { v: null, w: 0, h: 0, ptrs: new Map(), start: null, pinch: null, lastTap: 0 };
+const vwView = $('#vw-view'), vwImg = $('#vw-img');
+$('#card-zoom').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const p = curPhoto();
+  if (p) openViewer(p);
+});
+function openViewer(p) {
+  vw.w = p.w; vw.h = p.h;
+  vwImg.src = p.url; vwImg.style.width = `${p.w}px`; vwImg.style.height = `${p.h}px`;
+  $('#viewer').hidden = false;
+  const r = vwView.getBoundingClientRect();
+  vw.v = fitView(r.width, r.height, p.w, p.h);
+  vwApply();
+}
+function vwApply() {
+  const r = vwView.getBoundingClientRect();
+  vw.v = clampView(vw.v, r.width, r.height, vw.w, vw.h);
+  vwImg.style.transform = `translate(${vw.v.tx}px, ${vw.v.ty}px) scale(${vw.v.k})`;
+}
+$('#vw-close').addEventListener('click', () => { $('#viewer').hidden = true; });
+const vwLocal = (e) => { const r = vwView.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+vwView.addEventListener('pointerdown', (e) => {
+  vwView.setPointerCapture(e.pointerId);
+  vw.ptrs.set(e.pointerId, vwLocal(e));
+  if (vw.ptrs.size === 1) vw.start = { p: vwLocal(e), v: { ...vw.v }, moved: false };
+  if (vw.ptrs.size === 2) {
+    const [a, b] = [...vw.ptrs.values()];
+    vw.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), v: { ...vw.v }, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+    vw.start = null;
+  }
+});
+vwView.addEventListener('pointermove', (e) => {
+  if (!vw.ptrs.has(e.pointerId)) return;
+  vw.ptrs.set(e.pointerId, vwLocal(e));
+  if (vw.pinch && vw.ptrs.size >= 2) {
+    const [a, b] = [...vw.ptrs.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const z = zoomAt(vw.pinch.v, vw.pinch.v.k * (d / vw.pinch.d), vw.pinch.c[0], vw.pinch.c[1]);
+    vw.v = { k: z.k, tx: z.tx + c[0] - vw.pinch.c[0], ty: z.ty + c[1] - vw.pinch.c[1] };
+    vwApply();
+  } else if (vw.start) {
+    const [x, y] = vwLocal(e), dx = x - vw.start.p[0], dy = y - vw.start.p[1];
+    if (Math.hypot(dx, dy) > 8) vw.start.moved = true;
+    if (vw.start.moved) { vw.v = { ...vw.start.v, tx: vw.start.v.tx + dx, ty: vw.start.v.ty + dy }; vwApply(); }
+  }
+});
+const vwUp = (e) => {
+  if (!vw.ptrs.has(e.pointerId)) return;
+  const was = vw.start;
+  vw.ptrs.delete(e.pointerId);
+  if (vw.ptrs.size < 2) vw.pinch = null;
+  if (vw.ptrs.size === 0) vw.start = null;
+  if (e.type === 'pointerup' && was && !was.moved) {
+    const now = performance.now();
+    if (now - vw.lastTap < 320) { // 2回たたく：全体なら2.5倍、拡大中なら全体へ
+      const r = vwView.getBoundingClientRect(), fit = fitView(r.width, r.height, vw.w, vw.h);
+      const [x, y] = vwLocal(e);
+      vw.v = vw.v.k > fit.k * 1.05 ? fit : zoomAt(vw.v, fit.k * 2.5, x, y);
+      vwApply(); vw.lastTap = 0;
+    } else vw.lastTap = now;
+  }
+};
+vwView.addEventListener('pointerup', vwUp);
+vwView.addEventListener('pointercancel', vwUp);
+vwView.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const [x, y] = vwLocal(e);
+  vw.v = zoomAt(vw.v, vw.v.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), x, y);
+  vwApply();
+}, { passive: false });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#viewer').hidden) $('#viewer').hidden = true; });
 
 let resizeTimer;
 window.addEventListener('resize', () => {

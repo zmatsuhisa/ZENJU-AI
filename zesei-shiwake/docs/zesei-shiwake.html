@@ -387,7 +387,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .pcardx.anim { transition: transform .22s ease-out, opacity .22s ease-out; }
 .pcardx img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
 .clabel {
-  position: absolute; left: 6px; top: 6px; max-width: calc(100% - 12px);
+  position: absolute; left: 40px; top: 6px; max-width: calc(100% - 46px);
   background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   color: #111; font-weight: 700; font-size: 11.5px; letter-spacing: .06em; padding: 2px 9px; border-radius: 6px; pointer-events: none;
 }
@@ -570,7 +570,8 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 .pp-k { font-weight: 700; font-size: 13px; }
 .pp-k small { font-weight: 500; color: var(--muted); margin-left: 4px; }
 .pp-notes .free { margin-top: 0; background: #fff; }
-.pp-done { min-width: 120px; padding: 12px 28px; font-size: 14px; }
+.pp-done { padding: 10px 18px; font-size: 12px; }
+.pinpick.noplan .pp-done { border: 0; background: var(--grad-orange); color: #fff; padding: 12px 32px; font-size: 14px; box-shadow: 0 3px 10px rgba(247,137,10,.35); }
 /* 図面がないときは、下から出る小さな画面にする */
 .pinpick.noplan { top: auto; background: #fff; border-radius: 20px 20px 0 0; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35), 0 -6px 24px rgba(0,0,0,.15); }
 .pinpick.noplan .pp-planonly { display: none !important; }
@@ -601,6 +602,20 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
 /* 写真の左上：補足の行 */
 .lnote { display: block; font-weight: 500; color: #333; }
 .trow .tnotes { flex-basis: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font-size: 12px; color: var(--ink-2); }
+
+/* 写真の左上：目立たない拡大ボタン */
+.czoom { position: absolute; left: 6px; top: 6px; z-index: 2; width: 28px; height: 28px; padding: 4px; border: 0; border-radius: 8px;
+  background: rgba(255,255,255,.55); color: rgba(39,39,39,.7); display: grid; place-items: center; }
+.czoom svg { width: 18px; height: 18px; }
+.czoom:hover, .czoom:focus-visible { background: rgba(255,255,255,.9); color: var(--ink); }
+/* 写真を大きく見る画面 */
+.viewer { position: fixed; inset: 0; z-index: 55; background: #141414; }
+.vw-view { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
+.vw-view img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none !important; user-select: none; -webkit-user-select: none; }
+.vw-close { position: absolute; right: max(12px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); }
+.vw-hint { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); margin: 0; text-align: center; color: rgba(255,255,255,.6); font-size: 12px; pointer-events: none; }
+/* iPhone は16pxより小さい入力欄をたたくと画面を拡大するので、スマホでは16pxにする */
+@media (max-width: 760px) { input[type=text], input[type=date], input:not([type]), select, textarea { font-size: 16px; } }
 
 </style>
 </head>
@@ -664,6 +679,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
           <div id="wlabels"></div>
           <div id="card" class="pcardx" role="img" aria-label="仕分ける写真">
             <img id="card-img" alt="" draggable="false">
+            <button class="czoom" id="card-zoom" type="button" aria-label="写真を大きく見る"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
             <div class="clabel" id="card-label"></div>
             <div class="cmode" id="card-mode" hidden></div>
           </div>
@@ -884,7 +900,7 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
       <h3>番付・補足</h3>
       <ul>
         <li><b>番付</b>…業者さんごとに、取り込んだ順で①②…と自動で付きます（例：【クロス屋さん①】）。2つ・3つ選んだ写真は、業者さんごとに番号が付きます（例：【クロス屋さん③・クリーニング②】）。図面の丸にも同じ番号が入ります。</li>
-        <li><b>補足</b>…写真を払ったあとに出る画面で、よく使う言葉のボタン（はがれ・浮き など）をたたきます。いくつでも選べます。ほかのことは下の欄に書けます。「次へ」で決まります。</li>
+        <li><b>補足</b>…写真を払ったあとに出る画面で、よく使う言葉のボタン（はがれ・浮き など）をたたきます。いくつでも選べます。ほかのことは下の欄に書けます。図面があるときは、補足を選んでから図面の場所をタップすると、そのまま次の写真へ進みます（図面がないときは「決める」）。</li>
         <li>補足の言葉は、業者さんごとに違います。設定の各業者さんの下の欄で変えられます（「、」で区切る）。</li>
         <li><b>あとから入れる・直す</b>…一覧で写真をたたくと、同じ画面が開きます。補足・図面の場所を直して「決める」。業者さんを変えるときは「仕分けを直す」。</li>
         <li>払うたびに補足の画面を出したくないときは、設定の「補足」で外せます（図面があるときは場所を付けるので、いつも出ます）。</li>
@@ -896,9 +912,10 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
       <h3>図面</h3>
       <ul>
         <li><b>図面を入れる</b>…はじめの画面の「図面を入れる」か、しわけの画面の「図面」から入れます。PDFでも、図面を撮った写真・スクショでも入れられます。PDFは1ページずつ1枚の図面になります（1階・2階など何枚でも）。</li>
-        <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。場所をタップすると、業者さんの色の丸に番付の番号が入って付きます（たたき直すと動きます）。補足を選んで「次へ」。</li>
+        <li><b>場所を付ける</b>…図面が入っていると、写真を払ったあとに図面が開きます。先に補足を選び、場所をタップすると、業者さんの色の丸に番付の番号が付いて、そのまま元の画面に戻ります。</li>
         <li><b>拡大・ずらす</b>…2本指で広げると拡大、1本指でずらせます。「＋」「－」「全体」でも変えられます。図面が何枚かあるときは、上のボタンで切り替えます。</li>
-        <li><b>場所なし</b>…場所をタップせずに「次へ」で進めます。付けた場所は「場所を消す」で消せます。</li>
+        <li><b>場所なし</b>…「場所なしで進む」で、場所を付けずに進めます。付けた場所は「場所を消す」で消せます。</li>
+        <li><b>写真を大きく見る</b>…払う画面の写真の左上の小さな虫めがねで、写真を画面いっぱいに開きます。2本指か2回たたくと拡大します。</li>
         <li><b>付け直す</b>…一覧で写真をたたくと、図面と補足の画面が開きます。</li>
         <li><b>使う図面を選ぶ</b>…PDFを入れると全ページが並びます。使う図面（1階平面図など）をたたいて選びます。もう一度たたくとはずれます。別の物件にするときは「図面を全部消す」。</li>
         <li>図面も写真と同じく、この端末の中だけで扱い、外へは送りません。</li>
@@ -948,8 +965,13 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
   <div id="pinpick" class="pinpick" hidden>
     <div class="pp-head">
       <span class="pp-chip" id="pp-chip"></span>
-      <b id="pp-title">図面の場所を1回タップ</b>
+      <b id="pp-title">補足を選んで、場所をタップ</b>
       <span class="small muted pp-planonly">2本指で拡大・ずらす</span>
+    </div>
+    <div class="pp-notes">
+      <div class="pp-k">補足 <small>いくつでも選べます</small></div>
+      <div class="chips" id="pp-tags"></div>
+      <input type="text" id="pp-text" class="free" placeholder="ほかに書く（例：ドア上の角）" maxlength="40">
     </div>
     <div class="pp-tabs pp-planonly" id="pp-tabs"></div>
     <div class="pp-view pp-planonly" id="pp-view"><div class="pp-layer" id="pp-layer"><img id="pp-img" alt="図面" draggable="false"><div id="pp-pins"></div></div></div>
@@ -960,16 +982,17 @@ button.stat:hover { box-shadow: var(--shadow-hover); }
       <span class="spacer"></span>
       <button class="btn btn-sm" type="button" id="pp-unpin" hidden>場所を消す</button>
     </div>
-    <div class="pp-notes">
-      <div class="pp-k">補足 <small>いくつでも選べます</small></div>
-      <div class="chips" id="pp-tags"></div>
-      <input type="text" id="pp-text" class="free" placeholder="ほかに書く（例：ドア上の角）" maxlength="40">
-    </div>
     <div class="pp-foot">
       <button class="btn" type="button" id="pp-resort" hidden>仕分けを直す</button>
       <span class="spacer"></span>
-      <button class="btn-primary pp-done" type="button" id="pp-done">次へ</button>
+      <button class="btn pp-done" type="button" id="pp-done">場所なしで進む</button>
     </div>
+  </div>
+  <!-- 写真を大きく見る -->
+  <div id="viewer" class="viewer" hidden>
+    <div class="vw-view" id="vw-view"><img id="vw-img" alt="写真" draggable="false"></div>
+    <button class="list-drawer-close vw-close" id="vw-close" type="button" aria-label="閉じる">×</button>
+    <p class="vw-hint">2本指で拡大・2回たたくと拡大</p>
   </div>
   <input type="file" id="plan-file" accept="application/pdf,.pdf,image/*" multiple hidden>
 
@@ -1642,20 +1665,34 @@ function drawWheel(box, svgEl, labelsEl) {
     + `<rect x="${band}" y="${band}" width="${w - band * 2}" height="${h - band * 2}" rx="${hole}" fill="#000"/></mask></defs>`
     + `<g class="tint">${svg}</g><g class="band" mask="url(#${m})">${svg}</g>`;
   // 名前は帯の中に。左右の帯は縦書き
+  // 名前は帯の中に。左右の帯は縦書き。色の区切りの間に入りきらないときは「さん」を省き、それでも長ければ字を小さくする
+  const hit = (deg) => { const q = rayToRect(deg, w, h); return { x: cx + q.x, y: cy + q.y }; };
   labelsEl.innerHTML = trades.map((t, i) => {
+    const a0 = -90 + (360 / n) * i, a1 = a0 + 360 / n;
     const pt = rayToRect(wedgeMidDeg(i, n), w, h);
     const ex = cx + pt.x, ey = cy + pt.y;
     const side = Math.abs(Math.abs(pt.x) - w / 2) < 0.5; // 左右の縁に当たる
-    let x, y;
+    // この色が縁にかかっている長さ（角をまたぐときは角まで）
+    const p0 = hit(a0), p1 = hit(a1);
+    let lo, hi;
     if (side) {
-      x = ex < cx ? band / 2 : w - band / 2;
-      y = Math.min(h - band - 50, Math.max(band + 50, ey));
+      const onSide = (q) => Math.abs(q.x - (ex < cx ? 0 : w)) < 0.5;
+      const ys = [p0, p1].map((q) => (onSide(q) ? q.y : q.y < cy ? 0 : h));
+      lo = Math.max(band * 0.55, Math.min(...ys)); hi = Math.min(h - band * 0.55, Math.max(...ys));
     } else {
-      y = ey < cy ? band / 2 : h - band / 2;
-      x = Math.min(w - band - 60, Math.max(band + 60, ex));
+      const onEdge = (q) => Math.abs(q.y - (ey < cy ? 0 : h)) < 0.5;
+      const xs = [p0, p1].map((q) => (onEdge(q) ? q.x : q.x < cx ? 0 : w));
+      lo = Math.max(band * 0.55, Math.min(...xs)); hi = Math.min(w - band * 0.55, Math.max(...xs));
     }
+    const room = Math.max(24, hi - lo - 14);
+    let name = t.name, fs = 12;
+    const need = (txt, f) => Array.from(txt).length * f * (side ? 1.32 : 1.22);
+    if (need(name, fs) > room && /さん$/.test(name)) name = name.replace(/さん$/, '');
+    while (fs > 9 && need(name, fs) > room) fs -= 0.5;
+    const x = side ? (ex < cx ? band / 2 : w - band / 2) : (lo + hi) / 2;
+    const y = side ? (lo + hi) / 2 : (ey < cy ? band / 2 : h - band / 2);
     const tc = textColorOn(t.color);
-    return `<span class="wlabel${side ? ' tate' : ''}" data-i="${i}" style="left:${x}px;top:${y}px;--t:${tc};--s:${tc === '#ffffff' ? 'rgba(0,0,0,.4)' : 'rgba(255,255,255,.6)'}">${esc(t.name)}</span>`;
+    return `<span class="wlabel${side ? ' tate' : ''}" data-i="${i}" title="${esc(t.name)}" style="left:${x}px;top:${y}px;font-size:${fs}px;--t:${tc};--s:${tc === '#ffffff' ? 'rgba(0,0,0,.4)' : 'rgba(255,255,255,.6)'}">${esc(name)}</span>`;
   }).join('');
 }
 
@@ -1729,7 +1766,7 @@ const allNums = () => markNumbers(st.photos, S.trades, resolve);
 let drag = null, taps = 0, tapTimer = 0, pressTimer = 0, redoing = false;
 
 card.addEventListener('pointerdown', (e) => {
-  if (e.button > 0) return;
+  if (e.button > 0 || e.target.closest('.czoom')) return;
   card.setPointerCapture(e.pointerId);
   card.classList.remove('anim');
   drag = { x0: e.clientX, y0: e.clientY, t0: performance.now(), dx: 0, dy: 0, moved: false };
@@ -2625,9 +2662,10 @@ function openPinPick(p, from = 'sort') {
   $('#pp-chip').innerHTML = `${pinHtml(marks.map((m) => m.color), nums[0], 'chip')}${esc(numbered(marks, nums).join('・'))}`;
   const hasPlan = usePlans().length > 0;
   $('#pinpick').classList.toggle('noplan', !hasPlan);
-  $('#pp-title').textContent = hasPlan ? '場所をタップ・補足を選ぶ' : '補足を選ぶ';
+  $('#pp-title').textContent = hasPlan ? '補足を選んで、場所をタップ' : '補足を選ぶ';
   $('#pp-resort').hidden = from !== 'list';
-  $('#pp-done').textContent = from === 'list' ? '決める' : '次へ';
+  // 図面があるときは、場所をタップした時点で閉じる。このボタンは場所を付けないときだけ
+  $('#pp-done').textContent = hasPlan ? (p.pin ? '場所はそのままで閉じる' : '場所なしで進む') : '決める';
   // 補足：選んだ業者さんの言葉をまとめて並べる（前に選んだ言葉も出す）
   const words = [];
   for (const m of p.marks) {
@@ -2785,6 +2823,7 @@ const ppUp = (e) => {
     if (navigator.vibrate) navigator.vibrate(12);
     drawPins(pp.photo.id);
     $('#pp-unpin').hidden = false;
+    setTimeout(finishPinPick, 260); // 場所をタップしたら、補足も入れて元の画面へ
   }
 };
 ppView.addEventListener('pointerup', ppUp);
@@ -2813,6 +2852,80 @@ function renderPlanOverview() {
           .replace('style="', `style="left:${(p.x * 100).toFixed(3)}%;top:${(p.y * 100).toFixed(3)}%;`)).join('')}
       </div><span class="pn">${esc(plan.name)}</span></div>`).join('')}</div></div>`;
 }
+
+/* ================= 写真を大きく見る ================= */
+const vw = { v: null, w: 0, h: 0, ptrs: new Map(), start: null, pinch: null, lastTap: 0 };
+const vwView = $('#vw-view'), vwImg = $('#vw-img');
+$('#card-zoom').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const p = curPhoto();
+  if (p) openViewer(p);
+});
+function openViewer(p) {
+  vw.w = p.w; vw.h = p.h;
+  vwImg.src = p.url; vwImg.style.width = `${p.w}px`; vwImg.style.height = `${p.h}px`;
+  $('#viewer').hidden = false;
+  const r = vwView.getBoundingClientRect();
+  vw.v = fitView(r.width, r.height, p.w, p.h);
+  vwApply();
+}
+function vwApply() {
+  const r = vwView.getBoundingClientRect();
+  vw.v = clampView(vw.v, r.width, r.height, vw.w, vw.h);
+  vwImg.style.transform = `translate(${vw.v.tx}px, ${vw.v.ty}px) scale(${vw.v.k})`;
+}
+$('#vw-close').addEventListener('click', () => { $('#viewer').hidden = true; });
+const vwLocal = (e) => { const r = vwView.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+vwView.addEventListener('pointerdown', (e) => {
+  vwView.setPointerCapture(e.pointerId);
+  vw.ptrs.set(e.pointerId, vwLocal(e));
+  if (vw.ptrs.size === 1) vw.start = { p: vwLocal(e), v: { ...vw.v }, moved: false };
+  if (vw.ptrs.size === 2) {
+    const [a, b] = [...vw.ptrs.values()];
+    vw.pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), v: { ...vw.v }, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+    vw.start = null;
+  }
+});
+vwView.addEventListener('pointermove', (e) => {
+  if (!vw.ptrs.has(e.pointerId)) return;
+  vw.ptrs.set(e.pointerId, vwLocal(e));
+  if (vw.pinch && vw.ptrs.size >= 2) {
+    const [a, b] = [...vw.ptrs.values()];
+    const d = Math.hypot(a[0] - b[0], a[1] - b[1]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const z = zoomAt(vw.pinch.v, vw.pinch.v.k * (d / vw.pinch.d), vw.pinch.c[0], vw.pinch.c[1]);
+    vw.v = { k: z.k, tx: z.tx + c[0] - vw.pinch.c[0], ty: z.ty + c[1] - vw.pinch.c[1] };
+    vwApply();
+  } else if (vw.start) {
+    const [x, y] = vwLocal(e), dx = x - vw.start.p[0], dy = y - vw.start.p[1];
+    if (Math.hypot(dx, dy) > 8) vw.start.moved = true;
+    if (vw.start.moved) { vw.v = { ...vw.start.v, tx: vw.start.v.tx + dx, ty: vw.start.v.ty + dy }; vwApply(); }
+  }
+});
+const vwUp = (e) => {
+  if (!vw.ptrs.has(e.pointerId)) return;
+  const was = vw.start;
+  vw.ptrs.delete(e.pointerId);
+  if (vw.ptrs.size < 2) vw.pinch = null;
+  if (vw.ptrs.size === 0) vw.start = null;
+  if (e.type === 'pointerup' && was && !was.moved) {
+    const now = performance.now();
+    if (now - vw.lastTap < 320) { // 2回たたく：全体なら2.5倍、拡大中なら全体へ
+      const r = vwView.getBoundingClientRect(), fit = fitView(r.width, r.height, vw.w, vw.h);
+      const [x, y] = vwLocal(e);
+      vw.v = vw.v.k > fit.k * 1.05 ? fit : zoomAt(vw.v, fit.k * 2.5, x, y);
+      vwApply(); vw.lastTap = 0;
+    } else vw.lastTap = now;
+  }
+};
+vwView.addEventListener('pointerup', vwUp);
+vwView.addEventListener('pointercancel', vwUp);
+vwView.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const [x, y] = vwLocal(e);
+  vw.v = zoomAt(vw.v, vw.v.k * (e.deltaY < 0 ? 1.15 : 1 / 1.15), x, y);
+  vwApply();
+}, { passive: false });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#viewer').hidden) $('#viewer').hidden = true; });
 
 let resizeTimer;
 window.addEventListener('resize', () => {
