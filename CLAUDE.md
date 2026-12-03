@@ -22,3 +22,8 @@
 - 1つの課題 = 1つのブランチ = 1つの PR。課題は GitHub の Issue にある。
 - 精度に関わる変更は、変更前後の採点結果（run_labeled.sh の出力）を PR に書く。
 - 見た目を変えたら、PC（1440px）とスマホ（390px）で画面を撮って確かめる。
+
+## Obsidian 保管庫（`obsidian-vault/`）
+- メモ・調べ物は `obsidian-vault/`（Obsidian で開くフォルダ）に置く。使い方は `obsidian-vault/CLAUDE.md` と `obsidian-vault/docs/Obsidian連携ガイド.md`。
+- Obsidian 公式スキル `obsidian@obsidian-skills` は `.claude/settings.json` で自動有効化している。
+- 上の「必ず守ること」は保管庫にも当てはまる（お客様情報をノートに書かない）。

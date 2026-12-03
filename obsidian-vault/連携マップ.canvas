@@ -1,0 +1,18 @@
+{
+  "nodes": [
+    {"id":"vault","type":"text","x":0,"y":0,"width":300,"height":120,"color":"6","text":"## 🗂 Obsidian Vault\nobsidian-vault フォルダ（.md / .base / .canvas）"},
+    {"id":"claude","type":"text","x":-460,"y":-20,"width":300,"height":160,"color":"5","text":"## 🤖 Claude Code\n公式プラグイン\n`obsidian@obsidian-skills`\n（.claude/settings.json で自動有効化）"},
+    {"id":"cli","type":"text","x":-460,"y":220,"width":300,"height":120,"color":"4","text":"### obsidian CLI\n起動中のデスクトップ版を操作\n（v1.12〜 / PC ローカル）"},
+    {"id":"headless","type":"text","x":460,"y":-20,"width":300,"height":140,"color":"3","text":"### Obsidian Headless (`ob`)\nアプリ不要で Sync / Publish\nNode.js 22+ ・ open beta"},
+    {"id":"git","type":"text","x":0,"y":220,"width":300,"height":120,"color":"2","text":"### GitHub\nzenju-ai リポジトリで\nバージョン管理・クラウド作業"},
+    {"id":"devices","type":"text","x":460,"y":220,"width":300,"height":120,"color":"1","text":"### 📱 スマホ / PC の Obsidian\nObsidian Sync で同期"}
+  ],
+  "edges": [
+    {"id":"e1","fromNode":"claude","fromSide":"right","toNode":"vault","toSide":"left","label":"ファイルを直接読み書き"},
+    {"id":"e2","fromNode":"claude","fromSide":"bottom","toNode":"cli","toSide":"top","label":"検索・バックリンク"},
+    {"id":"e3","fromNode":"cli","fromSide":"right","toNode":"vault","toSide":"bottom"},
+    {"id":"e4","fromNode":"vault","fromSide":"right","toNode":"headless","toSide":"left","label":"ob sync"},
+    {"id":"e5","fromNode":"headless","fromSide":"bottom","toNode":"devices","toSide":"top"},
+    {"id":"e6","fromNode":"vault","fromSide":"bottom","toNode":"git","toSide":"top","label":"git push"}
+  ]
+}

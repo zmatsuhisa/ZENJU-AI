@@ -1,3 +1,10 @@
 node_modules/
 .env
 .DS_Store
+
+# Obsidian: 端末ごとに変わる状態ファイルは共有しない
+**/.obsidian/workspace.json
+**/.obsidian/workspace-mobile.json
+**/.obsidian/cache
+**/.trash/
+**/.claude/settings.local.json
