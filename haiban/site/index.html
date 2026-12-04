@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>フロアタイル廃番 代替候補</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 実務の提案資料。落ち着いて、判断材料がすぐ読める
+   IDEA: 見本帳の差し替えページ。廃番チップに朱の「廃番」印、右に新見本帳の候補チップ3枚
+   PICTURE: 1行=旧チップ→候補3チップの帯。上部に※分類の構成バー
+   COLOUR and TYPE: 白地・墨 #1c1b19、朱印 #c8322b、後継の緑青 #2d6e62。Zen Kaku Gothic New + Noto Sans JP
+   LAYOUT: 見出し+構成バー、分類タブ・検索、カード列。600px以下は縦積み */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141413);--ink:light-dark(#1c1b19,#ecebe6);--mut:light-dark(#6b6862,#a3a09a);--line:light-dark(#e4e1da,#33322f);--pan:light-dark(#f5f3ee,#1d1c1a);--red:light-dark(#c8322b,#ff6b5e);--grn:light-dark(#2d6e62,#6cc3b1);--n0:light-dark(#8a8780,#77746e);--n1:light-dark(#c8322b,#e0574c);--n2:light-dark(#d08a1c,#e3a640);--n3:light-dark(#2d6e62,#4fa392);--n4:light-dark(#3b5ea8,#7895d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.zk{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4.2vw,46px);line-height:1.1;margin:0 0 12px;font-weight:900;text-wrap:balance}
+.lead{max-width:68ch;color:var(--mut);margin:0 0 24px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 22px}
+.kpi{border-top:3px solid var(--ink);padding-top:8px}
+.kpi b{display:block;font:900 clamp(28px,3.6vw,40px)/1.1 "Zen Kaku Gothic New",sans-serif}
+.kpi span{font-size:13px;color:var(--mut)}
+.bar{display:flex;height:40px;border-radius:6px;overflow:hidden;margin:6px 0 10px}
+.bar button{border:0;color:#fff;font:700 13px "Noto Sans JP";cursor:pointer;white-space:nowrap;overflow:hidden;padding:0 6px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;font-size:14px}
+.legend div{display:flex;gap:8px;align-items:flex-start}
+.sw{flex:none;width:14px;height:14px;border-radius:3px;margin-top:4px}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.tools .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.srch{margin-top:8px}
+.tab{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:22px;font:500 14px "Noto Sans JP";cursor:pointer}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--grn);outline-offset:2px}
+input,select{min-height:44px;font:16px "Noto Sans JP";padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input{flex:1 1 200px}
+.count{font-size:13px;color:var(--mut);margin:14px 0}
+.card{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;padding:20px 0;border-bottom:1px solid var(--line)}
+.old{position:relative}
+.chip{width:100%;aspect-ratio:26/17;object-fit:cover;border-radius:4px;display:block;background:var(--pan);border:1px solid var(--line)}
+.stamp{position:absolute;top:8px;left:8px;transform:rotate(-8deg);border:2px solid var(--red);color:var(--red);background:light-dark(#fffc,#141413cc);font:900 15px "Zen Kaku Gothic New";padding:1px 8px;border-radius:4px}
+.code{font:700 19px "Zen Kaku Gothic New";margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font:700 12px "Noto Sans JP";color:#fff;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.meta{font-size:13px;color:var(--mut);line-height:1.5}
+.cont{margin-top:8px;font-size:13px;background:var(--pan);border-left:3px solid var(--n2);padding:6px 8px}
+.cands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cand{display:flex;flex-direction:column;gap:2px}
+.cand .rk{font:700 12px "Noto Sans JP";color:var(--mut)}
+.cand a{color:var(--ink);font:700 16px "Zen Kaku Gothic New";text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.cand .nm{font-weight:500}
+.why{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.why span{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 7px;white-space:nowrap}
+.why .s{border-color:var(--grn);color:var(--grn);font-weight:700}
+.warn{font-size:12px;color:var(--red)}
+.price{font-size:13px;white-space:nowrap}
+.empty{padding:40px 0;color:var(--mut)}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:inherit}
+@media(max-width:760px){.card{grid-template-columns:1fr}.old{max-width:320px}}
+@media(max-width:600px){.cands{grid-template-columns:1fr 1fr}.bar button{font-size:0}.tools{position:static}#tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.price{white-space:normal}.tab{flex:none}input{flex:1 0 180px}}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>23-26フロアタイル廃番178品番のうち、67品番は同じ柄名の後継が新見本帳にあります</h1>
+<p class="lead">サンゲツ「23-26 フロアタイル 廃番予定品番」（2026年8月）の全品番について、2026年11月26日発刊の新見本帳「2026-2029 FLOOR TILE」から類似候補を3点ずつ選びました。柄名の一致、樹種・素材、サイズ、チップ写真の色味で順位を付けています。最終決定の前に必ず現品見本で色を確認してください。</p>
+<div class="kpis">
+<div class="kpi"><b>178</b><span>廃番品番（資料の全件）</span></div>
+<div class="kpi"><b>67</b><span>同じ柄名の後継あり（框材・見切材を除く）</span></div>
+<div class="kpi"><b>2</b><span>公式に継続先あり（※2 リフォームアップ）</span></div>
+<div class="kpi"><b>27</b><span>框材FTK・見切材FTM（新FTK1xx・FTM1xxへ）</span></div>
+</div>
+<div class="bar" id="bar"></div>
+<div class="legend" id="legend"></div>
+</div></section>
+<div class="tools"><div class="wrap" id="tabs"></div><div class="wrap srch">
+<input id="q" type="search" placeholder="品番・柄名で検索（例 WD-2060、オーク）" aria-label="品番・柄名で検索">
+<select id="ser" aria-label="シリーズ"><option value="">全シリーズ</option><option>WD</option><option>IS</option><option>KT</option><option>GT</option><option>FTK</option><option>FTM</option></select>
+</div></div>
+<main class="band" style="padding-top:0"><div class="wrap">
+<p class="count" id="count">データを読み込んでいます…</p>
+<div id="list"></div>
+</div></main>
+<footer class="band"><div class="wrap">
+<p>出典：サンゲツ「23-26フロアタイル 廃番予定品番」2026年8月／<a href="https://sangetsu.my.salesforce-sites.com/sscp">サンゲツ 新旧品番対照検索</a>（2026年12月4日照会）／<a href="https://www.sangetsu.co.jp/information/detail/20261106144159.html">2026-2029 FLOOR TILE 発刊のお知らせ</a>／<a href="https://www.sangetsu.co.jp/pdfdownload/old/floortile23/">2023-2026 フロアタイル PDFカタログ</a>／新見本帳の商品情報・価格はサンゲツ公式サイト商品ページより（税別）。</p>
+<p>候補の順位は自動計算です。「色差」はチップ写真の平均色の差で、数字が小さいほど近い色です（目安：8以下でほぼ同色、20超は色違い）。在庫状況はサンゲツ担当者へお問い合わせください。</p>
+</div></footer>
+<script>
+{
+const G={n1:['※1','仕様変更で廃番','次期見本帳に類似品を掲載（2026-2029版で確認）'],n2:['※2','リフォームアップで継続','24-27リフォームアップ切替（2027年5月予定）で完全廃番'],n3:['※3','框材 切替で廃番','新見本帳切替（2026年11月）で廃番、代替品を掲載'],n4:['※4','框材 HOME FLOOR兼用','HOME FLOOR掲載分も新見本帳切替で廃番、代替品を掲載'],n0:['無印','廃番','在庫限り。後継の指定なし']};
+const ORDER=['n1','n2','n3','n4','n0'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=g=>`var(--${g})`;
+let D=[],cur='all';
+const $=id=>document.getElementById(id);
+function head(){
+  const n={};D.forEach(x=>n[x.g]=(n[x.g]||0)+1);
+  $('bar').innerHTML=ORDER.map(g=>`<button data-g="${g}" style="flex:${n[g]||0} 1 0;min-width:${n[g]?34:0}px;background:${col(g)}" title="${G[g][0]} ${G[g][1]}：${n[g]||0}品番">${G[g][0]} ${n[g]||0}</button>`).join('');
+  $('legend').innerHTML=ORDER.map(g=>`<div><span class="sw" style="background:${col(g)}"></span><span><b>${G[g][0]} ${G[g][1]}（${n[g]||0}）</b><br><span class="meta">${G[g][2]}</span></span></div>`).join('');
+  const tabs=[['all','すべて',D.length]].concat(ORDER.map(g=>[g,G[g][0]+' '+G[g][1],n[g]||0]));
+  $('tabs').insertAdjacentHTML('afterbegin',tabs.map(([g,l,c])=>`<button class="tab" data-tab="${g}" aria-pressed="${g==='all'}">${esc(l)} ${c}</button>`).join(''));
+}
+function card(x){
+  const g=G[x.g];
+  const cont=x.cont.length?`<div class="cont">公式の継続先：<b>${x.cont.map(c=>esc(c.code)+'</b>（'+esc(c.book)+'）').join('、')}</div>`:'';
+  const cs=x.cands.map((c,i)=>{
+    const sameName=c.why.includes('同柄名')&&!/^FT[KM]/.test(x.code);
+    const w=c.why.filter(t=>!(/^FT[KM]/.test(x.code)&&t==='同柄名')).map(t=>`<span class="${t==='同柄名'||t==='色味近い'?'s':''}">${esc(t)}</span>`).join('');
+    const warn=c.de!=null&&c.de>20?`<span class="warn">色は異なります（色差${c.de}）</span>`:`<span class="meta">色差 ${c.de??'—'}</span>`;
+    return `<div class="cand"><span class="rk">候補${i+1}${sameName?'・同柄':''}</span>
+      <img class="chip" loading="lazy" src="${pic('n_'+c.code)}" alt="${esc(c.code)} ${esc(c.name)}">
+      <a href="https://www.sangetsu.co.jp/product/detail/${encodeURIComponent(c.code)}/">${esc(c.code)}</a>
+      <span class="nm">${esc(c.name)}</span><span class="meta">${esc(c.cat)}・${esc(c.size)}</span>
+      <span class="price">${esc(c.price.replace(' (税別)','')).replace(' ， ',' / ')}（税別）</span>
+      <div class="why">${w}</div>${warn}</div>`}).join('');
+  return `<article class="card"><div class="old"><img class="chip" loading="lazy" src="${pic('o_'+x.code)}" alt="${esc(x.code)} ${esc(x.name)}"><span class="stamp">廃番</span>
+    <div class="code">${esc(x.code)} <span class="tag" style="background:${col(x.g)}">${esc(g[0])} ${esc(g[1])}</span></div>
+    <div class="nm">${esc(x.name)}</div><div class="meta">${esc(x.size)}</div>${cont}</div>
+    <div class="cands all">${cs}</div></article>`;
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase().replace(/[-\s]/g,''),s=$('ser').value;
+  const L=D.filter(x=>(cur==='all'||x.g===cur)&&(!s||x.code.split('-')[0]===s)&&(!q||(x.code+x.name+x.cands.map(c=>c.code+c.name).join('')).toLowerCase().replace(/[-\s]/g,'').includes(q)));
+  $('count').textContent=`${L.length}品番を表示中`;
+  $('list').innerHTML=L.length?L.map(card).join(''):'<p class="empty">該当する品番はありません。検索語や分類を変えてください。</p>';
+}
+function setTab(g){cur=g;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===g));try{localStorage.setItem('haiban-tab',g)}catch(e){}render()}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t)setTab(t.dataset.tab);const b=e.target.closest('[data-g]');if(b){setTab(b.dataset.g);$('count').scrollIntoView({behavior:'smooth'})}});
+$('q').addEventListener('input',render);$('ser').addEventListener('change',render);
+const IM={};
+function pic(k){return IM[k]?'data:image/jpeg;base64,'+IM[k]:''}
+Promise.all([fetch('data.json').then(r=>r.json())].concat([0,1,2].map(i=>fetch('img'+i+'.json').then(r=>r.json()).then(o=>{Object.assign(IM,o);$('count').textContent='写真を読み込んでいます… '+Object.keys(IM).length+'枚'})))).then(([d])=>{D=d;head();let t='all';try{t=localStorage.getItem('haiban-tab')||'all'}catch(e){}setTab(t)}).catch(()=>{$('count').textContent='データを読み込めませんでした。ページを再読み込みしてください。'});
+}
+</script>
+</body>
+</html>
