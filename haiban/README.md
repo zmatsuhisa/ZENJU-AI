@@ -20,3 +20,8 @@
 - サンゲツ 新旧品番対照検索 https://sangetsu.my.salesforce-sites.com/sscp
 - 2023-2026 フロアタイル PDFカタログ https://www.sangetsu.co.jp/pdfdownload/old/floortile23/
 - 2026-2029 FLOOR TILE 発刊のお知らせ https://www.sangetsu.co.jp/information/detail/20261106144159.html
+
+## 仕様書チェックアプリ（haiban/app/）
+お客様の仕様書（.xlsx「仕様打合せ表」/ 内装仕様書PDF）を読み込み、**床欄のみ**からサンゲツのフロアタイル品番を抽出して判定します。
+判定の種類は、廃番（写真と代替候補3点付き）、品番変更（継続品の新品番）、現行品、要確認、対象外です。
+`index.html` をブラウザで開くか、静的サーバーで配信して使います（ファイルは外部送信しません）。

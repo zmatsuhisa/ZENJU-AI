@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>フロアタイル廃番チェック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 実務の確認ツール。落ち着いて、判断材料がすぐ読める
+   IDEA: 見本帳の差し替えページ。仕様書を置くと、廃番チップに朱の「廃番」印、右に新見本帳の候補チップ3枚
+   PICTURE: 仕様書の置き場（大きな受け皿）→ 判定結果の帯。一覧画面は※分類の構成バー
+   COLOUR and TYPE: 白地・墨 #1c1b19、朱印 #c8322b、後継の緑青 #2d6e62。Zen Kaku Gothic New + Noto Sans JP
+   LAYOUT: 見出し+構成バー、分類タブ・検索、カード列。600px以下は縦積み */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141413);--ink:light-dark(#1c1b19,#ecebe6);--mut:light-dark(#6b6862,#a3a09a);--line:light-dark(#e4e1da,#33322f);--pan:light-dark(#f5f3ee,#1d1c1a);--red:light-dark(#c8322b,#ff6b5e);--grn:light-dark(#2d6e62,#6cc3b1);--n0:light-dark(#8a8780,#77746e);--n1:light-dark(#c8322b,#e0574c);--n2:light-dark(#d08a1c,#e3a640);--n3:light-dark(#2d6e62,#4fa392);--n4:light-dark(#3b5ea8,#7895d6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.zk{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4.2vw,46px);line-height:1.1;margin:0 0 12px;font-weight:900;text-wrap:balance}
+.lead{max-width:68ch;color:var(--mut);margin:0 0 24px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 22px}
+.kpi{border-top:3px solid var(--ink);padding-top:8px}
+.kpi b{display:block;font:900 clamp(28px,3.6vw,40px)/1.1 "Zen Kaku Gothic New",sans-serif}
+.kpi span{font-size:13px;color:var(--mut)}
+.bar{display:flex;height:40px;border-radius:6px;overflow:hidden;margin:6px 0 10px}
+.bar button{border:0;color:#fff;font:700 13px "Noto Sans JP";cursor:pointer;white-space:nowrap;overflow:hidden;padding:0 6px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;font-size:14px}
+.legend div{display:flex;gap:8px;align-items:flex-start}
+.sw{flex:none;width:14px;height:14px;border-radius:3px;margin-top:4px}
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+.tools .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.srch{margin-top:8px}
+.tab{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:22px;font:500 14px "Noto Sans JP";cursor:pointer}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--grn);outline-offset:2px}
+input,select{min-height:44px;font:16px "Noto Sans JP";padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input{flex:1 1 200px}
+.count{font-size:13px;color:var(--mut);margin:14px 0}
+.card{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;padding:20px 0;border-bottom:1px solid var(--line)}
+.old{position:relative}
+.chip{width:100%;object-fit:cover;border-radius:4px;display:block;background:var(--pan);border:1px solid var(--line)}
+.stamp{position:absolute;top:8px;left:8px;transform:rotate(-8deg);border:2px solid var(--red);color:var(--red);background:light-dark(#fffc,#141413cc);font:900 15px "Zen Kaku Gothic New";padding:1px 8px;border-radius:4px}
+.code{font:700 19px "Zen Kaku Gothic New";margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font:700 12px "Noto Sans JP";color:#fff;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.meta{font-size:13px;color:var(--mut);line-height:1.5}
+.cont{margin-top:8px;font-size:13px;background:var(--pan);border-left:3px solid var(--n2);padding:6px 8px}
+.cands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cand{display:flex;flex-direction:column;gap:2px}
+.cand .rk{font:700 12px "Noto Sans JP";color:var(--mut)}
+.cand a{color:var(--ink);font:700 16px "Zen Kaku Gothic New";text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.cand .nm{font-weight:500}
+.why{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.why span{font-size:12px;border:1px solid var(--line);border-radius:10px;padding:0 7px;white-space:nowrap}
+.why .s{border-color:var(--grn);color:var(--grn);font-weight:700}
+.warn{font-size:12px;color:var(--red)}
+.price{font-size:13px;white-space:nowrap}
+.empty{padding:40px 0;color:var(--mut)}
+footer{font-size:13px;color:var(--mut)}
+footer a{color:inherit}
+.ochip{aspect-ratio:auto;height:auto;object-fit:contain;max-height:240px;background:var(--pan)}
+.chip{aspect-ratio:4/3;cursor:zoom-in;image-rendering:auto}
+.chip:not([src]),.chip[src=""]{background:linear-gradient(90deg,var(--pan),var(--line),var(--pan));background-size:200% 100%}
+#zoom{position:fixed;inset:0;z-index:20;background:#000c;display:grid;place-items:center;padding:20px}
+#zoom[hidden]{display:none}
+#zoom figure{margin:0;max-width:min(92vw,900px);text-align:center;color:#fff}
+#zoom img{max-width:100%;max-height:78vh;width:auto;height:auto;border-radius:6px;background:#fff}
+#zoom figcaption{margin-top:8px;font-weight:700}
+#zclose{position:absolute;top:14px;right:14px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#fff;color:#111;font:700 15px "Noto Sans JP";cursor:pointer}
+@media(max-width:760px){.card{grid-template-columns:1fr}.old{max-width:320px}}
+@media(max-width:600px){.cands{grid-template-columns:1fr 1fr}.bar button{font-size:0}.tools{position:static}#tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.price{white-space:normal}.tab{flex:none}input{flex:1 0 180px}}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+nav.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav.top b{font:900 17px "Zen Kaku Gothic New";margin-right:auto}
+.view[hidden]{display:none}
+.drop{display:grid;place-items:center;text-align:center;gap:10px;min-height:220px;border:2px dashed var(--line);border-radius:14px;background:var(--pan);padding:28px;cursor:pointer;transition:border-color .2s}
+.drop.on{border-color:var(--grn);background:light-dark(#eef6f3,#16231f)}
+.drop strong{font:700 clamp(18px,2.4vw,24px) "Zen Kaku Gothic New"}
+.btn{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:var(--ink);color:var(--bg);font:700 15px "Noto Sans JP";cursor:pointer}
+.btn.sub{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible{outline:3px solid var(--grn);outline-offset:2px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:22px 0 0;font-size:14px}
+.how div{border-top:3px solid var(--ink);padding-top:8px}
+.res{margin-top:34px;border-top:3px solid var(--ink);padding-top:16px}
+.res h2{font-size:clamp(22px,3vw,30px);line-height:1.2;margin:0 0 6px}
+.sum{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.sum span{font:700 14px "Noto Sans JP";padding:6px 12px;border-radius:18px;color:#fff;white-space:nowrap}
+.k-haiban{background:var(--red)}.k-renum{background:var(--n2)}.k-cur{background:var(--grn)}.k-unk{background:var(--n4)}.k-out{background:var(--n0)}
+h3{font:700 18px "Zen Kaku Gothic New";margin:26px 0 4px;display:flex;align-items:center;gap:8px}
+.rooms{font-size:14px;margin-top:6px;background:var(--pan);padding:6px 8px;border-radius:6px}
+.rooms b{font-weight:700}
+.note{font-size:13px;color:var(--red);margin-top:4px}
+.rn{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.rn .chip{aspect-ratio:1}
+.arrow{font:700 16px "Zen Kaku Gothic New"}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th,.t td{text-align:left;border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.t th{font-weight:700;color:var(--mut);font-size:13px}
+details{margin-top:18px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.err{color:var(--red);font-weight:700}
+.toast{font-size:13px;color:var(--grn);margin-left:8px}
+@media(max-width:600px){.rn{grid-template-columns:90px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<nav class="top" aria-label="画面の切り替え"><b>フロアタイル廃番チェック</b>
+<button class="tab" data-view="check" aria-pressed="true">仕様書チェック</button>
+<button class="tab" data-view="list" aria-pressed="false">廃番一覧 178品番</button></nav>
+
+<section class="view" id="v-check">
+<div class="band"><div class="wrap">
+<h1>仕様書の床欄から、廃番のフロアタイルを見つけます</h1>
+<p class="lead">お客様の仕様書（Excel または PDF）を置くと、内装仕様書の「床」欄だけを読み、サンゲツ「23-26 フロアタイル」の廃番品・品番変更を判定します。廃番品には写真と新見本帳「2026-2029 FLOOR TILE」の代替候補3点を付けます。ファイルはこのブラウザの中で読むだけで、どこにも送信されません。</p>
+<label class="drop" id="drop" for="file">
+<strong>仕様書をここにドラッグ、またはクリックして選択</strong>
+<span class="meta">.xlsx（「仕様打合せ表」シート）／.pdf（内装仕様書のページ）。複数のお客様をまとめて選べます</span>
+<span class="btn" aria-hidden="true">ファイルを選ぶ</span>
+<input id="file" type="file" accept=".xlsx,.xlsm,.xls,.pdf" multiple hidden>
+</label>
+<div class="how">
+<div><b>読む場所</b><br><span class="meta">「部屋名・床・壁・天井」の見出しがある表の、床の「仕様・品番／メーカー／色」だけ。壁・天井のクロスは対象外です。</span></div>
+<div><b>判定の種類</b><br><span class="meta">廃番／品番変更（継続品で新しい品番に変わる）／現行品（26-29の品番）／要確認（品番が見つからない）／対象外（他メーカー等）</span></div>
+<div><b>品番の書き方</b><br><span class="meta">ハイフンの有無、全角数字、末尾の色記号（A/B/C、-T、-R）の違いを揃えてから照合します。</span></div>
+</div>
+<div id="results" aria-live="polite"></div>
+</div></div>
+</section>
+
+<section class="view" id="v-list" hidden>
+<div class="band"><div class="wrap">
+<h1>23-26フロアタイル廃番178品番のうち、56品番は同じ柄名で色も近い後継が新見本帳にあります</h1>
+<p class="lead">サンゲツ「23-26 フロアタイル 廃番予定品番」（2026年8月）の全品番について、2026年11月26日発刊の新見本帳「2026-2029 FLOOR TILE」から類似候補を3点ずつ選びました。柄名の一致、樹種・素材、サイズ、チップ写真の色味で順位を付けています。最終決定の前に必ず現品見本で色を確認してください。</p>
+<div class="kpis">
+<div class="kpi"><b>178</b><span>廃番品番（資料の全件）</span></div>
+<div class="kpi"><b>56</b><span>同じ柄名の後継が候補に入る（框材・見切材を除く）</span></div>
+<div class="kpi"><b>2</b><span>公式に継続先あり（※2 リフォームアップ）</span></div>
+<div class="kpi"><b>27</b><span>框材FTK・見切材FTM（新FTK1xx・FTM1xxへ）</span></div>
+</div>
+<div class="bar" id="bar"></div>
+<div class="legend" id="legend"></div>
+</div></div>
+<div class="tools"><div class="wrap" id="tabs"></div><div class="wrap srch">
+<input id="q" type="search" placeholder="品番・柄名で検索（例 WD-2060、オーク）" aria-label="品番・柄名で検索">
+<select id="ser" aria-label="シリーズ"><option value="">全シリーズ</option><option>WD</option><option>IS</option><option>KT</option><option>GT</option><option>FTK</option><option>FTM</option></select>
+</div></div>
+<div class="band" style="padding-top:0"><div class="wrap">
+<p class="count"><span id="count">データを読み込んでいます…</span></p>
+<div id="list"></div>
+</div></div>
+</section>
+
+<footer class="band"><div class="wrap">
+<p>出典：サンゲツ「23-26フロアタイル 廃番予定品番」2026年8月／<a href="https://sangetsu.my.salesforce-sites.com/sscp">サンゲツ 新旧品番対照検索</a>（2026年12月4日に旧見本帳の全品番を照会）／<a href="https://www.sangetsu.co.jp/information/detail/20261106144159.html">2026-2029 FLOOR TILE 発刊のお知らせ</a>／<a href="https://www.sangetsu.co.jp/pdfdownload/old/floortile23/">2023-2026 フロアタイル PDFカタログ</a>／新見本帳の商品情報・価格はサンゲツ公式サイト商品ページより（税別）。</p>
+<p>写真はクリックで拡大できます。旧品番の写真は2023-2026見本帳PDFの収録画像です。候補の順位は自動計算で、「色差」は写真の平均色の差です（8以下でほぼ同色、20超は色違い）。在庫状況はサンゲツ担当者へお問い合わせください。</p>
+</div></footer>
+<div id="zoom" hidden role="dialog" aria-label="拡大表示"><figure><img id="zimg" alt=""><figcaption id="zcap"></figcaption></figure><button id="zclose" type="button">閉じる</button></div>
+<script src="check.js"></script>
+<script src="app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</body>
+</html>
