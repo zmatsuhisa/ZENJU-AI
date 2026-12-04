@@ -40,7 +40,7 @@ input{flex:1 1 200px}
 .count{font-size:13px;color:var(--mut);margin:14px 0}
 .card{display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;padding:20px 0;border-bottom:1px solid var(--line)}
 .old{position:relative}
-.chip{width:100%;aspect-ratio:26/17;object-fit:cover;border-radius:4px;display:block;background:var(--pan);border:1px solid var(--line)}
+.chip{width:100%;object-fit:cover;border-radius:4px;display:block;background:var(--pan);border:1px solid var(--line)}
 .stamp{position:absolute;top:8px;left:8px;transform:rotate(-8deg);border:2px solid var(--red);color:var(--red);background:light-dark(#fffc,#141413cc);font:900 15px "Zen Kaku Gothic New";padding:1px 8px;border-radius:4px}
 .code{font:700 19px "Zen Kaku Gothic New";margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tag{font:700 12px "Noto Sans JP";color:#fff;padding:2px 8px;border-radius:10px;white-space:nowrap}
@@ -59,6 +59,15 @@ input{flex:1 1 200px}
 .empty{padding:40px 0;color:var(--mut)}
 footer{font-size:13px;color:var(--mut)}
 footer a{color:inherit}
+.ochip{aspect-ratio:auto;height:auto;object-fit:contain;max-height:240px;background:var(--pan)}
+.chip{aspect-ratio:4/3;cursor:zoom-in;image-rendering:auto}
+.chip:not([src]),.chip[src=""]{background:linear-gradient(90deg,var(--pan),var(--line),var(--pan));background-size:200% 100%}
+#zoom{position:fixed;inset:0;z-index:20;background:#000c;display:grid;place-items:center;padding:20px}
+#zoom[hidden]{display:none}
+#zoom figure{margin:0;max-width:min(92vw,900px);text-align:center;color:#fff}
+#zoom img{max-width:100%;max-height:78vh;width:auto;height:auto;border-radius:6px;background:#fff}
+#zoom figcaption{margin-top:8px;font-weight:700}
+#zclose{position:absolute;top:14px;right:14px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#fff;color:#111;font:700 15px "Noto Sans JP";cursor:pointer}
 @media(max-width:760px){.card{grid-template-columns:1fr}.old{max-width:320px}}
 @media(max-width:600px){.cands{grid-template-columns:1fr 1fr}.bar button{font-size:0}.tools{position:static}#tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.price{white-space:normal}.tab{flex:none}input{flex:1 0 180px}}
 @media(prefers-reduced-motion:no-preference){.card{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
@@ -82,13 +91,14 @@ footer a{color:inherit}
 <select id="ser" aria-label="シリーズ"><option value="">全シリーズ</option><option>WD</option><option>IS</option><option>KT</option><option>GT</option><option>FTK</option><option>FTM</option></select>
 </div></div>
 <main class="band" style="padding-top:0"><div class="wrap">
-<p class="count" id="count">データを読み込んでいます…</p>
+<p class="count"><span id="count">データを読み込んでいます…</span> <span id="load"></span></p>
 <div id="list"></div>
 </div></main>
 <footer class="band"><div class="wrap">
 <p>出典：サンゲツ「23-26フロアタイル 廃番予定品番」2026年8月／<a href="https://sangetsu.my.salesforce-sites.com/sscp">サンゲツ 新旧品番対照検索</a>（2026年12月4日照会）／<a href="https://www.sangetsu.co.jp/information/detail/20261106144159.html">2026-2029 FLOOR TILE 発刊のお知らせ</a>／<a href="https://www.sangetsu.co.jp/pdfdownload/old/floortile23/">2023-2026 フロアタイル PDFカタログ</a>／新見本帳の商品情報・価格はサンゲツ公式サイト商品ページより（税別）。</p>
-<p>候補の順位は自動計算です。「色差」はチップ写真の平均色の差で、数字が小さいほど近い色です（目安：8以下でほぼ同色、20超は色違い）。在庫状況はサンゲツ担当者へお問い合わせください。</p>
+<p>写真はクリックで拡大できます。旧品番の写真は2023-2026見本帳PDFに収録された元画像（板1枚分など）で、サンゲツのサイトからは削除済みのため、これ以上高い解像度のものはありません。候補の順位は自動計算です。「色差」はチップ写真の平均色の差で、数字が小さいほど近い色です（目安：8以下でほぼ同色、20超は色違い）。在庫状況はサンゲツ担当者へお問い合わせください。</p>
 </div></footer>
+<div id="zoom" hidden role="dialog" aria-label="拡大表示"><figure><img id="zimg" alt=""><figcaption id="zcap"></figcaption></figure><button id="zclose" type="button">閉じる</button></div>
 <script>
 {
 const G={n1:['※1','仕様変更で廃番','次期見本帳に類似品を掲載（2026-2029版で確認）'],n2:['※2','リフォームアップで継続','24-27リフォームアップ切替（2027年5月予定）で完全廃番'],n3:['※3','框材 切替で廃番','新見本帳切替（2026年11月）で廃番、代替品を掲載'],n4:['※4','框材 HOME FLOOR兼用','HOME FLOOR掲載分も新見本帳切替で廃番、代替品を掲載'],n0:['無印','廃番','在庫限り。後継の指定なし']};
@@ -112,12 +122,12 @@ function card(x){
     const w=c.why.filter(t=>!(/^FT[KM]/.test(x.code)&&t==='同柄名')).map(t=>`<span class="${t==='同柄名'||t==='色味近い'?'s':''}">${esc(t)}</span>`).join('');
     const warn=c.de!=null&&c.de>20?`<span class="warn">色は異なります（色差${c.de}）</span>`:`<span class="meta">色差 ${c.de??'—'}</span>`;
     return `<div class="cand"><span class="rk">候補${i+1}${sameName?'・同柄':''}</span>
-      <img class="chip" loading="lazy" src="${pic('n_'+c.code)}" alt="${esc(c.code)} ${esc(c.name)}">
+      <img class="chip zoom" data-k="n_${esc(c.code)}" src="${pic('n_'+c.code)}" alt="${esc(c.code)} ${esc(c.name)}">
       <a href="https://www.sangetsu.co.jp/product/detail/${encodeURIComponent(c.code)}/">${esc(c.code)}</a>
       <span class="nm">${esc(c.name)}</span><span class="meta">${esc(c.cat)}・${esc(c.size)}</span>
       <span class="price">${esc(c.price.replace(' (税別)','')).replace(' ， ',' / ')}（税別）</span>
       <div class="why">${w}</div>${warn}</div>`}).join('');
-  return `<article class="card"><div class="old"><img class="chip" loading="lazy" src="${pic('o_'+x.code)}" alt="${esc(x.code)} ${esc(x.name)}"><span class="stamp">廃番</span>
+  return `<article class="card"><div class="old"><img class="chip ochip zoom" data-k="o_${esc(x.code)}" width="${x.ow}" height="${x.oh}" src="${pic('o_'+x.code)}" alt="${esc(x.code)} ${esc(x.name)}"><span class="stamp">廃番</span>
     <div class="code">${esc(x.code)} <span class="tag" style="background:${col(x.g)}">${esc(g[0])} ${esc(g[1])}</span></div>
     <div class="nm">${esc(x.name)}</div><div class="meta">${esc(x.size)}</div>${cont}</div>
     <div class="cands all">${cs}</div></article>`;
@@ -126,14 +136,20 @@ function render(){
   const q=$('q').value.trim().toLowerCase().replace(/[-\s]/g,''),s=$('ser').value;
   const L=D.filter(x=>(cur==='all'||x.g===cur)&&(!s||x.code.split('-')[0]===s)&&(!q||(x.code+x.name+x.cands.map(c=>c.code+c.name).join('')).toLowerCase().replace(/[-\s]/g,'').includes(q)));
   $('count').textContent=`${L.length}品番を表示中`;
-  $('list').innerHTML=L.length?L.map(card).join(''):'<p class="empty">該当する品番はありません。検索語や分類を変えてください。</p>';
+  $('list').innerHTML=L.length?L.map(card).join(''):'<p class="empty">該当する品番はありません。検索語や分類を変えてください。</p>';fill();
 }
 function setTab(g){cur=g;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===g));try{localStorage.setItem('haiban-tab',g)}catch(e){}render()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t)setTab(t.dataset.tab);const b=e.target.closest('[data-g]');if(b){setTab(b.dataset.g);$('count').scrollIntoView({behavior:'smooth'})}});
 $('q').addEventListener('input',render);$('ser').addEventListener('change',render);
 const IM={};
 function pic(k){return IM[k]?'data:image/jpeg;base64,'+IM[k]:''}
-Promise.all([fetch('data.json').then(r=>r.json())].concat([0,1,2].map(i=>fetch('img'+i+'.json').then(r=>r.json()).then(o=>{Object.assign(IM,o);$('count').textContent='写真を読み込んでいます… '+Object.keys(IM).length+'枚'})))).then(([d])=>{D=d;head();let t='all';try{t=localStorage.getItem('haiban-tab')||'all'}catch(e){}setTab(t)}).catch(()=>{$('count').textContent='データを読み込めませんでした。ページを再読み込みしてください。'});
+const NP=13;let got=0;
+function fill(){document.querySelectorAll('img[data-k]').forEach(im=>{if(!im.getAttribute('src')&&IM[im.dataset.k])im.src=pic(im.dataset.k)})}
+function zoom(im){const z=$('zoom');$('zimg').src=im.src;$('zcap').textContent=im.alt;z.hidden=false;$('zclose').focus()}
+document.addEventListener('click',e=>{const im=e.target.closest('img.zoom');if(im&&im.src)zoom(im);if(e.target.id==='zoom'||e.target.id==='zclose')$('zoom').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('zoom').hidden=true});
+fetch('data.json').then(r=>r.json()).then(d=>{D=d;head();let t='all';try{t=localStorage.getItem('haiban-tab')||'all'}catch(e){}setTab(t);
+  (async()=>{for(let i=0;i<NP;i++){try{const o=await (await fetch('img'+i+'.json')).json();Object.assign(IM,o);got++;fill();$('load').textContent=got<NP?'写真を読み込んでいます '+got+'/'+NP:''}catch(e){$('load').textContent='一部の写真を読み込めませんでした'}}})()}).catch(()=>{$('count').textContent='データを読み込めませんでした。ページを再読み込みしてください。'});
 }
 </script>
 </body>
