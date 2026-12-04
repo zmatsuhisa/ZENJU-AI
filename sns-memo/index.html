@@ -44,6 +44,7 @@ body.hdh .hd{transform:translate(-50%,-150%)}
 
 /* 今日の1枚 */
 .hero{height:70svh;min-height:440px;max-height:860px;padding:72px 10px 0;max-width:1200px;margin:0 auto}
+@media (max-width:899px){.hero{height:calc(100svh - 228px);min-height:320px}}
 .hsw{position:relative;height:100%;animation:heroOut linear both;animation-timeline:scroll(root);animation-range:0 70svh}
 @keyframes heroOut{to{transform:scale(.93);opacity:.5}}
 .hs{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;border-radius:var(--r);scrollbar-width:none;overscroll-behavior-x:contain}
@@ -70,6 +71,7 @@ body.hdh .hd{transform:translate(-50%,-150%)}
 .slide.nf p{color:var(--mute);opacity:1}
 @media(min-width:900px){.slide.nf .fallback{inset:0 0 0 50%;padding:60px 5% 60px 0}.slide.nf .cap{right:50%;padding-bottom:72px}}
 @media(max-width:899px){.slide.nf .fallback{inset:0 0 50% 0}}
+@media(max-width:899px){.slide.cvs .hbk{display:block;position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(28px) saturate(1.4) brightness(.78)}.slide.cvs img.ph{display:none}.slide.cvs::after{height:55%}}
 .hctr{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;font-size:13px;font-weight:700;z-index:2;font-variant-numeric:tabular-nums}
 .hctr span{padding:0 8px;min-width:64px;text-align:center}
 .hctr button{width:34px;height:34px;border-radius:50%;border:0;background:transparent;cursor:pointer;font-size:18px;line-height:1}
@@ -555,7 +557,7 @@ function heroItems(){const r=all().filter(i=>stOf(i.id)==="todo").sort(byNew);re
 const split=t=>[...t].map((c,k)=>`<span class="ch" style="--i:${k}">${c===" "?"&nbsp;":esc(c)}</span>`).join("");
 function renderHero(){
  const hs=$("hs"),keep=hs.scrollLeft,{r,done}=heroItems(),intro=heroIntro&&!RM;
- hs.innerHTML=r.map((i,k)=>{const sb=srcOf(i);return `<button class="slide${sb?"":" nf"}" data-id="${esc(i.id)}" aria-label="${esc(i.t)} を開く">${sb?`<img class="hbk" src="${sb}" alt="" aria-hidden="true" ${k?'loading="lazy"':""}>`:""}${ph(i,k===0)}<span class="cap"><span class="kick">${done?"最近のメモ":"新着"} · ${md(i.rec)} · ${esc(i.sns)}</span><h2>${k===0&&intro?split(i.t):esc(i.t)}</h2><p>${esc(what(i))}</p></span></button>`}).join("");
+ hs.innerHTML=r.map((i,k)=>{const sb=srcOf(i);return `<button class="slide${sb?(ims(i).length?"":" cvs"):" nf"}" data-id="${esc(i.id)}" aria-label="${esc(i.t)} を開く">${sb?`<img class="hbk" src="${sb}" alt="" aria-hidden="true" ${k?'loading="lazy"':""}>`:""}${ph(i,k===0)}<span class="cap"><span class="kick">${done?"最近のメモ":"新着"} · ${md(i.rec)} · ${esc(i.sns)}</span><h2>${k===0&&intro?split(i.t):esc(i.t)}</h2><p>${esc(what(i))}</p></span></button>`}).join("");
  if(intro)$("hero").classList.add("intro");
  if(heroIntro){heroIntro=false;setTimeout(()=>$("hero").classList.remove("intro"),2600)}
  hs.scrollLeft=keep;markLoaded(hs);watchFrames(hs);updCtr();
