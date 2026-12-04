@@ -75,11 +75,11 @@ footer a{color:inherit}
 </head>
 <body>
 <section class="band"><div class="wrap">
-<h1>23-26フロアタイル廃番178品番のうち、67品番は同じ柄名の後継が新見本帳にあります</h1>
+<h1>23-26フロアタイル廃番178品番のうち、56品番は同じ柄名で色も近い後継が新見本帳にあります</h1>
 <p class="lead">サンゲツ「23-26 フロアタイル 廃番予定品番」（2026年8月）の全品番について、2026年11月26日発刊の新見本帳「2026-2029 FLOOR TILE」から類似候補を3点ずつ選びました。柄名の一致、樹種・素材、サイズ、チップ写真の色味で順位を付けています。最終決定の前に必ず現品見本で色を確認してください。</p>
 <div class="kpis">
 <div class="kpi"><b>178</b><span>廃番品番（資料の全件）</span></div>
-<div class="kpi"><b>67</b><span>同じ柄名の後継あり（框材・見切材を除く）</span></div>
+<div class="kpi"><b>56</b><span>同じ柄名の後継が候補に入る（框材・見切材を除く）</span></div>
 <div class="kpi"><b>2</b><span>公式に継続先あり（※2 リフォームアップ）</span></div>
 <div class="kpi"><b>27</b><span>框材FTK・見切材FTM（新FTK1xx・FTM1xxへ）</span></div>
 </div>
@@ -143,7 +143,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(
 $('q').addEventListener('input',render);$('ser').addEventListener('change',render);
 const IM={};
 function pic(k){return IM[k]?'data:image/jpeg;base64,'+IM[k]:''}
-const NP=13;let got=0;
+const NP=12;let got=0;
 function fill(){document.querySelectorAll('img[data-k]').forEach(im=>{if(!im.getAttribute('src')&&IM[im.dataset.k])im.src=pic(im.dataset.k)})}
 function zoom(im){const z=$('zoom');$('zimg').src=im.src;$('zcap').textContent=im.alt;z.hidden=false;$('zclose').focus()}
 document.addEventListener('click',e=>{const im=e.target.closest('img.zoom');if(im&&im.src)zoom(im);if(e.target.id==='zoom'||e.target.id==='zclose')$('zoom').hidden=true});

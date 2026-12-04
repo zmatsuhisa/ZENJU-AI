@@ -13,8 +13,10 @@ def lab(rgb):
     F=lambda t:t**(1/3) if t>0.008856 else 7.787*t+16/116
     return (116*F(Y)-16,500*(F(X)-F(Y)),200*(F(Y)-F(Z)))
 def feat(fn,mask=False):
-    im=Image.open(fn).convert('RGB'); w,h=im.size; im=im.crop((int(w*.08),int(h*.08),int(w*.92),int(h*.92))).resize((48,48))
+    im=Image.open(fn).convert('RGB'); w,h=im.size; im=im.crop((int(w*.08),int(h*.08),int(w*.92),int(h*.92))).resize((64,64))
     px=list(im.get_flattened_data()) if hasattr(im,'get_flattened_data') else list(im.getdata())
+    q=[p for p in px if min(p)<247]
+    if len(q)>40: px=q
     if mask:
         q=[p for p in px if not (max(p)-min(p)<14 and sum(p)/3>150)]
         if len(q)>40: px=q
@@ -42,7 +44,7 @@ for c,note in codes:
     name=r.get('series') or re.sub(r'（P\.\d+）','',ix.get('name',''))
     if c.startswith(('FTK','FTM')): name={'FTK':'框材','FTM':'見切材'}[c[:3]]
     sz=num(re.sub(r'.*?サイズ','',r.get('sizeline',''))) if not c.startswith(('FTK','FTM')) else ([242,1950] if c.startswith('FTK') else [20,2100])
-    oimg=ix.get('img') if ix.get('img') and os.path.exists(ix.get('img','')) else r.get('img','')
+    oimg=S+'native_old/'+c+'.png'
     fe=feat(oimg,c.startswith(('FTK','FTM'))) if oimg else None
     p=group(c); cands=[]
     for n in NEW:
