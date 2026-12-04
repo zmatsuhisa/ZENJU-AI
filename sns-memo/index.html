@@ -537,7 +537,7 @@ function ph(i,eager){
  const a=ims(i),cv=cvOf(i);
  if(!a.length&&cv)return `<img class="ph" src="${cv}" alt="" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" draggable="false">`;
  if(!a.length){const h=[...i.t].reduce((s,c)=>s+c.charCodeAt(0),0)%HUE.length;return `<span class="fallback cvf" style="--h:${HUE[h]}"><b>${esc(i.t)}</b></span>`}
- if(a.length){const c=a[Math.min(1,a.length-1)];return `<img class="ph" src="${c}" alt="" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" draggable="false"${a.length>=3?` data-fr="${a.join(",")}"`:""}>`}
+ if(a.length){const c=a[Math.min(1,a.length-1)];return `<img class="ph" src="${c}" alt="" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" draggable="false"${a.length>=3?` data-fr="${a.join("|")}"`:""}>`}
  const g=figOf(i);return `<span class="fallback">${g||`<b class="big">${esc(nm(i))}</b>`}</span>`;
 }
 
@@ -551,7 +551,7 @@ const vis=new Set();let frT=0;
 const fio=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target));
  if(vis.size&&!frT&&!RM)frT=setInterval(tick,1000);if(!vis.size&&frT){clearInterval(frT);frT=0}},{threshold:.55});
 function tick(){vis.forEach(m=>{if(!m.isConnected){vis.delete(m);return}
- const a=m.dataset.fr.split(",");let k=m.dataset.k===undefined?a.indexOf(m.getAttribute("src")):+m.dataset.k;k=(k+1)%a.length;m.dataset.k=k;
+ const a=m.dataset.fr.split("|");let k=m.dataset.k===undefined?a.indexOf(m.getAttribute("src")):+m.dataset.k;k=(k+1)%a.length;m.dataset.k=k;
  const n=new Image();n.src=a[k];(n.decode?n.decode():Promise.resolve()).then(()=>{if(m.isConnected)m.src=a[k]}).catch(()=>{})})}
 const watchFrames=root=>root.querySelectorAll("img[data-fr]").forEach(m=>fio.observe(m));
 
