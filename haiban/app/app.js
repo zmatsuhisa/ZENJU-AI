@@ -52,7 +52,7 @@ function renderList(){
 }
 /* ---------- 判定結果 ---------- */
 function groupBy(items){const m=new Map();for(const it of items){const k=it.kind+'|'+(it.code||it.spec);if(!m.has(k))m.set(k,{...it,rooms:[]});m.get(k).rooms.push(it)}return [...m.values()]}
-const roomsHtml=g=>`<div class="rooms"><b>使う部屋：</b>${g.rooms.map(r=>esc(r.room)).join('、')}<span class="small">仕様書の記載：${esc(g.spec)}${g.color?'／'+esc(g.color):''}</span></div>`;
+const roomsHtml=g=>`<div class="rooms"><b>使う部屋：</b>${g.rooms.map(r=>esc(r.room)).join('、')}<span class="small">仕様書の記載：${esc(g.spec)}${g.color?'／'+esc(g.color):''}</span>${g.rooms.filter(r=>r.img).map(r=>`<img class="crop" src="${r.img}" alt="仕様書の切り抜き（${esc(r.room)}）">`).join('')}</div>`;
 const noteHtml=g=>g.note?`<div class="note">${esc(g.note)}</div>`:'';
 function newRow(code,label){const n=REF.new[code]||{};return `<div class="rn">${img('n_'+code,code+' '+(n.n||''))}<div><span class="arrow">${label}</span> ${plink(code)}<div class="nm">${esc(n.n||'')}</div><div class="meta">${esc(n.c||'')}${n.s?'・'+esc(n.s):''}</div><div class="price">${esc((n.p||'').replace(' ， ',' / '))}${n.p?'（税別）':''}</div>`}
 function summaryText(title,items){
@@ -78,7 +78,7 @@ function renderResult(name,parsed){
   const hb=by('haiban'),rn=by('renum'),cu=by('cur'),un=by('unk'),ot=by('out');
   const st=(k,a,l,cls='')=>`<a class="card stat${cls}" href="#${id}-${k}" data-jump><span class="k">${KIND[k]}</span><span class="n">${a.length}<span class="u">品番</span></span><span class="l">${l}</span></a>`;
   let h=`<div class="card flowhead"><div class="row1"><h1>${esc(title)}</h1><button class="btn btn-sm" type="button" data-copy>判定結果の文章をコピー</button></div>
-  <p class="small">床欄 <span class="num">${parsed.entries.length}</span>か所を読みました（${esc(parsed.entries[0]?.where.split(' ')[0]||'')}）。最終判断は担当者が現品見本で行ってください。</p></div>
+  <p class="small">床欄 <span class="num">${parsed.entries.length}</span>か所を読みました（${esc(parsed.entries[0]?.where.split(' ')[0]||'')}）。最終判断は担当者が現品見本で行ってください。</p>${parsed.ocr?'<p class="ocrwarn"><span class="chip chip-blue">文字認識</span>文字情報のないPDFだったので、画像から文字を読み取りました。読み違いがあり得るので、各品番の横にある仕様書の切り抜きと見比べてください。</p>':''}</div>
   <div class="summary">${st('haiban',hb,hb.length?'写真と代わりの候補つき':'廃番はありません',hb.length?' accent':'')}${st('renum',rn,'新しい品番で発注')}${st('cur',cu,'26-29見本帳に掲載')}${st('unk',un,'見本帳に無い品番'+(ot.length?`／対象外 ${ot.length}件`:''))}</div>`;
   h+=sect(id+'-haiban','haiban','廃番のフロアタイル',hb.length?'':'',`${hb.length}品番`,
     hb.length?`<ul class="items">${hb.map(g=>`<li>${card(g.disc,roomsHtml(g)+noteHtml(g),'dcard')}</li>`).join('')}</ul>`:`<ul class="items"><li class="empty-li">床欄に廃番のフロアタイルはありません。</li></ul>`);
@@ -101,7 +101,9 @@ async function handle(files){
       const isPdf=/\.pdf$/i.test(f.name)||buf[0]===0x25;
       if(isPdf&&!window.pdfjsLib)throw new Error('PDFを読む部品を読み込めませんでした。通信を確かめて、ページを開き直してください');
       if(!isPdf&&!window.XLSX)throw new Error('Excelを読む部品を読み込めませんでした。通信を確かめて、ページを開き直してください');
-      const parsed=isPdf?await SpecCheck.parsePdf(buf):SpecCheck.parseXlsx(buf);
+      let parsed=isPdf?await SpecCheck.parsePdf(buf.slice()):SpecCheck.parseXlsx(buf);
+      if(parsed.needOcr){if(!window.Tesseract||!SpecCheck.ocrPdf)throw new Error('文字認識の部品を読み込めませんでした。ページを開き直してください');
+        parsed=await SpecCheck.ocrPdf(buf.slice(),m=>{st.textContent=f.name+'：文字情報のないPDFです。'+m+'（20〜60秒かかります）'})}
       st.remove();renderResult(f.name,parsed);
     }catch(e){st.style.color='var(--red)';st.textContent=f.name+'：読み取れませんでした（'+(e.message||e)+'）'}
   }

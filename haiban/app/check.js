@@ -76,7 +76,7 @@ async function parsePdf(buf){
     const tl=it.filter(i=>/邸/.test(i.s)).sort((a,b)=>b.y-a.y)[0];
     return {title:tl?tl.s.trim():'',entries};
   }
-  if(!anyText)return {title:'',entries:[],error:'このPDFには文字の情報がありません（文字が図形や画像になっています）。「Microsoft Print to PDF」で印刷したPDFやスキャンしたPDFは読めません。元のExcelを置くか、Excelの「名前を付けて保存」→PDFで作り直してください。'};
+  if(!anyText)return {title:'',entries:[],needOcr:true};
   return {title:'',entries:[],error:'PDFの中に「部屋名・床・仕様・品番」の見出しがある表が見つかりませんでした。'};
 }
 /* ---------- 判定 ---------- */

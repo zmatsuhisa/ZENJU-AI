@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' blob:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>フロアタイル廃番チェック</title>
@@ -356,6 +356,9 @@ details.items[open]>summary{border-bottom:1px solid var(--line-2)}
 .why span{font-size:10.5px;font-weight:700;color:var(--chip-gray-ink);background:var(--line-2);border-radius:var(--pill);padding:1px 9px;white-space:nowrap}
 .why .s{color:var(--green);background:var(--green-soft)}
 .warn{font-size:11.5px;font-weight:700;color:var(--red);margin-top:2px}
+/* 文字認識 */
+.ocrwarn{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0;font-size:12px;color:var(--amber-ink);background:var(--amber-soft);border-radius:12px;padding:8px 12px}
+.rooms .crop{display:block;max-width:100%;width:520px;margin-top:6px;border-radius:8px;border:1px solid var(--line)}
 /* 一覧 */
 .summary.s5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .listbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:12px;color:var(--sub)}
@@ -438,4 +441,6 @@ details.items[open]>summary{border-bottom:1px solid var(--line-2)}
 <script src="lib/xlsx-0.20.3.full.min.js"></script>
 <script src="lib/pdf-3.11.174.worker.min.js"></script>
 <script src="lib/pdf-3.11.174.min.js"></script>
+<script src="lib/ocr/tesseract.min.js"></script>
+<script src="ocr.js"></script>
 </body></html>
