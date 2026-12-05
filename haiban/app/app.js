@@ -95,6 +95,8 @@ async function handle(files){
   for(const f of files){
     const st=document.createElement('p');st.className='card pad small';st.textContent='読んでいます　'+f.name;$('results').prepend(st);
     try{
+      if(!/\.(xlsx|xlsm|xls|pdf)$/i.test(f.name))throw new Error('Excel（.xlsx）かPDFだけ読めます');
+      if(f.size>30*1024*1024)throw new Error('ファイルが30MBを超えています。内装仕様書のページだけにしてください');
       const buf=new Uint8Array(await f.arrayBuffer());
       const isPdf=/\.pdf$/i.test(f.name)||buf[0]===0x25;
       if(isPdf&&!window.pdfjsLib)throw new Error('PDFを読む部品を読み込めませんでした。通信を確かめて、ページを開き直してください');
