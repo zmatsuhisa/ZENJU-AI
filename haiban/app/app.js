@@ -72,7 +72,7 @@ function sect(id,kind,title,sub,count,body){
 function renderResult(name,parsed){
   const box=document.createElement('section');box.className='res';const id='r'+(++rid);
   const title=name.replace(/\.(xlsx|xlsm|xls|pdf)$/i,'');
-  if(parsed.error&&!parsed.entries.length){box.innerHTML=`<div class="card flowhead"><div class="row1"><h1>${esc(title)}</h1></div><p class="err">読み取れませんでした：${esc(parsed.error)} 内装仕様書のページが入ったファイルか確かめてください。</p></div>`;$('results').prepend(box);return}
+  if(parsed.error&&!parsed.entries.length){box.innerHTML=`<div class="card flowhead"><div class="row1"><h1>${esc(title)}</h1></div><p class="err">読み取れませんでした：${esc(parsed.error)}${/作り直して/.test(parsed.error)?'':' 内装仕様書のページが入ったファイルか確かめてください。'}</p></div>`;$('results').prepend(box);return}
   const items=SpecCheck.judge(parsed.entries.filter(e=>!/※|アクセントクロス|漆喰、/.test(e.spec+e.maker)&&e.room!=='ベースクロス'),REF,DISC);
   const gs=groupBy(items),by=k=>gs.filter(g=>g.kind===k);
   const hb=by('haiban'),rn=by('renum'),cu=by('cur'),un=by('unk'),ot=by('out');

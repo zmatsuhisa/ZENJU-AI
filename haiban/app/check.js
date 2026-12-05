@@ -43,8 +43,10 @@ function parseXlsx(buf){
 /* ---------- PDF ---------- */
 async function parsePdf(buf){
   const doc=await pdfjsLib.getDocument({data:buf,isEvalSupported:false,useSystemFonts:true}).promise;
+  let anyText=0;
   for(let p=doc.numPages;p>=1;p--){
     const page=await doc.getPage(p),tc=await page.getTextContent();
+    anyText+=tc.items.filter(i=>i.str&&i.str.trim()).length;
     const it=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width,h:Math.abs(i.transform[3])||8,cx:i.transform[4]+i.width/2}));
     const H=s=>it.filter(i=>i.s.trim()===s).sort((a,b)=>a.x-b.x);
     const rn=H('部屋名'),fl=H('床'),sp=H('仕様・品番'),mk=H('メーカー'),cl=H('色');
@@ -74,6 +76,7 @@ async function parsePdf(buf){
     const tl=it.filter(i=>/邸/.test(i.s)).sort((a,b)=>b.y-a.y)[0];
     return {title:tl?tl.s.trim():'',entries};
   }
+  if(!anyText)return {title:'',entries:[],error:'このPDFには文字の情報がありません（文字が図形や画像になっています）。「Microsoft Print to PDF」で印刷したPDFやスキャンしたPDFは読めません。元のExcelを置くか、Excelの「名前を付けて保存」→PDFで作り直してください。'};
   return {title:'',entries:[],error:'PDFの中に「部屋名・床・仕様・品番」の見出しがある表が見つかりませんでした。'};
 }
 /* ---------- 判定 ---------- */
