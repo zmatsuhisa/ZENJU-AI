@@ -280,6 +280,7 @@ body:not([data-v=tri]) #triV{display:none}
 body:not([data-v=todo]) #todoV{display:none}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}.cd{opacity:1;transform:none;filter:none}img.ph{filter:none;transform:none}}
+#todoV{padding-top:78px}.u-row0{margin:0;flex-wrap:nowrap}.u-f1{flex:1}#soX{box-shadow:var(--sh)}
 </style>
 <style>
 svg.fig{width:100%;height:auto;display:block;color:var(--ink);font-family:"Noto Sans JP",sans-serif}
@@ -310,17 +311,17 @@ svg.fig{width:100%;height:auto;max-height:100%}
 </head>
 <body data-v="home">
 <header class="hd glass">
- <button class="logo" id="logo" aria-label="Lens ホームへ"><span class="lw"><span style="--k:0">L</span><span style="--k:1">e</span><span style="--k:2">n</span><span style="--k:3">s</span></span><span class="afr" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+ <button type="button" class="logo" id="logo" aria-label="Lens ホームへ"><span class="lw"><span style="--k:0">L</span><span style="--k:1">e</span><span style="--k:2">n</span><span style="--k:3">s</span></span><span class="afr" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
  <div class="hr">
-  <button class="ib" id="addBtn" aria-label="メモを追加" title="メモを追加" data-own><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button class="ib" id="pmBtn" aria-pressed="false" aria-label="見せるモード（自分用の情報を隠す）" title="見せるモード"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button type="button" class="ib" id="addBtn" aria-label="メモを追加" title="メモを追加" data-own><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" class="ib" id="pmBtn" aria-pressed="false" aria-label="見せるモード（自分用の情報を隠す）" title="見せるモード"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
  </div>
 </header>
 
 <section class="hero" id="hero" aria-label="今日の1枚（新着）">
  <div class="hsw">
   <div class="hs" id="hs"></div>
-  <div class="hctr glass"><button id="hPrev" aria-label="前の新着">‹</button><span id="hNum" aria-live="polite"></span><button id="hNext" aria-label="次の新着">›</button></div>
+  <div class="hctr glass"><button type="button" id="hPrev" aria-label="前の新着">‹</button><span id="hNum" aria-live="polite"></span><button type="button" id="hNext" aria-label="次の新着">›</button></div>
  </div>
 </section>
 
@@ -334,16 +335,16 @@ svg.fig{width:100%;height:auto;max-height:100%}
  <p class="tcount" id="tcnt"></p>
  <div class="deck" id="deck"></div>
  <div class="tbar2">
-  <button class="glass" id="tUndo" aria-label="1つ戻す" title="戻す（Z）">↺</button>
-  <button class="glass big bng" id="tNg" aria-label="見送り" title="見送り（←）">✕</button>
-  <button class="glass" id="tUp" aria-label="詳しく見る" title="詳しく（↑）">↑</button>
-  <button class="glass big bok" id="tOk" aria-label="試したい" title="試したい（→）">✓</button>
-  <button class="glass" id="tLater" aria-label="あとで" title="あとで（↓）">⏭</button>
+  <button type="button" class="glass" id="tUndo" aria-label="1つ戻す" title="戻す（Z）">↺</button>
+  <button type="button" class="glass big bng" id="tNg" aria-label="見送り" title="見送り（←）">✕</button>
+  <button type="button" class="glass" id="tUp" aria-label="詳しく見る" title="詳しく（↑）">↑</button>
+  <button type="button" class="glass big bok" id="tOk" aria-label="試したい" title="試したい（→）">✓</button>
+  <button type="button" class="glass" id="tLater" aria-label="あとで" title="あとで（↓）">⏭</button>
  </div>
  <p class="khint">右へ払う＝試したい　左へ払う＝見送り　上へ・タップ＝詳しく（キーボード ←→↑↓ / Z）</p>
 </section>
 
-<section class="sec" id="todoV" style="padding-top:78px">
+<section class="sec" id="todoV">
  <div class="sh"><h2>やること</h2><small id="tdCount"></small></div>
  <p class="lead2">「試したい」にしたメモのやり方を、チェックしながら進めます。</p>
  <div class="tdl" id="tdl"></div>
@@ -351,20 +352,20 @@ svg.fig{width:100%;height:auto;max-height:100%}
 
 <nav class="tabbar glass" id="tabbar" aria-label="メインメニュー">
  <span class="pill" id="pill" aria-hidden="true"></span>
- <button data-v="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
- <button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>一覧</button>
- <button data-v="tri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="3" width="12" height="16" rx="2.5" transform="rotate(8 12 11)"/><path d="M4.5 7.5 3.2 18a2 2 0 0 0 1.8 2.2L13 21"/></svg>仕分け<span class="n" id="triN" hidden></span></button>
- <button data-v="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/></svg>やること</button>
- <button data-v="search" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>検索</button>
+ <button type="button" data-v="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+ <button type="button" data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>一覧</button>
+ <button type="button" data-v="tri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="6" y="3" width="12" height="16" rx="2.5" transform="rotate(8 12 11)"/><path d="M4.5 7.5 3.2 18a2 2 0 0 0 1.8 2.2L13 21"/></svg>仕分け<span class="n" id="triN" hidden></span></button>
+ <button type="button" data-v="todo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"/></svg>やること</button>
+ <button type="button" data-v="search" aria-label="検索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>検索</button>
 </nav>
 
 <div class="dt" id="dt" role="dialog" aria-modal="true" aria-label="メモの詳細"></div>
 
 <div class="so" id="so" role="dialog" aria-modal="true" aria-label="検索">
  <div class="sbox">
-  <div class="row" style="margin:0;flex-wrap:nowrap">
-   <div class="sin" style="flex:1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="キーワード・投稿者で検索" aria-label="検索" enterkeyhint="search"><button class="ib mic" id="micQ" hidden aria-label="声で検索">🎙</button></div>
-   <button class="btn sub" id="soX" style="box-shadow:var(--sh)">閉じる</button>
+  <div class="row u-row0">
+   <div class="sin u-f1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="キーワード・投稿者で検索" aria-label="検索" enterkeyhint="search"><button type="button" class="ib mic" id="micQ" hidden aria-label="声で検索">🎙</button></div>
+   <button type="button" class="btn sub" id="soX">閉じる</button>
   </div>
   <div class="sug" id="sug"></div>
   <p class="shint" id="sHint"></p>
@@ -372,485 +373,8 @@ svg.fig{width:100%;height:auto;max-height:100%}
  </div>
 </div>
 
-<div class="toast glass" id="toast" role="status" aria-live="polite"><span id="toastT"></span><button id="toastU">取り消す</button></div>
+<div class="toast glass" id="toast" role="status" aria-live="polite"><span id="toastT"></span><button type="button" id="toastU">取り消す</button></div>
 
-<script>
-{
-const STS=[
- {k:"todo",n:"未着手",c:"var(--gray)"},
- {k:"try",n:"試したい",c:"var(--blue)"},
- {k:"tried",n:"試した",c:"var(--amber)",am:1},
- {k:"use",n:"活用中",c:"var(--green)"},
- {k:"skip",n:"見送り",c:"var(--red)"}];
-const SM=Object.fromEntries(STS.map(s=>[s.k,s]));
-// n,受信日,投稿日,テーマ,投稿者,SNS,タグ,確認度(0不明/1視聴のみ/2確認済),要点,流用先
-const D=[
-[1,"2026-11-12","2026-11-12","UI用語6選（AIへの指示出し）","design_book.ai","SNS","UI|デザイン",0,"画面の部品名を知っておくと、AIへの画面依頼が一発で通りやすくなる。","GRANOS・画面依頼の語彙"],
-[2,"2026-11-13","2026-11-10","Claude CodeでApple風サイトを作る4ステップ","misawo0930","SNS","ClaudeCode|Web",0,"Claude Codeで高品質なApple風Webサイトを作る4つの手順。GSAP／Three.jsで動きをつける。","高品質なWebページ・スペース作成"],
-[3,"2026-11-14","2026-10-23","Claude Codeで動画編集 GitHubツール7選","shiro_sns01","SNS","ClaudeCode|動画",0,"Claude Codeから使える動画編集系のGitHubツール7選。","動画プレゼン・解説動画"],
-[4,"2026-11-16","2026-11-16","localhostを理解する","ai26jp","SNS","Web",0,"localhost（自分のPC内だけで動くWebサーバー）の基礎解説。","Web公開の基礎・取引先へ見せる時"],
-[5,"2026-11-16","2026-11-16","Claude Code AIプラグイン（スキル）5選","mao_hiiro","SNS","ClaudeCode|スキル",0,"Claude Codeに入れるプラグイン（スキル）5選。導入前にSkillSpectorで安全確認する順番が安全。","スキル導入の候補リスト"],
-[6,"2026-11-17","2026-11-16","ローディングアニメーション20種","crownzdesigns","SNS","UI",0,"読み込み表示20種。「Spinner Arcで」「Skeleton Shimmerで」と名前で指定できる。","GRANOS等の読み込み表示"],
-[7,"2026-11-17","2026-11-16","AIで3Dモデルから紹介動画を作る","fujisawa.seeds / ph_ryosuke","SNS","動画|建築",0,"3DモデルをもとにAIで紹介動画を作る手法。","物件・外構の紹介動画"],
-[8,"2026-11-17","2026-11-17","CLI-AnythingでClaudeが何でも操作","benkimball.ai","Instagram","ClaudeCode|ツール",1,"MCP連携のない対象をClaude Codeが解析し専用CLIを自作して操作（実在確認は未了・要検証）。","業務システムのAI操作の方向性"],
-[9,"2026-11-18","2026-11-18","AI時代に求める3タイプの人材","outlierjapan","Instagram","考え方",1,"AI時代の人材3型（ブロック型ジェネラリスト／深い専門家／規格外の新卒）。発言と投稿者解説を分けて記録。","採用・育成の考え方"],
-[10,"2026-11-19","2026-11-19","木のカビ取りスプレー実演","amu_no_ie._","Instagram","暮らし|建築",1,"水で落ちない木のカビ・黒シミがスプレーで落ちる実演（商品名は未特定）。","アフター対応・メンテ案内"],
-[11,"2026-11-19","2026-11-19","REEKONデジタルメジャー実測連携","reekontools","Instagram","建築|ツール",1,"デジタルメジャーで実測→寸法がスマホのスケッチに自動で入る実演。","現場実測の効率化"],
-[12,"2026-11-22","2026-11-22","ClaudeとRevitでオフィスレイアウト生成","valiullinalina","Instagram","建築|AI設計",1,"ClaudeでRevitのオフィスレイアウトを生成し、スクリプトと要素のつながりを可視化（接続方式は未確認）。","設計補助へのAI活用"],
-[13,"2026-11-25","2026-11-25","ペットの除菌剤PALJETと次亜塩素酸","wancom_tasty","Instagram","暮らし",1,"ペットの尿のアンモニア臭には次亜塩素酸系スプレー（PALJET）が効くという店員解説（価格・濃度は未確認）。","施主の暮らし相談"],
-[14,"2026-11-25","2026-11-25","Claude Codeのdynamic workflow","taiyaki_ai3","X","ClaudeCode",1,"新機能dynamic workflow（計画→複数AI並行実行→検証→報告）と /effort の ultracode 設定の画面録画。","大きな作業の進め方"],
-[15,"2026-11-27","2026-11-26","UIマイクロインタラクション36種合集","guanmo_ai","X","UI",1,"Tab Bar／Toast／Skeleton／Swipe Actions等を6×6カタログで見せる「UI Moments」（GitHubは404で未確認）。","画面の動きの語彙"],
-[16,"2026-11-27","2026-11-13","Copilotデザインスタイル48選","po_slide","Threads","デザイン|資料",2,"PowerPointのCopilotにスタイル名を伝えるだけで同じスライドが48通りに変わる実験。全48種を画像で確認済み。","スライドのデザイン依頼"],
-[17,"2026-11-27","2026-11-26","窓の種類7種と立面記号の読み方","dinodesigndrafting","Instagram","建築",1,"窓の開き方7種を立面図＋3D図で見せる1枚カタログ。破線＝ヒンジ・矢印＝開く方向・F＝FIX。","施主向けの説明資料"],
-[18,"2026-11-27","2026-11-26","ドアの種類6種と平面記号","dinodesigndrafting","Instagram","建築",1,"ドアの開き方6種を平面記号＋3Dアニメで見せる。窓7種と対になる開口部カタログ（記号は海外式の簡略版）。","施主向けの説明資料"],
-[19,"2026-11-27","2026-11-26","Claudeに頼むとWi-Fiが速くなる","mao_hiiro","Instagram","ClaudeCode",1,"Claude CodeにWi-Fi診断を頼む実演。公式スキルはなく自作・非公開、倍増の裏付けなし、管理者パスワードのAI入力は避ける。","社内ネットワークの点検"],
-[20,"2026-11-28","2026-11-26","照明の正しい寸法4種 LIGHT IT RIGHT","credencelighting","Instagram","建築",1,"ペンダント高さ140→75cm、ダウンライト間隔30→90cm等、照明の寸法ミス4種。数値は海外の目安で国内基準の裏取りが前提。","照明計画の打合せ"],
-[21,"2026-11-28","2026-11-26","AIがコードで代々木体育館の街を生成","sena_archisoft","Instagram","建築|AI設計",1,"PLATEAU＋OpenStreetMapを土台に、AIがコード2.3万行で街を丸ごと生成。風・日当たりのシミュレーションも可能と主張。","周辺環境の見える化"],
-[22,"2026-11-28","2026-10-23","AIだけで確認申請図面を作成","sena_archisoft","Instagram","建築|AI設計",1,"CADもBIMもなしでAIだけで確認申請図面一式を作る実験。別AIにダメ出しさせると重い指摘15件。責任は建築士と明言。","AIレビューの型"],
-[23,"2026-11-28","2026-11-09","Plamoで工場レイアウトをAIレビュー","app.illoca","Instagram","建築|AI設計",1,"赤入れ図面を渡すと単位照合から入り、5ステップでレビューして調整ターゲット表を返す。出力の型が資料照合に転用可。","図面・資料の照合"],
-[24,"2026-11-28","2026-11-15","屋根の種類8種","oneguardroofing","Instagram","建築",1,"同じ平屋に屋根だけ差し替えて8種を見せる12秒カタログ。国内実務は切妻・寄棟・片流れ・陸屋根の4種。","施主への屋根候補提示"],
-[25,"2026-11-28","2026-10-11","屋根の種類26種一覧","samshirafkan","Instagram","建築",1,"屋根形状26種を3Dイラスト＋英語ラベルで一覧化。部位別英語名称カタログの屋根編。","英語名称の参照"],
-[26,"2026-11-28","2026-11-06","REAで有料アプリを解析","alien_sabo","Instagram","ツール",1,"無料ツール「REA」で有料アプリの内部構造をAIに解析させるアニメ解説。数値は投稿側の主張で裏取りなし。","アプリ構造の理解"],
-[27,"2026-11-28","2026-11-20","Claude動画の効果音を整える無料ツール3種","alien_sabo","Instagram","動画",1,"OPENVERSE（検索・DL）／EARSHOT（音量LUFS等を分析）／REAL SFX（フレーム単位で自動配置）。調達・分析・配置に分ける型。","動画の音づくり"],
-[28,"2026-11-28","2026-11-26","アプリの構造を解析するReverse Engineer Anything","yukemuri_ai","Instagram","ツール|ClaudeCode",2,"OSS「REA」（GitHub morluto/rea）。アプリを渡すと画面・処理・通信・データの流れを根拠付きで説明。ローカル解析・MIT License。","アプリ構造の理解"],
-[29,"2026-11-29","2026-11-05","Claudeをクリエイティブにするスキル5種","ai.creation.aotaka","Instagram","スキル",1,"Remotion／Competitive Ads Extractor／Voice DNA／Canvas Design／Frontend Design。文体学習と「方針を先に言葉で決める」型。","業務連絡の下書き・資料作り"],
-[30,"2026-11-29","2026-11-28","ベッドの向きで通路幅が変わる","zumenkara","Instagram","建築",1,"6畳にダブルベッド、向きを90度変えるだけで通路幅54cm→114cm（推奨60cm）。寸法ラベルで差を見せる構成。","施主への家具配置説明"],
-[31,"2026-11-29","2026-11-28","階段の種類7種と平面記号の読み方","dinodesigndrafting","Instagram","建築",2,"階段7種を平面図＋3Dで。矢印＝登り方向、線1本＝1段、四角＝踊り場、扇状＝回り段。","打合せの確認項目"],
-[32,"2026-11-30","2026-10-06","AIインフルエンサーアンリのリアルさの作り方","anricoben","Instagram","動画",1,"リアルさは綺麗な顔ではなく「無意識の人間らしい動き」。結論→理由→具体例の構成。","現場の進捗動画"],
-[33,"2026-11-30","2026-11-28","振り子ロゴが拭うWebヒーローテンプレート","smartduke_technologies","Instagram","Web|UI",2,"ロゴが振り子で見出しを拭い「問い」を「答え」に変える。テンプレ＋変数差し替えの型。","資料・画面の見せ方"],
-[34,"2026-12-01","2026-11-30","UIモーションのスプリングと位相差","zero100.ai","Instagram","UI",1,"等速とバネの比較、Δt=0.07sの位相差でパネルが生きて見える。「変数を1つ変えて左右比較」の見せ方。","説明資料の見せ方"],
-[35,"2026-12-01","2026-11-29","UIモーション物理 LINEAR対SPRING","zero100.ai","Instagram","UI",2,"同じUI部品3種を等速とバネで比較。「見た目は同じ。違うのは物理だけ」。オーバーシュート、スカッシュ＆ストレッチ。","GRANOSの押した感触"],
-[36,"2026-12-01","2026-11-24","無料MuseとBlender3D箱で車映像を実写化","zero100.ai","Instagram","動画",1,"Blenderの3D箱動画で構図を固定→Museで実写化→FFmpegで一括編集。「先に骨格を固定してから生成」の型。","イメージ映像の作り方"],
-[37,"2026-12-01","2026-11-29","Claude Codeだけで作った3DCGオープニング映像","shiho_ai_insta","Instagram","動画|ClaudeCode",2,"動画生成AIを使わずコードで3DCGを描いた15秒映像。字幕だけで内容が完結する構成。","報告動画の定型化"],
-[38,"2026-12-01","2026-11-27","3Dの箱から実写級の車動画をAIで自動生成","zero100.ai","Instagram","動画",2,"3Dの箱＋条件指定でAIが実写化。編集はVOICEVOX→hyperframes→ffmpegをコードで回す。","施主向けイメージ映像"],
-[39,"2026-12-01","2026-11-28","Claudeに繋ぐ外部ツール5種","kurushiba_ai","Instagram","ツール",1,"Firecrawl／PostHog／Composio／Agent Browser／Perplexity。役割ごとに専用ツールを繋ぐ考え方。","AIの道具立て"],
-[40,"2026-12-01","2026-11-19","Hyperresearchで深掘り調査","leobeckerdesign","Instagram","スキル",1,"Claude Code用の深掘り調査スキル（GitHub jordan-gibbs/hyperresearch）。出典付きの詳細レポート。","調べ物の型"],
-[41,"2026-12-01","2026-11-18","Brand Harness ブランドガイドラインを生きたソフトウェアに","leobeckerdesign","Instagram","デザイン|考え方",1,"ブランドのルールをMarkdownでコード化し、人とAIがMCP経由で参照する「生きているガイドライン」。","手順書・定型文の一元化"],
-[42,"2026-12-01","2026-11-27","CLI-AnythingでMCPなしにアプリを操作","darveloff","Instagram","ツール",1,"HKUDSのOSS。アプリのUIを解析しCLIコネクタを生成してClaude Codeから操作。承認制は崩さない前提で記録。","業務システムのAI操作"],
-[43,"2026-12-01","2026-11-28","Claude Codeの無料プラグイン5種","thedigitalkinggg","Instagram","ClaudeCode|スキル",1,"Playwright MCP／OmniRoute／Headroom／Humanizer／Marketing Skills。文脈の不要部分を先に落とす考え方。","スキル導入の候補"],
-[44,"2026-12-01","2026-11-30","Renoise Agentでブランドモーショングラフィックス","jas.min3388","Instagram","動画",1,"スキルを選んでプロンプトを入れるだけでドットグリッドのブランド動画を自動生成。","動画の定型化"],
-[45,"2026-12-01","2026-11-29","GitHubトレンディング上位5件","koba_j__","Instagram","ツール",2,"Claude-BugHunter／superpowers／CLI-Anything／minimind／cursor plugins。上位5件中4件がAIエージェント関連。","開発手法の型"],
-[46,"2026-12-01","2026-11-02","PLATEAUからArchicadに887棟の街モデル","architect_fu.nature","Instagram","建築|AI設計",1,"PLATEAUを入力にArchicad×Claude Codeで887棟と地形を約30分で自動生成。BIMソフト内生成のアプローチ。","周辺環境の見える化"],
-[47,"2026-12-01","2026-06-28","AIで地元業者のサイトを作って売る副業","dousatsunote","Instagram","Web|考え方",1,"口コミからAIでサイトを作り売る誇張系訴求。転用できるのは「正当な情報からAIが紹介文の下書きを作る」部品だけ。","紹介文の下書き"],
-[48,"2026-12-01","2026-11-03","デザイン美学スタイル10種と56のビジュアルコア","ccconji","Instagram","デザイン",2,"Claymorphism／Frutiger Aero／Dirty Gradients等10種。スタイル名が画像生成・デザイン指示のキーワード集になる。","デザイン指示の語彙"],
-[49,"2026-12-01","2026-09-13","AI画像の見た目7種エフェクト","marcelgrauu","Instagram","デザイン",2,"Datamosh／CRT／1-bit dither等7種。見た目の型に名前を付けて呼び出す発想。","画像生成の指示"],
-[50,"2026-12-01","2026-11-23","Claude対応の動画制作ツール5種","ippeimatsuo","Instagram","動画",1,"HyperFrames／onetake／vox-director／Claude Animation Base／Lemo Opuscar（綴りは要確認）。","動画ツール選定"],
-[51,"2026-12-01","2026-10-23","ClaudeとCodexのデザインスキルTop10","brochbuilds","Instagram","スキル|デザイン",1,"1位 UI UX Pro Max（139kスター）ほか。スター数は人気指標で品質保証ではない。","スキル導入の候補"],
-[52,"2026-12-02","2026-10-20","保存数が上がるCapCut効果音20選 part1","bucho_chan","Instagram","動画",2,"CapCutで名前検索すれば同じ音が引ける効果音カタログ（画面確認21件）。","動画の効果音"],
-[53,"2026-12-02","2026-12-01","Renoise Agent手順実演 ドットグリッドブランド動画","halu.renoise","Instagram","動画",1,"#44と同じツールの手順寄り版。スキル「Dot Grid Tech Brand Film Skill」を選びプロンプトを貼る。","動画の定型化"],
-[54,"2026-12-03","2026-12-02","Claude Codeで作るVoxスタイル動画の4つのコツ","tomozo_ai","Instagram","動画|ClaudeCode",2,"①紙の質感 ②コマ送り ③切り抜き ④1つずつ落とす。背景・人物・文字を別々に生成して重ねると奥行きが出る。","解説動画の作風"],
-[55,"2026-12-04","2026-12-03","Claudeでプロ級サイトを作る無料プラグイン5選","igao.ia","Instagram","スキル|デザイン|Web",2,"土台Astryx→テーマHallmark→部品21st Dev MCP→動きHairline→仕上げUnslop の5層。実在・ライセンスは未検証。","AIで作るページの見た目点検"],
-[56,"2026-12-04","","Harness2 ― 使うたびにAIエージェントが自己改善","ariacodez","Instagram","AI設計|ツール",2,"同じタスクを複数のセットアップで試し、良かった構成と教訓だけを残して次回に引き継ぐ（Google Research・無料）。","スキル改善サイクルの自動化"],
-[57,"2026-12-04","","Cloudflareの穴探しスキル security-audit-skill","tacos_jp8","Instagram","スキル|ClaudeCode",2,"地図作り→入口ごとに探し役→別のAIが本当に穴か疑う。1回では半分しか見つからないので公開前に毎回回す。","自作アプリの公開前チェック"],
-[58,"2026-12-04","","手描きスケッチがUIアニメーションになるデモ（送信取り消し）","themilesholden","Instagram","UI|デザイン|動画",2,"左に落書き、右に完成形。誤送信→⌘Zで取り消し→送り直しを15秒の物語で見せる。作り方はDM配布で未公開。","提案資料の「ラフ→完成形」"],
-[59,"2026-12-04","","そのサブスク、GitHubで代替できます（有料ツール9つ）","ai_tane_mado","Instagram","ツール",2,"Notion→AppFlowy、Zapier→n8n、Canva→Penpot など9件。n8nは厳密にはオープンソースではない点に注意。","サブスク見直し"],
-[60,"2026-12-04","","Claudeのサイトがダサいなら入れるデザインスキル3つ","shou_ai_life","Instagram","スキル|デザイン|Web",2,"frontend-design（公式）＋Impeccable＋Taste Skill、最後にPlaywrightで実画面を確認して直す。","Web制作の見た目改善"],
-[61,"2026-12-04","","3Dモデルをスケッチ動画に変えるスキル sketch-to-3d","buildwithomkar","Instagram","スキル|ClaudeCode|動画",2,"3Dモデルを渡すと、円→箱→輪郭→マーカー→色の順に描き上がり実物へ切り替わる動画を作る（無料・MIT）。","完成予想パースの見せ方"]
-].map(r=>({id:"n"+r[0],no:r[0],rec:r[1],post:r[2],t:r[3],a:r[4],sns:r[5],tags:r[6].split("|"),v:r[7],sum:r[8],use:r[9]})).concat([{"id": "x1", "no": 0, "lbl": "番外", "rec": "2026-11-27", "post": "", "t": "モーショングラフィックスの演出名（AIへの指示用）", "a": "showheyohtaki", "sns": "Threads", "tags": ["UI", "動画", "AI指示"], "v": 1, "sum": "「カッコよく動かして」ではなく「スタガー」「オーバーシュート」「マスクトランジション」と演出名で頼めば、AIが狙い通りの動きを出せる。", "use": "物件紹介動画・施主説明動画の動きの指示"}, {"id": "x2", "no": 0, "lbl": "番外", "rec": "2026-11-30", "post": "", "t": "ティンダースワイプ：カードを払って1件ずつ片付けるUI", "a": "gota_bara", "sns": "X", "tags": ["UI", "スワイプ", "採用済み"], "v": 1, "sum": "1件ずつ大きなカードを出し、右へ払う＝OK、左へ＝あとで。WK・MOチェックリストに実装済み。", "use": "検査・点検項目の確認、承認待ちの処理、写真の仕分け"}]);
-// 詳しい解説（これは何か／ポイント／やり方／流用先／注意）と画像
-const DEEP={"1":{"n":1,"url":"https://www.instagram.com/reel/DfpMoRok9eS/","what":"画面の部品には決まった名前がある。その名前（英語のまま）でAIに頼むと、作り直しの往復なしに思った部品が出てくる、という34秒の解説。スマホ画面のアニメで6つの用語を「あるある→正式名→一言定義」の順に見せる。","points":["SPINNER（スピナー）：読み込み中にくるくる回る印。「処理中」の合図","PAGINATION（ページネーション）：下の 1・2・3 でページを分ける仕組み","INFINITE SCROLL（無限スクロール）：下まで行くと勝手に続きが出る","SEARCH BAR（検索バー）：虫眼鏡付きの、言葉で探す入力欄","CHIP（チップ）：「すべて／人気／新着」など条件を絞る小さい丸ボタン","BADGE（バッジ）：アイコン右上の赤い数字。件数・新着を知らせる"],"steps":["読み込み表示が要る画面は「SPINNERを出す」と書く","一覧は先に「PAGINATION（1ページ◯件）」か「INFINITE SCROLL」かを決めて書く","絞り込みは「CHIPで切り替え（未完了／承認待ち／完了）」と中身まで書く","件数を見せたい所は「BADGEで数字表示」と書く"],"use":["GRANOSの周回タブは既にこの形（オレンジの番号＝BADGE、絞り込み＝CHIP）。追加依頼の語彙にそのまま使える","長い一覧はページ送りか無限スクロールかを先に決めると作り直しが減る"],"caution":[],"ims":["img/DfpMoRok9eS_1.webp","img/DfpMoRok9eS_2.webp","img/DfpMoRok9eS_3.webp","img/DfpMoRok9eS_4.webp"]},"2":{"n":2,"url":"https://www.instagram.com/reel/Dfjtg8zxz5_/","what":"Appleの製品ページのように、スクロールに合わせて商品がヌルっと回転しながら出てくるサイトをClaude Codeで作る4ステップ。動きの正体は「Three.js（3D表示）」と「GSAP（アニメーション）」というライブラリで、この2語をプロンプトに入れるのがコツ。","points":["①プロンプトに必ず「Three.js」と「GSAP」を入れる。画面の実例：「Three.jsとGSAPのScrollTriggerを使って、スクロールに合わせてヘアオイルのボトルが回転しながら現れる、美容室の商品紹介ページを作って」","②商品画像はChatGPTで作る。指定は5つ全部：商品／アングル／背景／光／雰囲気","③画像をClaude Codeに渡し「スクロールのどこで何が起きるか」まで言葉で指定","④「回転をもっとゆっくり」「文字はもう少し後に」「スマホで崩れないように」と話しかけるように直す"],"steps":["［対象］と［業種］を差し替えて①のプロンプトを貼る","画像は5要素を全部書いて生成","スクロール位置ごとの動きを箇条書きで指示","スマホ表示を確認して微調整"],"use":["10周年イベントの案内ページ、施主向けの物件紹介ページ（対象を外観・LDKに差し替え）","画像生成の「5要素全部指定」は物件写真の生成・補正の依頼にも効く"],"caution":["後半は案件獲得や講座の宣伝。手順部分だけ使う"],"fig":"scroll","ims":[]},"3":{"n":3,"url":"https://www.instagram.com/reel/De1NGDVhS8d/","what":"Claude（Code）で動画を作るときに役立つGitHubの公開リポジトリ7つを、用途別に紹介。プロンプト集・スタイル集・事例集が中心で、気に入った動画のプロンプトをコピーして自分のClaude Codeに貼ると似た動画が作れる、という使い方。","points":["① Awesome Opus 5.5 Videos：バズった動画＋プロンプトのセット。再現の出発点","② Lemo Opuscar：Claude Codeに入れるスキル。映像スタイル（51種）から選んで内容を伝えるだけ","③ pdoom video：曲に合わせて歌詞が出るリリックビデオ","④ MG Styles：モーショングラフィック15パターン（説明動画向き）","⑤ Claude Animation Base：手書き風アニメ","⑥ Awesome Claude 5.5 Videos：広告・ゲーム風を含む事例集","⑦ Opus Video Prompts：そのまま使えるプロンプト18個（中国語の事例集）"],"steps":["作りたい動画の種類で1つ選ぶ","①⑥はプロンプトをコピーして貼る、②はスタイルを選ぶ、⑦は対象だけ差し替え","入れる前に実在と安全性を確認（SkillSpector）"],"use":["振り返り資料や施主説明を短い動画にするなら④MG Stylesか⑤手書き風が候補"],"caution":["URLは動画に出ず「コメントでDM」形式。導入前に1つずつ実在・安全性を確認"],"ims":["img/De1NGDVhS8d_1.webp","img/De1NGDVhS8d_2.webp","img/De1NGDVhS8d_3.webp","img/De1NGDVhS8d_4.webp"]},"4":{"n":4,"url":"https://www.instagram.com/reel/Dfyo79-BGTy/","what":"「作ったページのリンクを取引先に送ったのに開けない」の原因、localhost を3Dアニメの関西弁漫才で解説。localhost は「自分のパソコン自身」を指す住所なので、相手が開くと相手のパソコンの中を探してしまい、何も出ない。","points":["localhost＝自分のパソコンの中だけで動く確認用の場所","相手は相手のパソコンの中を探すので開けない","見せたいなら、ネット上のサーバーに置いて公開する→世界中から見える","説明の型：あるあるトラブル→キャラの会話→図解ボード→1文の結論"],"steps":["送るURLに localhost や 127.0.0.1 が入っていないか確認","入っていたらサーバー（公開先）に置く","公開URLを自分以外の端末で開けるか確かめてから送る"],"use":["「リンク送ったのに開けない」と言われたら最初に疑う所","施主・業者への分かりにくい説明（検査・工程）を、この4コマ構成で作れる"],"caution":[],"ims":["img/Dfyo79-BGTy_1.webp","img/Dfyo79-BGTy_2.webp","img/Dfyo79-BGTy_3.webp","img/Dfyo79-BGTy_4.webp"]},"5":{"n":5,"url":"https://www.instagram.com/reel/Dfy_EaEtiVG/","what":"Claude Codeに入れる拡張（プラグイン／スキル）5つの紹介。数字はすべて画面の表示値で、配布元の主張。大事なのは5つ目のSkillSpector（NVIDIA製の安全チェック）を最初に使うという順番。","points":["① FreeLLMAPI：無料AIモデル635種・月74億トークン。上限に来たら次のモデルへ自動切替","② Lemo-Opuscar：66種のスタイルでアニメ解説動画","③ Ponytail：出力の無駄を削る（コード-53%・トークン-45%・正確さ98%と表示）","④ Agent Reach：ログインが必要なサイトも含めて調べる","⑤ SkillSpector（NVIDIA）：スキルのウイルス対策。入れる前に悪いプログラムを見つける"],"steps":["目的に合うものを1つだけ選ぶ（全部は入れない）","入れる前にSkillSpectorでチェック","/plugin install で入れて、小さい作業で数字どおりか試す"],"use":["優先はSkillSpector。他のスキルを入れる前の関所にする","Agent Reachは今のSNS確認作業と同じ発想。ただし認証情報の扱いを確認してから"],"caution":["性能の数字は配布元の表示で未検証"],"ims":["img/Dfy_EaEtiVG_1.webp","img/Dfy_EaEtiVG_2.webp","img/Dfy_EaEtiVG_3.webp","img/Dfy_EaEtiVG_4.webp"]},"6":{"n":6,"url":"https://www.instagram.com/reel/Df1oZNBBOUw/","what":"Webサイトやアプリの「読み込み中」表示20種を、ブラウザ画面の中で順番に実演するカタログ動画（音楽のみ）。名前で指定できるようになるのが価値。","points":["Spinner Arc／Bouncing Dots／Pulse Rings／Indeterminate Bar／Skeleton Shimmer","Orbit／Equalizer Bars／Square Morph／Liquid Fill／Dot Grid Wave","Infinity Trail／Flipping Square／Gradient Ring／Typing Dots／Spoke Spinner","Percent Bar／Chasing Squares／Text Shimmer／Battery Charge／Bouncing Ball"],"steps":["一覧・カードの読み込み → Skeleton Shimmer（形だけ先に出して体感を速く）","終わりが見えない処理 → Spinner Arc","進み具合が分かる処理 → Percent Bar（％付き）","アップロード → Indeterminate Bar＋「Uploading...」"],"use":["GRANOSの一覧読み込みにSkeleton Shimmer、周回チェック実行中にPercent Barが本命","#1 UI用語のSPINNERの具体形がこの20種"],"caution":["実装コードは提示なし。名前と見た目のカタログとして使う"],"ims":["img/Df1oZNBBOUw_1.webp","img/Df1oZNBBOUw_2.webp","img/Df1oZNBBOUw_3.webp","img/Df1oZNBBOUw_4.webp"]},"7":{"n":7,"url":"https://www.instagram.com/reel/Dfzm38BKPHx/","what":"東大生が話す、AIで企業紹介動画を作る方法。動画生成AIにいきなり投げず、①ChatGPTが指示役になってTripo AIで3Dモデルを作る→②Blenderで構図（人がどう歩くか）を先にシミュレーション→③その情報と台本を動画生成AIへ、という順番。1分の動画が修正込みで約2時間。","points":["ChatGPT＝指示役、Tripo AI＝3Dモデル生成、Blender＝構図の下書き、動画生成AI（Adobe系と発言）＝仕上げ","肝は「3Dで構図を固定してから動画にする」。いきなり生成すると構図がぶれて手戻り","所要時間：1本あたり1時間40分〜2時間（修正込み）"],"steps":["ChatGPTにTripo AI向けの指示を作らせる","Tripo AIで3Dモデル生成→Blenderに読み込み","Blender内でカメラと動きを決める","Blenderの情報＋台本を動画生成AIへ→第1稿→修正"],"use":["住宅・外構はもともと図面と3Dの世界。外観・LDK・外構の完成イメージ動画に置き換えやすい"],"caution":["動画生成AIの製品名は未確定"],"ims":["img/Dfzm38BKPHx_1.webp","img/Dfzm38BKPHx_2.webp","img/Dfzm38BKPHx_3.webp","img/Dfzm38BKPHx_4.webp"]},"8":{"n":8,"url":"https://www.instagram.com/reel/Df0mCKGBmIq/","what":"「ClaudeがMCPを殺した」という煽りの中身は、CLI-Anythingというスキル。MCP（公式の連携口）がないソフトや機器でも、Claude Codeが相手を解析して専用の操作ツール（CLI）を自作し、操作できるようにする、という話。本人も最後に「MCPが死んだわけではない」と言っている。","points":["実例：スマートグラスに「接続ツールを作って」と頼んだら、何もせずに接続できた","他の人はスマートTVやエアコンでもやっている","正確な主張は「自前の接続口を簡単に作れるようになった」"],"steps":["CLI-AnythingをClaude Codeで使えるようにする","操作したい対象をClaudeに解析させる","Claudeが専用CLIを作る→それ経由で操作"],"use":["ANDPAD・ガルーン・経理など「公式連携がない業務システム」をAIが橋渡しする発想と同じ"],"caution":["リンクは「free」とコメントでDM形式。この時点では実在・安全性未確認（#42で実在のOSSと判明）"],"ims":["img/Df0mCKGBmIq_1.webp","img/Df0mCKGBmIq_2.webp","img/Df0mCKGBmIq_3.webp","img/Df0mCKGBmIq_4.webp"]},"9":{"n":9,"url":"https://www.instagram.com/reel/Df2-jkPBJ9d/","what":"Anthropicでデザインを率いるジェニー・ウェンがポッドキャストで語った「いま特に気になる人材」3タイプ。前から大事だったが、AI時代でもっと重要になったという。経歴の長さではなく「幅・深さ・吸収の速さ」で人を見る物差し。","points":["① 強いジェネラリスト：何でもそこそこではなく、複数の核スキルがどれも上位20%（T型ではなく“ブロック型”）","② 深い専門家：1分野の深さが業界上位10%","③ craft new grad（規格外の新卒）：経験は浅いのに成熟していて謙虚、学ぶ意欲が強い。みんなが見落としている"],"steps":["候補者・担当者を3型のどれで見るか先に決める","型ごとに見る材料を変える（幅＝複数の実績、深さ＝到達点、吸収＝学びの速さの実例）","年数だけで落とさない"],"use":["現場監督はブロック型の見本（工程・金額・施主対応・図面）","若手は新しい道具（AI・ANDPAD）の吸収が速い、という見立てで任せ方を考える"],"caution":["画面の日本語字幕は投稿者の要約。発言そのものではない部分がある"],"ims":["img/Df2-jkPBJ9d_1.webp","img/Df2-jkPBJ9d_2.webp","img/Df2-jkPBJ9d_3.webp","img/Df2-jkPBJ9d_4.webp"]},"10":{"n":10,"url":"https://www.instagram.com/reel/Df4bO_XP01R/","what":"水で擦っても落ちない木のカビ・黒いシミが、白いスプレーを吹くと落ちる、という実演（発話なし）。木製ルーバー→ウッドデッキ→トイレ周りの順で見せる。","points":["水拭きでは落ちない（ビフォー）","スプレーを吹くとカビ・黒シミが落ちる","ウッドデッキや格子壁にも、トイレ周りの除菌にも使うと訴求"],"steps":["水拭きで落ちないか確認","目立たない所で試し吹き","吹き付けて拭き取る"],"use":["引渡し後の施主向けメンテナンス案内のネタ（木部のカビ対策）"],"caution":["商品名は動画に出ない（ボトルは無地）。木部は成分次第で変色するので、商品と成分を特定するまで施主に勧めない"],"ims":["img/Df4bO_XP01R_1.webp","img/Df4bO_XP01R_2.webp","img/Df4bO_XP01R_3.webp","img/Df4bO_XP01R_4.webp"]},"11":{"n":11,"url":"https://www.instagram.com/reel/Df40jFaNDbB/","what":"REEKON社のデジタルメジャーで測ると、その数値がBluetoothでスマホのスケッチ上に寸法ラベルとして自動で入っていく実演。洗面台の前で、ラフな平面図に寸法が埋まっていく。","points":["スマホにスタイラスでラフな平面スケッチを描く","メジャーで測る→寸法がスケッチに自動で入る（緑のレーザーで位置合わせ）","転記ミスがゼロになるのが価値"],"steps":["アプリでラフスケッチ","デジタルメジャーで実測","全部の辺に寸法が入ったら保存"],"use":["洗面・キッチンの実測、補修前の寸法取りなど現場の日常業務そのもの"],"caution":["動画のアプリ「ROCK Jobsite」は終了予定。後継は無料の「BOLDR Pro」","動画はインチ表示だがmm設定も可能。本体（T1）は国内正規販売が確認できず約$260"],"ims":["img/Df40jFaNDbB_1.webp","img/Df40jFaNDbB_2.webp","img/Df40jFaNDbB_3.webp","img/Df40jFaNDbB_4.webp"]},"12":{"n":12,"url":"https://www.instagram.com/reel/DdRjpsKqNSt/","what":"Claudeに作らせたRevit（BIMソフト）のオフィスレイアウトについて、生成に使ったPythonスクリプトと建物要素の「つながり」をネットワーク図で見せるデモ。生成する係と、法規をチェックする係のスクリプトが分かれているのがポイント。","points":["モデル：Revit 2025、70,900×17,000mmのオフィス1フロア","配置系（例：b05_furniture.py＝家具配置）と検証系（v03_wc_check.py＝トイレの法規チェック、v06_facade.py＝ガラス面のチェック）を分けている","最後にClaudeに「つながりを全部見せて」と頼み、リンク数つきで可視化"],"steps":["レイアウトを段階に分け、段階ごとに生成スクリプトを作る","法規・仕様チェック専用のスクリプトを別に作る","完成後、つながりを可視化して漏れを確認"],"use":["「作る」と「チェックする」を分ける型は図面チェック・資料照合と同じ","図面・仕様書・発注・工程のつながりを1枚で見せる発想はGRANOSの物件ボードの参考に"],"caution":["ClaudeとRevitの接続方法は動画に出てこない","動画本体は取得できず、視聴のみの記録"],"fig":"plan","ims":[]},"13":{"n":13,"url":"https://www.instagram.com/reel/DgG6ir0CRbx/","what":"ペットショップの店員が「ペットを飼って一番困るニオイ＝尿のアンモニア臭」とし、それには次亜塩素酸系の除菌スプレーが効く、と解説する動画。紹介品のPALJETはワンラブ（Wan Love）店舗のプライベートブランドで、自社施設でも使っているという。","points":["一番の困りごとは尿のアンモニア臭","次亜塩素酸系はアンモニア臭をほぼ瞬時に中和する、と説明","次亜塩素酸は“最強の成分”ではないが、尿臭への効き目で長年支持されている","他タイプ（バイオトロール系）との優劣は話者も断定していない"],"steps":["汚れを先に拭き取る","次亜塩素酸系スプレーを吹きかける","ニオイが消えたか確認"],"use":["自宅のポメラニアンのトイレ周り対策にそのまま使える","ペットを飼う施主への暮らしアドバイス「尿臭には次亜塩素酸系」"],"caution":["次亜塩素酸は木部・布・金属を変色させることがある。床材への可否は製品表示で確認","価格・濃度は未確認。動画は視聴のみの記録"],"ims":[]},"14":{"n":14,"url":"https://x.com/taiyaki_ai3/status/2125359646227726839","what":"Claude Codeの新機能「dynamic workflow」の紹介。頼み事を「計画→複数のAIを同時に動かす→検証→報告」の流れに自動で組み立てて一気に回す仕組み。添付動画は設定画面の14秒の録画で、/effort（考える深さ）の最上段「ultracode＝xhigh＋workflows」が映っている。","points":["起動のしかた：プロンプトに「workflow」と入れる、または /effort で ultracode を選ぶ（投稿者の説明）","/effort は low・medium・high・xhigh・max・ultracode の6段階","動画で確認できたのは設定画面まで。実際に動いて成果物が出る場面はない","「作業が半分になる」は投稿者の感想で根拠データなし"],"steps":["大きな仕事を頼むとき「計画→並行で確認→食い違いを検証→報告」と流れを指定する","重要案件だけ考える深さを最大にする"],"use":["約20棟の周回チェックや資料照合のような「同じ確認を多数に掛ける仕事」は並行＋検証向き","金額・日程など間違うと実害が出る仕事ほど、生成と検証を分けて頼む"],"caution":["「丸ごと分解」の続き（リプライ）は取得できていない"],"fig":"flow","ims":[]},"15":{"n":15,"url":"https://x.com/guanmo_ai/status/2125922208421978615","what":"中国のUIデザイナーによる、画面の細かい動き（マイクロインタラクション）36種を6×6のマスで一気に見せる12秒の動画。光の枠がマスを順になぞり、各部品の動きを際立たせる。部品名がすべて一般的なUI用語なので、AIへの依頼語彙のカタログとして使える。","points":["例：Tab Bar（下のタブ切替）／Toast（画面下にふっと出る通知）／Skeleton（読み込み中の骨組み）／Swipe Actions（行を横に払って削除等）","他：Like／Theme Switch／Upload／Star Rating／Face ID／Cart Badge／Step Track／Elastic Slider／Pull Cord など","動きの核は“物理感”（弾む・慣性）。光の演出は見せ方の飾り"],"steps":["36種から目的の部品名を選ぶ（読み込み＝Skeleton、完了通知＝Toast、行操作＝Swipe Actions）","依頼文に英語名のまま入れる。例：「保存完了は Toast で3秒表示」","業務画面なら「装飾なし、動きだけ」と線を引く"],"use":["GRANOSの依頼語彙が増える。#1 UI用語・#6 ローディング20種と同系統","「6×6で全候補を一度に見せる」形式は、施主に色柄・仕様を比べてもらう資料に応用できる"],"caution":["画面に出るGitHubのURLは確認時点で404"],"ims":["img/x2125922208421978615_1.webp","img/x2125922208421978615_2.webp","img/x2125922208421978615_3.webp","img/x2125922208421978615_4.webp"]},"16":{"n":16,"url":"https://www.threads.com/@po_slide/post/DfrNMGACXcM","what":"パワポ資料のプロが、PowerPointのCopilotに「スタイル名」を伝えるだけで同じスライドが48通りに変わるかを実験した画像4枚。内容（研修・働き方・評価の3つ）は固定したまま、見た目だけを変えて一覧で比べている。スタイル名そのものがAIへのデザイン依頼の語彙になる。","points":["実務で無難：MINIMALISM（余白大きく）／SWISS STYLE（グリッドと大きな文字）／SCANDINAVIAN（くすんだ色と丸み）／JAPANDI（和と北欧、木と生成り）／JAPANESE MODERN（生成りと墨に朱）／WABI-SABI","目を引く：GLASSMORPHISM（すりガラス風カード）／NEO-BRUTALISM（太い黒枠とずらした影）／BLUEPRINT（紺地に白線の設計図風）","尖った系：ACID／PUNK／GLITCH EFFECT／VAPORWAVE など"],"steps":["元スライドを1枚用意（内容は固定）","「このスライドを『和モダン（JAPANESE MODERN）』で作り直して」とスタイル名で頼む","比べたいときは名前だけ変えて複数作り、並べて選ぶ","スタイル名に一言説明を添えるとブレが減る"],"use":["施主向け資料・報告書の見た目を名前で指定できる","住宅のテイスト名（和モダン・ジャパンディ・北欧・わびさび）と重なるので、内装イメージの共有にも使える"],"caution":["プロンプト文面は非公開。自社でPowerPointのCopilotが使えるかは未確認（Claudeへの指定なら使える）"],"ims":["img/DfrNMGACXcM_1.webp"]},"17":{"n":17,"url":"https://www.instagram.com/reel/DgPKz0aSC6B/","fig":"windows","what":"窓の開き方7種を、立面図（外から見た図）と3D図を並べて1枚で解説するインフォグラフィック。図面記号の読み方（破線＝ヒンジの位置、矢印＝開く方向、F＝開かない面）まで凡例で示している。","points":["AWNING＝突出し窓（上ヒンジで外へ）","SLIDING＝引違い窓（横に滑って重なる）","BI-FOLD＝折れ戸式（ジグザグに畳む）","LOUVRE＝ルーバー窓・ジャロジー（羽根が一斉に傾く）","CASEMENT＝縦すべり出し窓（横ヒンジで外へ）","DOUBLE HUNG＝上げ下げ窓","FIXED＝FIX窓・はめ殺し（開かない）"],"steps":["凡例：破線の“とがった先”がヒンジ側","矢印が開く方向","F と書いてある面は開かない"],"use":["建具表・サッシ図を読む基礎語彙。若手・施主への説明資料の型","「立面図＋3D＋一言」のセット提示で開き方の行き違いを防ぐ"],"caution":["海外の分類。国内仕様の名称・品番はメーカー建具表が正","動画は取得できず、ページ情報からの記録"],"ims":[]},"18":{"n":18,"url":"https://www.instagram.com/reel/DgMpfoBS53p/","fig":"doors","what":"ドアの開き方6種を、平面図の記号と3Dアニメを横に並べて見せる12秒のカタログ。記号の中でも扉が動くので、記号と実物の動きが同時に対応して分かる。#17 窓7種と対になる「開口部カタログ」。","points":["SWING＝片開き（ヒンジで90°）","DOUBLE SWING＝両開き（中央で2枚が合う）","SLIDING＝アウトセット引戸（壁の表面レールを走る）","BI-FOLD＝折戸（ジグザグに折れる）","POCKET＝引込戸（壁の中へ滑り込む）","PIVOT＝ピボット（中心を外した軸で回る）"],"steps":["打合せでは「引戸」をSLIDING（壁付け）かPOCKET（壁内）かまで確認","施主には記号だけでなく「記号→実際の動き」で見せる","引込戸を勧める前に、壁の厚み・下地・スイッチやコンセントとの干渉を確認"],"use":["引戸の種類で納まりも金額も変わる。この6分類がそのまま確認項目になる","ピボットは軸位置で有効開口幅が変わる点が説明ポイント"],"caution":["記号は投稿者自身が「簡略化」と明記。自社図面の記号とは混ぜない"],"ims":["img/DgMpfoBS53p_1.webp","img/DgMpfoBS53p_2.webp","img/DgMpfoBS53p_3.webp","img/DgMpfoBS53p_4.webp"]},"19":{"n":19,"url":"https://www.instagram.com/reel/DgMvv3evdbn/","fig":"wifi","what":"Claude Codeに「Wi-Fiを遅くしているものを全部見つけて」と頼み、速度測定→帯域を食うアプリとチャンネル干渉の特定→修正案→承認→適用→再測定までを対話で進める実演（48→96Mbpsに倍増と表示）。最後は接続機器の一覧から不明な2台を削除。ノートでは公式情報で裏取りした結果、注意点が多いと判明している。","points":["診断項目は4つ：今の速度／帯域を食うアプリ（写真バックアップ・自動再生・クラウド同期・OS更新）／近所のWi-Fiとのチャンネル干渉／接続している機器","進め方の型：診断→原因の列挙→修正案→本人が承認→適用→再測定","Wi-Fi診断はClaude Codeの公式機能ではない。投稿の「スキル」は自作・非公開","FAST.comはNetflixのサーバーまでの速度を測るもので、ルーター設定の良し悪しの証明にはならない","48→96Mbpsは1回の前後比較で、再現性の裏付けなし"],"steps":["FAST.comで時刻と一緒に複数回測る","Claudeには「診断だけ」を頼む（設定変更はさせない）","原因候補を1つずつ実機で確かめる","変更はルーター管理画面に自分でログインして行う。変更前の設定を控える","同じ条件で再測定し、複数回の中央値で比べる"],"use":["現場事務所・自宅のWi-Fi不調の切り分け手順として使える","「AIは診断と提案、確定操作は本人」の線引きがそのまま使える"],"caution":["ルーターの管理者パスワードをAIに入力しない。施主宅のネットワークでは絶対にやらない","他人のネットワークで同じことをすると不正アクセスになり得る"],"ims":[]},"20":{"n":20,"url":"https://www.instagram.com/reel/DgNPxCUBi0I/","fig":"light","what":"ドバイの照明会社による「LIGHT IT RIGHT」。照明のありがちな寸法ミス4つを、WRONG（赤）→RIGHT（緑）の数値で切り替えて見せる9秒の動画。照明は器具の性能より“取付寸法”で決まる、という教育コンテンツ。","points":["ペンダントの高さ：テーブル天板から器具の下端まで 140cm ✗ → 75cm ✓（高すぎるとテーブルが暗い）","壁を照らすスポット：壁から20cm・10° ✗ → 80cm・30° ✓（近く浅いと壁の下まで光が届かない）","ダウンライトの間隔：30cm ✗ → 90cm ✓（狭いと光が重なってムラ＋台数過多）","LEDテープ（間接照明）と壁の離れ：2cm ✗ → 10cm ✓（近いと光の粒が壁に映る）"],"steps":["あかりプランでペンダントの天板からの高さを確認","ダウンライト同士の間隔を測る","壁面スポットは離れと角度をセットで確認","間接照明は光源と壁・造作の離れを確認"],"use":["あかりプランのチェック項目に「寸法」を追加できる","WRONG→RIGHTを1画面で切り替える見せ方は施主説明資料の型になる"],"caution":["数値は海外発の目安。日本の天井高（240cm前後）や国内器具の配光とは前提が違う。国内メーカーの設計基準で裏を取る"],"ims":["img/DgNPxCUBi0I_1.webp","img/DgNPxCUBi0I_2.webp","img/DgNPxCUBi0I_3.webp","img/DgNPxCUBi0I_4.webp"]},"21":{"n":21,"url":"https://www.instagram.com/reel/DgMzz_wyVqH/","fig":"plateau","what":"ドローン映像に見える代々木体育館周辺の空撮は、実はAIがコードを書いて街ごと生成した3Dモデル、という建築パースの紹介。国土交通省の3D都市データ「PLATEAU」とOpenStreetMapを土台に、AIが2.3万行のコードを書いた。絵ではなく“データとしての街”なので、アングル変更・撮り直し・風や日当たりのシミュレーションが後から何度でもできる。","points":["人がやると約1カ月かかる量をAIに作らせた（投稿者の発言）","事故シーンがあっても約6分で撮り直せる","風の流れ・日当たりのシミュレーションも可能","PLATEAU＝国が無償で公開している全国の3D都市モデル"],"steps":["PLATEAUで対象エリアのデータを入手","OpenStreetMapで道路等を補う","AIにコードを書かせて建物・道路・人・樹木を配置","カメラ・時刻・天候を変えて撮る／日当たりを検証"],"use":["外構打合せや施主説明で「周りの建物を含めた見え方」「日当たり」を示したいとき、周辺をゼロから作らずに済む可能性"],"caution":["使ったAI・ツール名は非公開。岐阜郊外でPLATEAUの整備範囲・精度が足りるかは事前確認が必要","動画が大きく画面は取り込めていない"],"ims":[]},"22":{"n":22,"url":"https://www.instagram.com/reel/De1Zd4GynR8/","what":"建築士が、CADもBIMも使わずAIだけで確認申請の図面一式（平面・立面・断面・矩計・設備・構造計算書）を描かせた実験。ポイントはAIを1体で使わないこと。描くAIを何体も同時に動かし、別のAIにダメ出しさせたら“重い指摘”が15件出て、構造計算は丸ごと作り直しになった。","points":["描くAI（複数・並行）とダメ出しAI（別に1体以上）を分ける","自己チェックでは出ない指摘が、別のAIから15件出た","申請はまだ出していない（地盤調査がまだ）","「最後に責任を取るのは建築士」と本人が明言","最初の版は「線がはみ出してボロボロ」だったと正直に言っている"],"steps":["図面の種類ごとに描くAIを分担させる","別AIをダメ出し専任にする","指摘を描いたAIに戻して作り直させる","人（建築士）が最終確認して責任を持つ"],"use":["「作る側と検証する側を分ける」は図面チェック・資料照合の型そのもの","図面を大きく出して「一時停止して赤入れして」と頼む見せ方は、業者・施主への確認依頼に使える"],"caution":["申請・設計の責任範囲はAI任せにしない。現場監督が取り入れるのは「チェックの下書き」まで"],"ims":["img/De1Zd4GynR8_1.webp","img/De1Zd4GynR8_2.webp","img/De1Zd4GynR8_3.webp","img/De1Zd4GynR8_4.webp"]},"23":{"n":23,"url":"https://www.instagram.com/p/DfiEiD9moP0/","what":"設計支援AI「Plamo」の紹介（動画3本）。ビール工場の改装を題材に、メートルとフィートが混在する赤入れ図面を渡すと、AIがまず単位をそろえ、モデリングを進める前に項目ごとにレビューして調整表を返す。「換算を1つ間違えれば設備が部屋に入らない」が出発点。","points":["レビューの観点は5ステップで固定：①単位照合 ②動線（客と製造を分ける）③通路と扉の開閉 ④配管 ⑤上階（階段・昇降機）","出力は文章でなく表：「項目／提案変更／確認要件」の3列","終わっていない項目は「pending（未完了）」と明示して残す","1・2本目は工場を階ごとに分解して見せるアイソメ図アニメ"],"steps":["赤入れ図面を渡し、単位を指定","レビュー観点を列挙して「作業の前に優先順位を報告して」と頼む","最初に単位照合が入っているか確認","表と次回確認事項を持ち帰る"],"use":["作業前に寸法・単位・版違いを表で洗い出す＝資料照合の考え方","住宅版の打合せ前チェック：寸法→動線→建具の開閉干渉→設備配管→階段・吹抜け","「項目／提案／確認要件＋pending」の表は業者への確認事項整理にそのまま使える"],"caution":["海外ツール。日本の図面・品番への対応、料金は未確認","キャプションは5枚、画面は4枚と食い違い"],"ims":["img/DfiEiD9moP0_1_1.webp","img/DfiEiD9moP0_1_2.webp","img/DfiEiD9moP0_1_3.webp","img/DfiEiD9moP0_1_4.webp"]},"24":{"n":24,"url":"https://www.instagram.com/reel/Dfxg9KlAGCE/","fig":"roofs","what":"同じ白い平屋に屋根だけを差し替えて、屋根の形8種を番号付きで見せる12秒の動画。建物が固定されているので“形の違いだけ”に集中して比べられる、という見せ方が肝。","points":["GABLE＝切妻（棟から両側へ）","HIP＝寄棟（四方に勾配）","SHED＝片流れ（一方向だけ）","FLAT＝陸屋根（平ら）","GAMBREL＝腰折れ（途中で勾配が急に）","MANSARD＝マンサード（下段が急勾配＋ドーマー）","SALTBOX＝ソルトボックス（片側だけ長い切妻）","BUTTERFLY＝バタフライ（中央の谷へ下がる）"],"steps":["建物を1つに固定","屋根だけ差し替えて番号＋名前を大きく","最後に「どれにする？」と問いかける"],"use":["屋根形状・屋根材の候補を施主に比べてもらう見せ方そのもの","日本で実務に効くのは切妻・寄棟・片流れ・陸屋根の4種。太陽光の載せ方・雨の流れ・軒の出に直結"],"caution":["海外分類。国内仕様は仕様書・屋根伏図が正"],"ims":["img/Dfxg9KlAGCE_1.webp","img/Dfxg9KlAGCE_2.webp","img/Dfxg9KlAGCE_3.webp","img/Dfxg9KlAGCE_4.webp"]},"25":{"n":25,"url":"https://www.instagram.com/p/DeYAEczJW46/","what":"屋根の形26種を、壁だけの単純な建物モデル＋英語名で一覧にした1枚の画像。#17窓・#18ドアに続く「部位ごとの英語名称カタログ」の屋根編。","points":["基本：SHED＝片流れ／FLAT＝陸屋根／GABLE＝切妻／HIP＝寄棟／DUTCH GABLE＝入母屋に近い複合形","腰折れ系：MANSARD／GAMBREL","変わり種：BUTTERFLY（谷形）／A-FRAME（急勾配が地面近くまで）／CROSS GABLE（切妻の交差）","採光系：CLERESTORY（段違い＋高窓）／MONITOR（越屋根）／SAWTOOTH（のこぎり屋根）","曲面・錐形：BARREL VAULT（かまぼこ）／DOME／CONICAL（円錐）／PYRAMID（方形）／HEXAGONAL／BONNET／M-SHAPED","その他：SALTBOX／SKILLION（片流れの別名）／LEAN-TO（差し掛け・下屋）／CURVED／GREEN（屋上緑化）／THATCH（茅葺き）"],"steps":["海外資料や海外AIツールを読むときの対照表として使う","施主への候補提示は、国内で使う4〜5種だけ抜き出して1枚にする"],"use":["窓・ドアと合わせて「開口部＋屋根」の英語語彙集になる","「3D図＋名前だけ」の一覧形式は屋根形状の候補提示に使える"],"caution":["国内の住宅で使うのは切妻・寄棟・片流れ・陸屋根・差し掛けなど一部。海外名を国内の図面表記に読み替えない"],"ims":["img/DeYAEczJW46.webp"]},"26":{"n":26,"url":"https://www.instagram.com/reel/DfZdv2yPyDC/","fig":"rea","what":"無料ツール「REA」で有料アプリやゲームの仕組みをAIに解析させれば、似たものを自分で作れる、と主張する日本語のアニメ解説（宇宙人キャラが案内）。数値や事例はすべて投稿側の主張。ツールの中身は#28で実在が確認できた。","points":["主張：Photoshopやモンハンのような有料ソフトの内部構造を解析できる","「1週間で40万DL超」「30分未満でゲームを作り直した人がいる」（裏取りなし）","対比：専門家の解析＝時間と費用、REA＝数分〜数時間","入手先は「rea」とコメントでDM配布。投稿内では非公開"],"steps":["（投稿から再現できる手順はない）","使うなら#28のノートの正式リポジトリ（morluto/rea）から"],"use":["「解析→構造の把握→自前で作り直す」型は、自社の帳票やスプレッドシートの仕組みを読み解いて手順書化する場面に使える"],"caution":["有料アプリ・ゲームの複製は著作権・利用規約の問題になり得る。他社製品や施主・業者のシステムには使わない","動画は取得できず、ページ情報からの記録"],"ims":[]},"27":{"n":27,"url":"https://www.instagram.com/reel/Df9f1rwP8H6/","what":"Claudeで作った動画の効果音が微妙なときに使う無料ツール3つ。効果音づくりを「集める（OPENVERSE）→特徴を数値で調べて選ぶ・無ければ作る（EARSHOT）→映像に合わせて自動で置く（REAL SFX）」の3工程に分け、それぞれをClaudeに任せる流れ。","points":["OPENVERSE：効果音ライブラリをClaudeが検索してダウンロードまで（画面のカウンタは4,289,882件）。素材ごとにCC BY／CC0などライセンス表記","EARSHOT：音を分析して「種類：クリック音／音量：-14.1 LUFS／余韻：短め」のように数値化。「画面の切り替えに合う音を探して」で手持ちから探し、無ければ新しく生成","REAL SFX：動画を解析して、キーボードのカタカタ音などをフレーム単位で自動配置","LUFS（ラフス）＝人が感じる音の大きさの単位。-14前後がSNS動画の目安"],"steps":["OPENVERSEで集める（ライセンスを素材ごとに確認）","EARSHOTで基準の音を数値化して選ぶ","REAL SFXでタイムラインに自動配置","再生して音量とタイミングを確認"],"use":["進捗報告・施主説明の短い動画で、ナレーションの聞き取りやすさを音量の数値で管理できる","「1つのAIで全部やらせず工程ごとに分ける」型は他のAI活用にも使える"],"caution":["各ツールの提供元・無料の範囲は非公開（コメント「サウンド」でDM配布）"],"ims":["img/Df9f1rwP8H6_1.webp","img/Df9f1rwP8H6_2.webp","img/Df9f1rwP8H6_3.webp","img/Df9f1rwP8H6_4.webp"]},"28":{"n":28,"url":"https://www.instagram.com/reel/DgNDtxBh7QQ/","what":"アプリの中身をAIに解析させるオープンソース「Reverse Engineer Anything（REA）」の紹介。Claude CodeやCodexに入れて調べたいアプリを渡すと、画面→処理→通信→データの流れを根拠付きで説明してくれる。解析は手元のパソコンで完結し、本体は無料（MITライセンス）。#26で未確認だったツールの正体がこれ。","points":["GitHub：morluto/rea（後日GitHubで実在確認済み。スター約48万・MIT）","出力の形：画面（Home）→処理（play）→通信（API）→データ の流れ図","目的は「仕組みを学んで自分で作れるようになること」と明言","解析は外部に出ずローカルで動く"],"steps":["REAをClaude Code／Codexに入れる（導入手順はプロフのリンク＋「分解」で配布）","調べたいアプリを渡す","根拠付きの構造説明を受け取る"],"use":["社内のツール・帳票・スプレッドシートの仕組みを読み解かせて、手順書化や代替づくりに使える","ローカル完結なので施主情報・社内情報を外に出さない運用と相性がよい"],"caution":["他社の有料アプリの複製には使わない。自分に使う権利があるものだけ"],"ims":["img/DgNDtxBh7QQ_1.webp","img/DgNDtxBh7QQ_2.webp","img/DgNDtxBh7QQ_3.webp","img/DgNDtxBh7QQ_4.webp"]},"29":{"n":29,"url":"https://www.instagram.com/reel/DfXEaTIorEx/","what":"Claude（Claude Code）を「プロと遜色なくクリエイティブにする」5つのスキルの紹介。共通するのは、いきなり作らせず“分解”や“方針の言語化”を先に挟むこと。","points":["Remotion：動画をコードで作る。「宇宙の解説動画を作って」で資料入りの動画が出る","Competitive Ads Extractor：競合広告を集めて、メッセージ・フック（つかみ）・CTA（行動の呼びかけ）に分解して表にする","Voice DNA：自分の文章（台本20本）を読み込ませ、話し方の癖を覚えさせる","Canvas Design：まず考え方を文章（philosophy.md）で決めてから、ポスター等を1枚に仕上げる","Frontend Design：AIっぽい均一な見た目を避け、フォント・色を最初に指定する"],"steps":["他者の良い成果物は要素に分解して表にし「なぜ効くか」を先に言葉にする","自分の文章を読ませて文体を覚えさせてから下書き","デザイン物は方針を文章で固定してから作らせる"],"use":["Voice DNA型：過去に自分が送った業務連絡を読ませると、下書きが「自分の文面らしく」なる（施主の個人情報入りの文は除く）","Canvas Design型：施主資料やGRANOSの画面を作る前に方針を1枚の文章にする"],"caution":["5スキルの入手先は非公開（コメント「リンク」でDM配布）。効果は本人の発言のみ"],"ims":["img/DfXEaTIorEx_1.webp","img/DfXEaTIorEx_2.webp","img/DfXEaTIorEx_3.webp","img/DfXEaTIorEx_4.webp"]},"30":{"n":30,"url":"https://www.instagram.com/reel/DgT0K6-J7qE/","fig":"bed","what":"6畳の洋室にダブルベッドを置くとき、向きを90度変えるだけで通路が「足元54cm」から「脇の通り道114cm」に変わる、という数値比較。間取り図を3D/360°にするアプリ「ズメンカラ」の紹介投稿。","points":["横置き：足元の通路54cm。一般的な推奨60cmに6cm足りない","縦置き：脇の通り道114cm。2倍以上","見せ方：真上の間取り図＋左右分割の3D＋寸法ラベル","結論：家具を買う前に自分の間取り図で寸法を確認"],"steps":["家具の向きの候補を2案作る","各案で残る通路幅を測る","推奨値（60cm）と比べて不足案を落とす"],"use":["施主への家具配置の説明に「寸法ラベルで差を見せる」型が使える","「基準値を先に置いてから比べる」順序で「なぜこの配置か」を説明できる"],"caution":["数値はページ情報経由で逐語未確認。施主の図面を外部サービスに上げる場合は情報管理を先に確認"],"ims":[]},"31":{"n":31,"url":"https://www.instagram.com/reel/DgTvgOYS_U0/","what":"オーストラリアの設計事務所が作った、階段の形式7種を『平面記号＋3D』で並べた1枚カタログ。右下に平面図の記号の読み方（凡例）まで付いている。同じ投稿者の窓7種・ドア6種と合わせると図面記号カタログ3点セットになる。","points":["STRAIGHT（直進）／L-SHAPED（踊り場で90°）／U-SHAPED（折り返し180°）／WINDER（回り段）／SPIRAL（螺旋・中心柱あり）／CURVED（円弧・中心柱なし）／SPLIT（分岐）の7種","L字と回り段はどちらも90°だが『踊り場で曲がる』か『くさび形の段そのもので曲がる』かで別物","凡例：矢印は下から上へ／線1本＝蹴上1段／無地の四角＝踊り場／扇状の線＝回り段","画面に『NOT TO SCALE（縮尺は正確ではない）』と明記された簡略図"],"steps":["図面の階段を7種のどれかに当てはめる","矢印の起点＝登り始め、線の本数＝段数、四角＝踊り場、扇線＝回り段の順に読む","施主説明は平面図だけでなく『平面→3D』の対応で見せる（特に回り段）"],"use":["製本図面の階段平面を読むときの基礎リテラシーとして","『踊り場か回り段か』は安全性・有効幅・コストに直結する打合せ確認項目","回り段は省スペースだが内側の踏面が狭く急になる点を3Dとセットで説明"],"caution":["簡略図なので自社図面の記号としてはそのまま使わない","SPIRAL・CURVED・SPLITは国内の一般住宅では採用が少ない"],"ims":["img/DgTvgOYS_U0_1.webp","img/DgTvgOYS_U0_2.webp","img/DgTvgOYS_U0_3.webp","img/DgTvgOYS_U0_4.webp"]},"32":{"n":32,"url":"https://www.instagram.com/reel/DeJOdAbzvP6/","what":"AIインフルエンサー『アンリ』本人が『私AIなの』と冒頭で明かし、リアルに見える理由は綺麗な顔ではなく『人間が無意識にする動きの再現』だと説明するリール。最後に『AIで何をしたいか書いて』とコメントを誘う。","points":["AIであることを隠さず、それ自体をコンテンツの軸にしている","リアルさを決めるのは静止画の質ではなく、歩き・手持ち自撮りなど動きの自然さ","肌のクローズアップ・場所や衣装違いのバリエーションで日常感を積み重ねる","締めは『作り方は今後説明』予告＋コメント誘導の集客型"],"steps":["冒頭で結論を言い切る（私AIなの）","理由を1つに絞って説明（無意識の動き）","具体例を並べる（複数シーン）","次回予告とコメント誘導で終える"],"use":["現場の進捗動画は定点の綺麗な写真より『歩きながら撮る動き』の方が実際の現場として伝わる","結論→理由→具体例の順は短い報告動画・連絡文の型にそのまま使える","AI生成の人物・映像を対外発信に使うなら『AI生成』表示が前提、という線引きの実例"],"caution":["動画本体は未取得（v1・視聴のみ）で、文字起こし・フレーム確認なし","使用ツールや生成手順は未公開。『動きがリアルさの理由』は投稿者の主張"],"ims":[]},"33":{"n":33,"url":"https://www.instagram.com/reel/DgT5eRKT9SR/","what":"Webサイトの冒頭画面（ヒーロー）用テンプレート。ロープに吊られたロゴが振り子のように揺れ、通過するたびに見出しを拭い取って『問い（NEED A WEBSITE?）』が『答え（WE GOT YOU.）』に入れ替わる。文言・ロゴ・色を差し替えるだけで業種を問わず使える。","points":["仕掛けは1つだけ：振り子ロゴが見出しを拭う→問いが答えに変わる","同じ部品で文言・ロゴ・色だけ替え、Web制作／SaaS／ギフト／ジムのデモを回す","ロゴは掴んで投げられ、振り子として戻ってくる","Next.js／HTML／Shopify版のコードを smartduke.studio で配布（コメント『PROMPT』でも送付）"],"steps":["smartduke.studio からコードを取得","問い文・答え文・ロゴ・色を自社のものに差し替え","ヒーロー部に組み込み、PC・スマホ両方で動作確認"],"use":["『問い→答え』の見出しは結論最初の報告ルールと同じ型。施主向け資料や提案の冒頭に","テンプレ＋変数差し替えで複数パターンを回す発想は、連絡文テンプレ運用と同じ","小さな動き1つで第一印象を作る、はGRANOSや施主向けページの見せ方の観点に"],"caution":["価格・ライセンス条件は未確認。業務サイトへ組み込む前に安全性とライセンス確認が先","『viral』は投稿者の表現で効果は未検証"],"ims":["img/DgT5eRKT9SR_1.webp","img/DgT5eRKT9SR_2.webp","img/DgT5eRKT9SR_3.webp","img/DgT5eRKT9SR_4.webp"]},"34":{"n":34,"url":"https://www.instagram.com/reel/DgXej2Gpphh/","fig":"spring","what":"UIモーションの『気持ちよさ』の原理を見せる画面録画デモ。等速（LINEAR）とバネ（SPRING）のスライダー比較、0.07秒ずらして動く位相差メニュー、弾むカプセル表示の3要素を並べ、最後に数式とどれが一番気持ちいいかの投票を置く。","points":["LINEAR（等速）は機械的、SPRING（行き過ぎてから弾んで収まる）は『磁力』を感じる","メニューのパネルを0.07秒ずらして動かすと『生きている』感じが出る（位相差）","弾性のある動きが視線を固定する","締めは数式 x(t)=1−e^(−ut)·cos(…) とコメントでの無料JSコード配布"],"steps":["比べたい変数を1つに絞る（動きのカーブだけ）","左右（上下）に同じ部品を並べて片方だけ変える","数値（遅延0.07秒など）を添えて違いを言語化"],"use":["#35（同じ投稿者の物理比較）・UIマイクロインタラクション36種と合わせて『動きの型』の教材に","『片方だけ変えて並べる』比較は仕様・プランの違いを施主に説明する型に","GRANOS等で動きを入れるとき『全部同時に動かさず少しずらす』の目安"],"caution":["動画本体は未取得（v1）。数値・数式はページ要約経由で未検証","無料コードの中身・ライセンスは未確認"],"ims":[]},"35":{"n":35,"url":"https://www.instagram.com/reel/DgWBItkuh2W/","fig":"spring","what":"同じ見た目のUI部品3種（スイッチ／いいねボタン／完了シート）を、上が等速（LINEAR）・下がバネ物理（SPRING）で動かして比べる11.7秒のデモ。結論は『見た目は同じ。違うのは物理だけ』。","points":["01 SWITCH：SPRING側はノブが伸びて行き過ぎる（オーバーシュート）","02 BUTTON：縦に潰れてから跳ね返る＝『指に感触が残る』（スカッシュ＆ストレッチ）","03 SHEET：完了シートが0.09秒遅れて追従＝『本物の重さになる』","04 VOTE：バネ・マス・ダンパーの運動方程式と面積保存 Sx·Sy＝1 を提示"],"steps":["部品を3型に当てはめる：切替＝弾性スイッチ／押下＝押し込みボタン／出現＝遅延追従シート","アニメーションは等速ではなくスプリング（減衰振動）で指定","変形は面積保存：縦に潰したら横に広げる","完了基準：静止画では従来と見分けがつかず、動いている間だけ差が出ること"],"use":["GRANOSの『送信しました』『登録しました』に0.09秒の追従と膨らみを足すだけで手応えが変わる","機能追加より先に『押した感触』を整える方が体感品質に効く、という優先順位","『同じものを並べ1要素だけ変える』見せ方は断熱材・仕様比較の説明にも"],"caution":["バネの具体数値（stiffness/damping）は提示なし。試作して目で調整する前提","0.09秒は投稿者の提示値で最適値の検証はなし"],"ims":["img/DgWBItkuh2W_1.webp","img/DgWBItkuh2W_2.webp","img/DgWBItkuh2W_3.webp","img/DgWBItkuh2W_4.webp"]},"36":{"n":36,"url":"https://www.instagram.com/reel/DgJ8PxjCObG/","what":"無料のMuseだけで映画のような車映像を作る3ステップ。肝は『プロンプト任せにしない』こと：Blenderで作った3Dの箱（グレーボックス）動画を添付して構図と車体比率を固定し、質感だけ実写化、最後はFFmpegで色調補正と書き出しを一括で行う。","points":["普通にAIへ投げると『カットごとに別車種へ変形』『生成ガチャで休日が溶ける』の2つで詰む","STEP01 LOCK GEOMETRY：3D箱動画を添付して構図・カメラ・比率を固定","STEP02 ZERO COLLAPSE：骨格を崩さず夜の湾岸ハイウェイ質感へ実写化","STEP03 ONE-SHOT BATCH：指示文1回でFFmpeg（contrast 1.08・saturation 1.15・unsharp・crf18）","実績表示：35,371再生／保存229／いいねの73%が保存（投稿者提示値）"],"steps":["Blenderで箱と円柱レベルの3D動画を作り、構図とカメラワークを決める","その動画と実写化プロンプトをMuseに添付して質感だけ変換","テンプレ指示文でFFmpegを一括実行し9:16で書き出し"],"use":["『先に骨格を固定してから中身を生成させる』はAI出力ブレを抑える汎用の型。工程表・仕様書を先に渡してから資料を作らせるのと同じ","BEFORE（箱）→AFTER（実写）を同じ画角で並べる見せ方は、現況→変更後の施主説明に","定型の動画処理をFFmpegでテンプレ化する発想は繰り返し作業の自動化に"],"caution":["数値は投稿者の提示値で未検証。Museの無料条件・商用可否も未確認","プロンプト文面・Blenderコードは有料note（500円）側で未取得"],"ims":["img/DgJ8PxjCObG_1.webp","img/DgJ8PxjCObG_2.webp","img/DgJ8PxjCObG_3.webp","img/DgJ8PxjCObG_4.webp"]},"37":{"n":37,"url":"https://www.instagram.com/reel/DgWeOLdCH5G/","what":"動画生成AIを使わず、Claude Codeに3DCGのコードを書かせて作った15秒のオープニング映像。溶けた金属と火花の中から『CREATE』の立体文字が現れ、夕景の水面に映る金の文字で締める。上下の字幕で『Claude Codeだけで作った』『動画生成AIを使わず3DCGで描いた』と制作手法そのものを言い切っている。","points":["主役は映像より『作り方』：生成AIに丸投げせず、コードで3DCGを描いた","流れ：溶融金属のアップ→引くと火花が文字の縁をなぞる→発光と破片→閃光→水面に映る金の文字","発話なし。BGMと固定字幕だけで内容が完結","コードで描くのでカットごとに形が崩れず、再現性がある"],"steps":["表示したい文字列と長さ・画角（15秒・縦型）を決める","Claude Codeに立体文字・質感・火花・カメラの引きを指定して3DCGコードを書かせる","レンダリングして流れを通しで確認","上下に手法を言い切る字幕を固定で入れる"],"use":["先にコードで骨格を作ってから仕上げる型は、施主向けイメージ映像を定型化するときの参考に","『何を・どう作ったか』を画面に出す見せ方は、現場報告動画の信頼づくりにも","音なしでも字幕だけで伝わる構成は、音を出せない場所で見る短い報告動画に向く"],"caution":["具体的なプロンプト・コード・使用ソフト（Blenderとの説もある）は未公開","制作時間・費用・再現性は未確認"],"ims":["img/DgWeOLdCH5G_1.webp","img/DgWeOLdCH5G_2.webp","img/DgWeOLdCH5G_3.webp","img/DgWeOLdCH5G_4.webp"]},"38":{"n":38,"url":"https://www.instagram.com/reel/DgPzjamis5d/","what":"撮影も手動編集もゼロで実写風の車動画を作るワークフロー。元はただの3Dの箱で、『車と街』を指定するとAIが実写化。箱は同じまま中身だけ入れ替え放題で、ナレーション・テロップ・書き出しもコードで自動編集する（#36と同じ投稿者の続編）。","points":["INPUT＝3Dの箱だけ → OUTPUT＝AIで実写風（例：90年代スポーツカー＋東京の夜）","プリセット切替で海沿い・クラシックなどスタイル違いを量産","自動編集の中身：VOICEVOXでナレーション→hyperframesでレンダリング→ffmpegで結合","『no video editor opened（編集ソフトは一度も開いていない）』"],"steps":["3Dの箱で車の動きを作る","車と街を指定して実写化（スタイルはプリセットで切替）","VOICEVOXでナレーション音声を作る","hyperframesで描画し、ffmpegで映像と音を結合して書き出し"],"use":["住宅の3Dモデルやパースから施主向けイメージ映像を作る方向に近い（ただし形・仕様の正確さは要確認）","テロップ・音合わせ・書き出しをコードで回す型は、現場の進捗動画・定点写真スライドの自動生成に","同じ入力＋指定の差し替えで複数パターン＝連絡文テンプレ運用と同じ発想"],"caution":["実写化AIの具体名は画面で未確認","『無料』の範囲や各ツールの料金条件は未確認"],"ims":["img/DgPzjamis5d_1.webp","img/DgPzjamis5d_2.webp","img/DgPzjamis5d_3.webp","img/DgPzjamis5d_4.webp"]},"39":{"n":39,"url":"https://www.instagram.com/reel/DgR4vPyJkhX/","fig":"hub","what":"Claudeに外部ツールを繋いで、単体では届かない所を補う5種の紹介。取得（Firecrawl）／分析（PostHog）／接続（Composio）／操作（Agent Browser）／検索（Perplexity）と、役割ごとに1つずつ並べた棚卸し型の解説。","points":["Firecrawl：JavaScriptで動く動的サイトも取得できるスクレイピング","PostHog：ヒートマップや動線データから離脱ポイントを分析させる","Composio：Gmail・Slack・Notion・GitHubなど多数のアプリとClaudeをつなぐ","Agent Browser：番号付きのUI要素を指定してブラウザ操作し、結果を検証する","Perplexity：出典付きのWeb検索・レポート"],"steps":["Claudeにさせたい仕事を『取得・分析・接続・操作・検索』に分ける","足りない役割にだけ専用ツールを繋ぐ","操作系は『対象を番号で特定→実行→結果確認』の順で使う"],"use":["AI単体に全部やらせず役割ごとに道具を分ける＝工程はANDPAD・金額は経理・予定はガルーン、と同じ考え方","『番号で特定→実行→検証』は送信・発注など確定操作の事故防止の型","出典付き検索は『主張に出典を対応付ける』という回答ルールと一致"],"caution":["動画本体は未取得（v1）。内容はページ要約経由","各ツールの料金・精度・安全性は未確認。業務導入の判断材料にはしない"],"ims":[]},"40":{"n":40,"url":"https://www.instagram.com/reel/Df7XL7PTmR-/","what":"Claude Code／Codex用のオープンソース深掘り調査スキル『Hyperresearch』の紹介。標準のDeep Researchより深く、数時間かけてWebや学術系ソースを調べ尽くし、出典付きの詳細レポートを出す実演（題材はレストランPOSシステム比較）。","points":["形は『スキル』：Claude Code／Codexに組み込む追加機能としてGitHubで配布","長時間・広範囲の自動調査→出典付きレポートまで一気に作る","用途は『新しい分野の学習』『専門的な調査』","『agentic web searchで#1』というベンチマーク表示（投稿者側の主張）"],"steps":["調べたい問いを1文で決める","スキルに調査させ、一次情報を広く集めさせる","出典付きレポートを受け取り、重要な主張だけ出典を自分で開いて確認"],"use":["メーカー仕様・補助金条件・法令などの裏取り調査の進め方と同じ型","調査手順をスキル化して使い回す発想は、既存のカスタムスキル運用と同じ"],"caution":["動画本体は未取得（v1）","実在・ライセンス・コスト（API利用料）・精度は未確認。出所の分からないスキルは中身確認が先"],"ims":[]},"41":{"n":41,"url":"https://www.instagram.com/reel/Df4mWNkxjsR/","fig":"harness","what":"『Brand Harness』という考え方の紹介。ブランドガイドラインを配る PDF ではなく、ルール（声・価値観・境界・主張・表現・素材）をMarkdownでコード化した『生きているソフトウェア』として持ち、人間とAIの両方がMCP経由で同じ正を参照して成果物を作る。","points":["課題：複数拠点・数十人が毎日作ると、ブランドの一貫性が崩れる","解決：配布する文書ではなく、1か所の『参照される仕組み』を正にする","ルールはMarkdownでコード化し、API／MCPで人もAIも引ける","従来型PDF（NASA・ESPNの例）との対比で説明"],"steps":["ルールを項目別（声・価値観・NG・言い回し・素材）にMarkdownで書き出す","AIが毎回それを読み込んでから作業する形にする","変更はその1か所だけを直す"],"use":["Obsidianの手順書・定型連絡文・マスタープロンプトを『AIが毎回参照する正』として置く運用は、まさにこの考え方","約20棟並行で業者・担当ごとに連絡がぶれる問題は、注意喚起ではなく『参照先を1つにしてそこから生成』で解く"],"caution":["動画本体は未取得（v1）。提唱者・関連ツールの話は裏取りなし","対外的に名称や根拠として引用しない"],"ims":[]},"42":{"n":42,"url":"https://www.instagram.com/reel/DgQEsZLOgCZ/","what":"オープンソースの『CLI-Anything』の紹介。ふつうClaudeが他のアプリを動かすにはMCPという中継が要るが、これはアプリのUIを解析してコマンド（app-cli）を自動生成し、MCPなしでClaude Codeから操作できるようにする、という訴求。","points":["『cli-anything <アプリ名>』でUIのボタンやキャンバス要素を解析","専用コネクタを自動生成してClaude Codeとつなぐ","実演：CADでギア押し出し、3Dシーンにライト追加、フローチャート、ゲームレベル","HKUDS製・無料・Apache-2.0とされる（要約経由）"],"steps":["対象アプリを指定してCLIを生成","Claude Codeから自然文で操作を指示","結果を画面で確認"],"use":["ANDPAD・ガルーン・経理など『直接つなげない業務システム』への対案の方向性として知っておく","ただしUI解析で操作対象を取り違えるリスクと表裏一体。送信・発注は承認制のまま"],"caution":["動画本体は未取得（v1）","実在・動作・権限範囲は未確認。コメント欄でもセキュリティ懸念あり"],"ims":[]},"43":{"n":43,"url":"https://www.instagram.com/reel/DgSmdbHoUqu/","what":"Claude Code向けの無料プラグイン5種を順に実演する英語リール。ブラウザを見て操作する『目と手』、上限に達したらモデルを切替える仕組み、文脈のムダを削る道具、文章のAIっぽさを消す道具、マーケティング用スキル集の5つ。","points":["①Playwright MCP（Microsoft製）：ブラウザをクリック・入力・テストして自分のコードを自分で直す","②OmniRoute：使用上限に達したら作業途中でも別モデルへ切替えて止めない","③Headroom：コンテキストの不要部分を落としてトークン 10,000超→約1,260（提示値）","④Humanizer：Wikipediaの『AI文章の兆候』を元にAIっぽい文を書き換え","⑤Marketing Skills：コピー・SEO・広告・メールなど30超のスキル集"],"steps":["困っていること（画面確認・上限・トークン・文体・専門業務）を1つ選ぶ","それに対応するプラグインだけ入れる","出所・権限・認証情報の扱いを確認してから業務で使う"],"use":["①はANDPAD・ガルーン等の画面確認をAIに任せる発想と同じ（確定操作は承認制のまま）","③『必要な正の情報だけ渡す』は工程表・仕様書を先に渡す今の進め方と同型","⑤スキルを部品化して組み合わせる形は既存のカスタムスキル運用の外部事例"],"caution":["動画本体は未取得（v1）。数値は提示値","④Humanizerは『正確さと出典優先』のルールと逆向き。施主・業者への連絡文には使わない","②は認証情報を第三者ツールに通すので安全性確認が先"],"ims":[]},"44":{"n":44,"url":"https://www.instagram.com/reel/DgXOpL7T1n6/","fig":"dots","what":"AIツール『Renoise』のAgent機能で、スキル（例：dot grid tech brand video）を選んで短いプロンプトを入れるだけで、ミニマルなブランド用モーショングラフィックス（文字組み＋ドットが円や形を作るアニメ）を自動生成する実演。従来のAfter Effectsでの手作業と対比している。","points":["題材：架空ブランド『ostrel』のロゴ・文字組みとドットグリッドのアニメ","After Effectsで手で組む工程を『型（スキル）選択＋短い指示』に置き換える","コーヒー豆のイメージや円形のドット列が自動で生成される","作り方の詳細はコメントで案内する集客型（#53が同じツールの詳しい手順版）"],"steps":["Renoiseを開きAgentを選ぶ","目的に合うスキル（ドットグリッドのブランド動画など）を選ぶ","ブランド名・雰囲気を短く書いて生成"],"use":["複雑な作業を『型＋短い指示』に分解して誰でも同じ品質で出す＝定型連絡文・チェックリストの部品化と同じ考え方","ドット・文字組みのミニマルな動きは施主向け資料や進捗報告の表紙の見せ方の参考に"],"caution":["動画本体は未取得（v1）","ツールの料金・商用条件は未確認。投稿だけでは再実行に必要な情報が揃わない"],"ims":[]},"45":{"n":45,"url":"https://www.instagram.com/reel/DgV23bez7tt/","what":"GitHubトレンディング（その日に注目を集めたプロジェクトのランキング）の上位5件を1分で紹介するダイジェスト。2026.11.30は5件中4件がAIエージェント関連。3位のCLI-Anythingは#42と同じプロジェクト。","points":["1位 Claude-BugHunter：85のスキル・16のコマンドで、公開報告681件のパターンを基に脆弱性を探す","2位 superpowers：仕様を聞き出す→設計→テスト駆動の計画→実装はサブエージェントへ","3位 CLI-Anything：あらゆるソフトにCLIを自動生成しAIが使えるようにする（Blender・Obsidian等）","4位 minimind：約2時間で6400万パラメーターの小さな言語モデルを0から訓練","5位 cursor/plugins：Cursor公式のプラグイン集（Gmail・GitHub連携）"],"steps":["GitHub Trendingを開く","上位5件について『名前／何をするものか1行／特徴的な数値』を抜き出す","最後に全体の傾向を1行でまとめる"],"use":["superpowersの『本人は目標と承認、計画・実務はAI側』という分担は今の運用モデルと同じ","BugHunterの『過去の事例をパターン化して点検に使う』は誤答ログ・失敗事例の再発防止と同型","『日次上位5件を1分で』は情報収集を型化する見本"],"caution":["スター数などは動画外の要約経由で未確認","各リポジトリの安全性は未確認。導入判断の材料にはしない"],"ims":["img/DgV23bez7tt_1.webp","img/DgV23bez7tt_2.webp","img/DgV23bez7tt_3.webp","img/DgV23bez7tt_4.webp"]},"46":{"n":46,"url":"https://www.instagram.com/reel/DfO8FQ4jny_/","fig":"plateau","what":"国土交通省の無料3D都市データ『PLATEAU』を入力に、AI（Archicad × Claude Code）が東京・竹芝エリアの建物887棟と地形36タイルをArchicad上に自動生成するタイムラプス。所要約30分、高さは元データと0.1mm以内で一致と提示。","points":["入力は公的オープンデータ（PLATEAU）だけ","白いブロックで周辺建物887棟、地形メッシュ36タイルを順に自動モデリング","緑の1棟は先に作った参照モデル","#21（代々木体育館の街をコードで生成）と同じ題材を、BIMソフト内で行う別アプローチ"],"steps":["PLATEAUから対象エリアのデータを取得","Claude CodeにArchicad上での生成処理を書かせる","周辺建物と地形を一括生成し、計画建物と並べて確認"],"use":["打合せ前に周辺建物と地形のボリュームを揃えておく下準備（日当たり・見え方の当たり付け）","『入力データが公的に揃っているものから自動化する』という判定軸"],"caution":["動画本体は未取得（v1）。887棟・30分・0.1mmは提示値","手順は本編（第22回）側で、ここでは未確認"],"ims":[]},"47":{"n":47,"url":"https://www.instagram.com/reel/DaIRyLopU1G/","what":"『アメリカの若者がAIで稼ぐ』系の副業紹介。Googleマップでサイトを持たない口コミ高評価の地元業者を探し、口コミをChatGPTに貼ってブランド文案を作り、Webuild.ioでサイトを自動生成して1,000ドルで売る、という手順を煽り気味に紹介する。","points":["3段の自動化：公開情報（口コミ）→AIで文案→サイトビルダーで形に","例は屋根工事業者（サイトなし・高評価）","販売1,000ドル・制作数分は投稿者の主張で、売れた実績の裏付けはない","肝心のプロンプト文面は非公開"],"steps":["（真似はしない）","正当に使える自社情報（施工事例・使用許諾のあるお客様の声）を集める","AIに紹介文の下書きを作らせ、人が確認して仕上げる"],"use":["手法そのものは使わない。他人の口コミを無断で商用利用・実績のない完成品を売るのは信頼で成り立つ仕事と相性が悪い","転用できるのは『正当な自社情報→AIで下書き』という段取りだけ"],"caution":["動画本体は未取得（v1）","金額・所要時間は根拠にしない。錬金術系の販促トーン"],"ims":[]},"48":{"n":48,"url":"https://www.instagram.com/reel/DfRnpUno6to/","what":"韓国のデザイナーが、デザインの美学スタイル（ビジュアルコア）10種を実例コラージュとともに読み上げるリール。スタイル名そのものが、画像生成やデザイン依頼の『画風を言葉で指定するキーワード集』として使える。全56種はコメントで共有。","points":["ASCII Art／Microscopy Imagery（顕微鏡写真風）／Claymorphism（粘土風の立体UI）／Retro Web・Webcore","Gzhel（ロシアの青白陶器文様）／Soft Focus Still Life（ぼかした静物）／Vintage Japanese Matchbox Labels（和風レトロのマッチ箱ラベル）","Dirty Gradients（くすんだグラデ）／Angelcore（天使・白・柔らかい光）／Frutiger Aero（2000年代の水・ガラス・青空UI）","締めの一覧には Swiss Style・Cyanotype（青写真）・Halftone などもあり"],"steps":["資料の用途（進捗報告の表紙・施主資料の挿絵など）を決める","合うスタイル名を1つ選ぶ","画像生成・デザイン指示に英語のまま入れる（例：『Frutiger Aero style』）"],"use":["施主資料・進捗報告・サムネイルの画風を『言葉で固定』できる","『実例写真＋スタイル名ラベル』の見せ方は、色味・質感の打合せ資料の型に","Gzhelや和風マッチラベルはタイル・内装・和風演出の連想語彙にも"],"caution":["全56種の一覧は未取得","一部のスタイル名は画面で未確認（音声・要約が根拠）"],"ims":["img/DfRnpUno6to_1.webp","img/DfRnpUno6to_2.webp","img/DfRnpUno6to_3.webp","img/DfRnpUno6to_4.webp"]},"49":{"n":49,"url":"https://www.instagram.com/reel/DdO_RRLsvZg/","what":"AI画像の『見た目（エフェクト）』に名前を付けた7種を、作例とともに10秒で見せるカタログ。名前を知っていれば、画像生成の指示に入れて同じ雰囲気を呼び出せる。プロンプト本体はコメントでDM配布。","points":["Datamosh：動画圧縮が壊れたようなグリッチで崩れた写真","Blob Tracking：被写体に解析風の枠と線を重ねる","Flash Light：暗闇で人物がフラッシュで白く浮かぶ","Receipt ticket：感熱紙のレシートに刷ったような白黒","CRT：青いブラウン管テレビ風","1-bit dither：白黒1ビットのドット絵風","pink phosphor：マゼンタ一色の蛍光体風"],"steps":["7種の作例から欲しい見た目を選ぶ","画像生成の指示に名前を英語で入れる（例：『1-bit dither portrait』）","作例と雰囲気が一致するか確認"],"use":["窓・ドア・階段の記号カタログやUI演出名と同じ『型に名前を付けて呼び出す』運用","Receipt ticket・1-bit ditherは白黒印刷の資料やモノクロ表紙の質感の言葉として"],"caution":["プロンプト文面と対象の画像生成AIは未公開（DM配布）","実務資料への適用は未検証"],"ims":["img/DdO_RRLsvZg_1.webp","img/DdO_RRLsvZg_2.webp","img/DdO_RRLsvZg_3.webp","img/DdO_RRLsvZg_4.webp"]},"50":{"n":50,"url":"https://www.instagram.com/reel/DgFHN_PBg8S/","what":"『AI動画、みんな同じに見える？』という問いから、表現の型がまったく違うClaude対応の動画制作ツール5種を、浮世絵風のAIアニメに乗せて紹介する。テキスト・長回し・切り紙コラージュ・手描きキャラ・コード生成と、作り方そのものをバラけさせている。","points":["HyperFrames：テキストとグラフィックをアニメにして動画化（#38の車動画でも使用）","onetake：カットなしの長回し紹介動画","vox-director：Geminiの画像で切り紙コラージュ風の解説動画（#54のVox風と同系統）","Claude Animation Base：手描きキャラクターをアニメ化","Lemo Opuscar（表記未確定）：動画生成AIを使わずコードで短尺動画、スタイル99種"],"steps":["作りたい動画の『型』を先に決める（文字主体／長回し／コラージュ／キャラ／コード）","型に合うツールを1つ選ぶ","同じ型で量産し、見た目を揃える"],"use":["進捗報告・施主説明の動画を『型』で出し分ける考え方","コード生成型は差し替え・量産がしやすく、定型の報告動画に向く可能性"],"caution":["動画本体は未取得（v1）。ツール名・機能は要約経由","料金・導入方法は未確認"],"ims":[]},"51":{"n":51,"url":"https://www.instagram.com/reel/De2C0LADUkG/","what":"Claude／Codexに読み込ませる『デザインスキル』を、GitHubのスター数（人気の目安）でランキングしたTop10。公園でくつろぐ男性の映像にカードで順位を重ねる構成で、1位は UI UX Pro Max（139kスター）。","points":["1位 UI UX Pro Max（139k）","その他：Interface Skills（83k）／Tasty Skill（82.5k）／Archify（59.9k）／Diagram Design（37.3k）／Beautiful Slides（30.6k）","Website Cloner（26.2k）／Hallmark（16.4k）／Scroll World（10.2k）／Stitch Skills（8.5k）","用途はUI・スライド・図解・サイト複製などバラバラ"],"steps":["作りたい成果物（スライド・図解・画面）を決める","該当しそうなスキル名で GitHub を開き中身を確認","安全性とライセンスを確かめてから試す"],"use":["スキル＝再実行できる手順書をAIに渡す、という今の運用と同じ型","Beautiful Slides・Diagram Design は施主資料・進捗報告の見せ方改善の候補として名前だけ控える"],"caution":["動画本体は未取得（v1）。順位は1位のみ確定、数値は提示値","スター数は人気であって品質・安全の保証ではない","Website Clonerなど他社サイトの複製は著作権・規約の問題になりうる"],"ims":[]},"52":{"n":52,"url":"https://www.instagram.com/reel/DevwYErB3dX/","what":"CapCutのタイムラインを流しながら『保存数が上がる』効果音を次々に鳴らすカタログ（part1）。クリップ名がそのまま画面に出るので、CapCutで名前検索すれば同じ音を引ける。セリフなし。","points":["切替系：シーン切り替え","強調系：ビシッと／ビックリ、強調する時…／きらーんと目が光る／Wow","オチ・感情系：チーン（意気消沈する）／涙のしずく／心臓音／滑稽-104417","締め系：歓声と拍手1／『フォローしてね』の効果音","ほか：テクテク歩く音（小走り）18／KAN_T自主規制音1short／ボイ〜ン など計21件"],"steps":["CapCutでプロジェクトを開き、音を付けたい場面を決める","オーディオ→効果音の検索窓に名称を入れる","場面に配置し、再生してタイミングと音量を確認"],"use":["進捗報告・完成報告の短い動画で『切替／強調／締め』の役割ごとに音を使い分ける","名前で呼び出せるカタログは#48・#49と同じ考え方"],"caution":["画面上は21件で『20選』と1件ずれる","一部の名称は表示が途中で切れていて末尾未確定（前方一致で検索）","『保存数が上がる』の根拠は示されていない"],"ims":["img/DevwYErB3dX_1.webp","img/DevwYErB3dX_2.webp","img/DevwYErB3dX_3.webp","img/DevwYErB3dX_4.webp"]},"53":{"n":53,"url":"https://www.instagram.com/reel/DgZ6fzhz1nS/","fig":"dots","what":"#44と同じRenoise・同じ題材（ostrel）を、別の投稿者が画面録画で手順どおりに見せる版。renoise.ai/project → Agent → スキル『Dot Grid Tech Brand Film Skill』→ プロンプト貼り付け、で完成アニメになるまでを追える。","points":["プロンプトの要旨：クリーム色と黒、測量・地形（等高線）がテーマ","完成品：文字がアウトラインから塗りに組み上がる／6ドットのアプリアイコン／広がるグリッド／円形／等高線パターン","最後に完成品をもう一度流す構成","#44が概要、#53が手順寄り。2本並べると使い方が具体的になる"],"steps":["renoise.ai/project を開く","『Agent』を選ぶ","スキル『Dot Grid Tech Brand Film Skill』を選択","色とテーマを書いたプロンプトを貼る（例：クリーム×黒、地形テーマ）","生成結果を確認"],"use":["『画面録画で1手ずつ→最後に完成品』の構成は、施主向けの設備操作説明動画の型に","『型を選んで短い指示を貼るだけ』は定型の報告書式・連絡文の運用と同じ"],"caution":["動画本体は未取得（v1）。手順は要約経由で未検証","料金・商用条件は未確認"],"ims":[]},"54":{"n":54,"url":"https://www.instagram.com/reel/DgcSqXMBvt9/","fig":"vox","what":"海外で流行中の『Vox風』（紙の上に古い写真・新聞の切り抜き・地図を重ねて話を進めるコラージュ解説動画）を Claude Code で作るコツ4つ。Claudeに『Vox風で』と頼むだけ（ポン出し）では紙の画像を並べただけになる。足りない要素を人が分解して指示するのが肝。","points":["①粒と紙の質感：紙のシワとざらっとした粒を画面全体に重ねる→AI特有ののっぺり感が消える","②コマ送り：わざとコマを間引いてカクカク動かす（AI動画は滑らかすぎる）","③切り抜き：白い縁＋影＋少し傾けて『切って貼った』見た目に","④1つずつ落ちてくる：素材を一気に出さず順番に置く","注意：1枚絵で丸ごと作って後から切り分けるのはNG。背景・人物・文字を別々に生成して重ねると奥行きが出る"],"steps":["背景・人や物・文字を要素ごとに別々にAI生成","画面全体に紙のシワと粒を重ねる","コマを間引いてカクカク動かす","各素材に白縁・影・傾きを付ける","1つずつ順番に落とす","完成版を再生してのっぺり感が消えたか確認"],"use":["施主説明・進捗報告の短い解説動画に、紙コラージュの型と4要素チェックリストがそのまま使える","『AIに任せ切りにせず、足りない要素を言語化して足す』はClaude Code運用全般に通じる","#50のvox-director（ツール側）と合わせると再現の解像度が上がる"],"caution":["由来は音声では米メディアVox、画面注記では『Voxとは関係ありません』と食い違う","プロンプト文面・粒の強さ等の数値は未公開"],"ims":[]},"55":{"n":55,"url":"https://www.instagram.com/reel/Dgf5DJvBWuE/","what":"Claude（Claude Code）が「プロのデザイナーが作ったような」サイトを作れるようになる無料プラグイン5つの紹介（ブラジルの投稿者・ポルトガル語）。5つで土台のデザインから最終仕上げまでをカバーする、という提示。","points":["①Astryx：Metaが自社の13,000超のアプリに使うデザインシステム（画面表記 meta/astryx）","②Hallmark：プレミアムテーマ50種を土台にして、vibe codingっぽい凡庸な見た目を避ける","③21st Dev MCP：UI部品とテンプレート10,000超にアクセス（画面表記 21st-dev/magic-mcp）","④Hairline：カーソルに反応するライン演出の10ルール","⑤Unslop：完成品から「AIっぽさ」の兆候を探し、各画面を9ステップで作り直す"],"steps":["Astryxを入れる（画面のコマンド：npx @astryxdesign/cli init）","Hallmarkのテーマ50種から土台を選ぶ","21st Dev MCPをつないで部品を使えるようにする","Hairlineの10ルールで動きを付ける","完成後にUnslopでAIっぽい画面を作り直す"],"use":["物件紹介ページや施主向けページをAIで作るときの点検観点「土台→テーマ→部品→動き→仕上げ直し」","Unslopの「AIっぽさを見つけて作り直す」工程は最終チェックとして流用できる","#51（Top10）・#60（スキル3つ）と名前が重なる横断カタログ"],"caution":["各プラグインの実在・スター数・ライセンス・安全性は未検証（投稿者の提示値のまま）","Hallmarkのスター数は音声4万超と投稿ページ5万超で食い違う","手順書はコメント「CLAUDE」へのDM配布で未入手"],"ims":["img/Dgf5DJvBWuE_1.webp","img/Dgf5DJvBWuE_2.webp","img/Dgf5DJvBWuE_3.webp","img/Dgf5DJvBWuE_4.webp"]},"56":{"n":56,"url":"https://www.instagram.com/reel/Dgf8lqEvsYn/","what":"Google Researchが公開した無料ツール「Harness²（harness2）」の紹介。タスクを1つ渡すと、指示・メモリ・ツール・スキルを変えた複数のセットアップで同じタスクを試し、結果を比べて一番良い構成と教訓だけを残す。次のタスクはその学びを引き継いで始まる。","points":["本体は google-research/harness2（スター実数26,836・Apache-2.0、確認済み）","仕組みは「提案→同じタスクで試す→結果を比べて組み直す」の繰り返し","編集できる部品は8つ：システムプロンプト・ガードレール・メモリ・ツール説明・サブエージェント・スキル・スクリプト・プラグイン","実測はベンチマークで最大+11.8ポイント。投稿の「10倍賢く」は誇張"],"steps":["Linux＋Python 3.12＋uvで環境を作る","uv pip install -e '.[render]' で入れる","harness2-demo --output runs/demo --k 2 でローカルデモ（APIキー不要）","本番はタスクを渡し、複数セットアップで試させる","良かった構成と教訓を保存し、次回に引き継ぐ"],"use":["自分のスキル運用（誤答ログ→スキルを直す）と同じ型。その自動化版として参考になる","8つの部品は、自分のエージェント環境を点検する棚卸しリストに使える"],"caution":["公式に対応するのはOpenCodeとCodexのみ。Claude Codeは投稿者の自作スキル経由","本番実行はVertex AIの設定とAPI料金がかかる","セットアップガイドはDM配布で未入手"],"ims":["img/Dgf8lqEvsYn_1.webp","img/Dgf8lqEvsYn_2.webp","img/Dgf8lqEvsYn_3.webp","img/Dgf8lqEvsYn_4.webp"]},"57":{"n":57,"url":"https://www.instagram.com/reel/DghVk87Tg6S/","what":"AIで作ったアプリから顧客情報が認証なしで抜かれていた、という寸劇から、Cloudflareが公開した無料の監査スキル「security-audit-skill」を紹介。コーディングエージェントが自分のアプリの穴を多段階で探し、別のAIがそれを疑って検証する。","points":["本体は cloudflare/security-audit-skill（スター実数82,205・MIT、確認済み）","①偵察：アプリ全体の地図を作り、入口を全部洗い出す","②ハンティング：入口ごとに探し役を送り込む","③検証：見つけた穴を別のAIが「本当に穴か」と疑う（本体は全6段階）","Cloudflare公式ブログにも「1回では半分くらいしか見つからない」とある"],"steps":["npx skills add https://github.com/cloudflare/security-audit-skill --skill security-audit で導入","対象のリポジトリでエージェントに「security audit this codebase」と頼む","findings.json の confirmed（確定）から塞ぐ","公開のたびに再実行する（前回の結果を引き継いで抜けを狙い直す）"],"use":["Claude Codeで作った見積依頼アプリやサイトを外に出す前の監査にそのまま使える","「見つける役と疑う役を別のAIに分ける」はAIの自己チェック全般に通じる"],"caution":["動画の監査結果はダミーアプリの演出。音声「4つ」と画面「3件」で食い違う","スキルは無料だが、実行するエージェントのモデル利用料はかかる","顧客データを扱うコードを渡す範囲は先に確認する"],"ims":["img/DghVk87Tg6S_1.webp","img/DghVk87Tg6S_2.webp","img/DghVk87Tg6S_3.webp","img/DghVk87Tg6S_4.webp"]},"58":{"n":58,"url":"https://www.instagram.com/reel/DggNhO1RX2w/","what":"左に手描きの落書き、右に完成形のUIアニメーションを並べる15秒のデモ。題材は「母宛てのメールを上司に誤送信→送信取り消し（⌘Z）→送り直し→返信」というメールアプリの物語。上部に「Opus 5.5」と表示され、Claudeで作ったデモとして提示される。","points":["全場面で「左にラフ、右に完成形」の対比をくり返す","落書きの段階で件名・本文・通知文まで書き込んでいて、文言がそのまま完成形に引き継がれる","機能（送信取り消し）を単体で見せず、誤送信を救う物語にのせている","音声は音楽のみで、情報はすべて画面で伝える"],"steps":["場面ごとに手描きのスケッチを用意し、文言まで書き込む","スケッチをClaudeに渡して完成形のUIにする","送信→カウントダウン→取り消し→再送→返信の流れでつなぐ","左にラフ・右に完成形の2分割で編集する"],"use":["提案資料やUI説明で「意図→成果物」を一目で伝える型","ワイヤーフレームに実際の文言を入れておく大切さの実例"],"caution":["作り方のガイドはコメント「OPUS」へのDM配布で未公開","使ったツール・手順の一次情報はなく、本体未確認"],"ims":["img/DggNhO1RX2w_1.webp","img/DggNhO1RX2w_2.webp","img/DggNhO1RX2w_3.webp","img/DggNhO1RX2w_4.webp"]},"59":{"n":59,"url":"https://www.instagram.com/reel/DgfGVShvY58/","what":"月額課金の有料ツール9つと、GitHubで無料で使えるオープンソース代替を1対1で並べたカード形式の動画。各カードにリポジトリ名とスター数が出るので、そのまま検証できる。","points":["Notion→AppFlowy／Premiere Pro→Kdenlive／Canva→Penpot","ChatGPT Plus→Ollama／Airtable→NocoDB／Grammarly→LanguageTool","Zapier→n8n／Calendly→Cal.diy／Higgsfield→ComfyUI","9リポジトリすべて実在し、スター数もほぼ一致（確認済み）"],"steps":["契約中のサブスクと、実際に使っている機能を書き出す","代替のリポジトリでスター数・ライセンス・最終更新を確認する","試用して、必要な機能が満たせるか確かめる","置き換えられたものだけ解約する"],"use":["サブスクの見直し表としてそのまま使える","AI活用ではn8n（自動化）とComfyUI（画像・動画生成）が実務に近い"],"caution":["n8nは「fair-code」でOSI定義のオープンソースではない。NocoDBも独自ライセンス","ソフトは無料でも、サーバー代やGPUなど運用コストは別にかかる","OllamaはChatGPT Plusそのものではなく、ローカルでAIを動かす仕組み"],"ims":["img/DgfGVShvY58_1.webp","img/DgfGVShvY58_2.webp","img/DgfGVShvY58_3.webp","img/DgfGVShvY58_4.webp"]},"60":{"n":60,"url":"https://www.instagram.com/reel/DgMxpITTLIp/","what":"「Claudeで作ったサイトがダサいなら」と題し、見た目をプロ基準に寄せるデザインスキル3つと、Playwrightでの画面確認を紹介する37秒の動画。","points":["①frontend-design（Anthropic公式）：よくあるAIっぽい見た目を避けて作る","②Impeccable：文字・余白・色をプロの基準で直す","③Taste Skill：厳選サイトから学び、AIが作った感じを消す","＋Playwright：ブラウザで実際の画面を確かめて最後の修正をする","3つともGitHubで実在を確認済み"],"steps":["3つのスキルを各GitHubから入れる","frontend-designを土台に、誰向けの何のサイトかを先に伝えて作らせる","Impeccableの観点で文字・余白・色を直す","Taste Skillの参照で、テンプレっぽさを外す","Playwrightで実画面を確認して最終修正"],"use":["「土台の美学→細部の基準→参照の質」の3層は、デザイン改善の検討表になる","作った後に実画面で確かめて直す工程は、サイト以外にも使える"],"caution":["具体的な設定はコメント「AI」へのDM配布で未入手","Playwrightのつなぎ方は未確認"],"ims":["img/DgMxpITTLIp_1.webp","img/DgMxpITTLIp_2.webp","img/DgMxpITTLIp_3.webp","img/DgMxpITTLIp_4.webp"]},"61":{"n":61,"url":"https://www.instagram.com/reel/Df_NOZGNrb6/","what":"Claude Code用のスキル「sketch-to-3d」（作者Danny Stuart、無料・MIT）の紹介。3Dモデルやthree.jsで作った物を渡すと、デザイナーが描く順にスケッチが描き上がり、最後に実物のレンダリングへ切り替わる動画を作る。","points":["本体は dannystuart/sketch-to-3d（スター106・MIT、確認済み）","描く順番：円→箱→輪郭→トレース→マーカー→色","出力は任意サイズの動画か、スクロールで描き上がり最後に回せるWeb版","用紙は白・赤・鉛筆・青図（ブループリント）の4種"],"steps":["git clone で ~/.claude/skills/sketch-to-3d に置く","pnpm install と npx playwright install chromium","Claude Codeでモデルを添付し「Make a sketch video of this, vertical.」と頼む","各段階の静止画を確認してから動画を作らせる"],"use":["住宅の完成予想パースを「描き上がる」演出で見せる候補","#54（Vox風）・#58（スケッチ→UI）と同じ「途中経過で魅せる」型"],"caution":["生の3Dスキャンや動く部品は、きれいに描けないとREADMEにある","投稿日は未確認"],"ims":["img/Df_NOZGNrb6_1.webp","img/Df_NOZGNrb6_2.webp","img/Df_NOZGNrb6_3.webp","img/Df_NOZGNrb6_4.webp"]},"x1":{"url":"https://www.threads.com/@showheyohtaki/post/Deaz45Rk65y","fig":"motion","ims":[],"what":"動画やアニメをAI（Claude・Codex）に作らせるとき、『カッコよく動かして』では狙い通りにならない。演出の“名前”で頼めば一発で意図が通る、という投稿。一覧は添付画像3枚（未取得）。","points":["Stagger（スタガー）：要素を0.05〜0.1秒ずつずらして順番に出す","Overshoot（オーバーシュート）：少し行き過ぎてから戻って止まる、弾む動き","Mask Transition（マスクトランジション）：円や帯の形で切り抜いて場面を切り替える"],"steps":["出したい動きに近い演出名を選ぶ","『Staggerで、0.08秒ずつ左から』のように強さ・時間・順番を足す","作り直しなしで出たら完了"],"use":["資料照合ではすでにStagger（結果カードが順に浮かぶ）を使用中","UI用語6選・UIマイクロインタラクション36種と同じ『名前で頼む』系統の、動き版","3Dモデルから紹介動画を作るときの指示語に"],"caution":["演出名の全一覧（画像3枚）は未取得","投稿日（10/12/26）の月日の順が不明"]},"x2":{"url":"https://x.com/gota_bara/status/2125884752754577846/video/1","ims":["img/swipe.webp"],"what":"大きなカードを1枚ずつ出し、指で払って判定していくUI。マッチングアプリTinderで有名になった形。チェックリストを1項目ずつ確実に見ていく場面と相性がよく、WK・MOチェックリストに実装済み（画像はその録画）。","points":["右へ払う＝OK（緑スタンプ）／左へ払う＝あとで（最後にもう一度出る）","上へ払う＝記入欄・メモのシート、下へ払う＝閉じる","カード左右タップ＝前後の項目へ（チェックは変えない）","払った距離に比例してスタンプが濃く・カードが傾く。後ろのカードがせり出す","100pxで決定、速く払えば40pxでも決定。途中でやめると弾んで戻る（オーバーシュート）"],"steps":["一覧に『ティンダースワイプ形式を追加して。リスト形式と設定で切替』と頼む","右＝OK、左＝あとで、上＝メモ、左右タップ＝前後、の割り当てを伝える","『指に追従・距離に応じてスタンプと傾き・途中でやめたら弾んで戻る』を足す","リストとスワイプで同じ状態になっているか確認"],"use":["採用済み：WK・MOチェックリスト（≡→チェックの形式→スワイプ）","検査・点検の項目確認、承認待ちの1件ずつ処理、写真の仕分け、工程タスク確認"],"caution":["元のX投稿の動画は未確認。動きは実装したアプリから記録"]}};
-const dp=i=>i.custom?null:DEEP[i.id[0]==='x'?i.id:String(i.no)]||null;
-const SV=(w,h,b,lbl)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${lbl}" class="fig">${b}</svg>`;
-const T=(x,y,s,o="")=>`<text x="${x}" y="${y}" ${o}>${s}</text>`;
-const BX=(x,y,w,h,o="")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" ${o}/>`;
-const AR=(x1,y1,x2,y2,c="ar")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c}" marker-end="url(#mk)"/>`;
-const MK=`<defs><marker id="mk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>`;
-const FLOW=(items,y,hl)=>{const n=items.length,w=Math.min(96,(460-(n-1)*14)/n),gap=(480-n*w)/(n+1);let s="";items.forEach((t,i)=>{const x=gap+i*(w+gap);s+=BX(x,y,w,46,`class="${hl&&hl.includes(i)?"bxa":"bx"}"`)+T(x+w/2,y+28,t,n>4?'class="tc ts tk"':'class="tc"');if(i<n-1)s+=AR(x+w+2,y+23,x+w+gap-3,y+23)});return s};
-const FIG={
-windows:()=>{const L=[["突出し","AWNING"],["引違い","SLIDING"],["折れ戸","BI-FOLD"],["ルーバー","LOUVRE"],["縦すべり","CASEMENT"],["上げ下げ","DOUBLE HUNG"],["FIX","FIXED"]];let s="";L.forEach((l,i)=>{const x=10+i*67,y=40,w=56,h=80;s+=BX(x,y,w,h,'class="bx"');
- const g=[`<path d="M${x} ${y+h}L${x+w/2} ${y}L${x+w} ${y+h}" class="dash"/>`,
- `<line x1="${x+w/2}" y1="${y}" x2="${x+w/2}" y2="${y+h}" class="ln"/>${AR(x+8,y+h/2,x+w/2-4,y+h/2,"ara")}`,
- `<path d="M${x+14} ${y}L${x+14} ${y+h}M${x+28} ${y}L${x+28} ${y+h}M${x+42} ${y}L${x+42} ${y+h}" class="ln"/><path d="M${x} ${y+h/2}L${x+14} ${y+20}L${x+28} ${y+h/2}L${x+42} ${y+20}L${x+56} ${y+h/2}" class="dash"/>`,
- [1,2,3,4,5,6,7].map(k=>`<line x1="${x+6}" y1="${y+k*10}" x2="${x+w-6}" y2="${y+k*10-5}" class="ln"/>`).join(""),
- `<path d="M${x+w} ${y}L${x} ${y+h/2}L${x+w} ${y+h}" class="dash"/>`,
- `<line x1="${x}" y1="${y+h/2}" x2="${x+w}" y2="${y+h/2}" class="ln"/>${AR(x+w/2,y+h-8,x+w/2,y+h/2+6,"ara")}`,
- T(x+w/2,y+h/2+8,"F",'class="tb"')][i];s+=g+T(x+w/2,y+h+22,l[0],'class="tc"')+T(x+w/2,y+h+38,l[1],'class="tc tx"')});
- return SV(480,190,MK+s+T(240,22,"窓の立面記号：破線の先端＝ヒンジ側、矢印＝動く向き、F＝開かない",'class="tc tm"'),"窓7種の立面記号")},
-doors:()=>{const L=["片開き","両開き","引戸","折戸","引込戸","ピボット"];let s="";L.forEach((l,i)=>{const x=12+i*78,y=110,w=60;s+=`<line x1="${x-8}" y1="${y}" x2="${x}" y2="${y}" class="wall"/><line x1="${x+w}" y1="${y}" x2="${x+w+8}" y2="${y}" class="wall"/>`;
- s+=[`<line x1="${x}" y1="${y}" x2="${x}" y2="${y-w}" class="lna"/><path d="M${x} ${y-w}A${w} ${w} 0 0 1 ${x+w} ${y}" class="dash"/>`,
- `<line x1="${x}" y1="${y}" x2="${x}" y2="${y-30}" class="lna"/><line x1="${x+w}" y1="${y}" x2="${x+w}" y2="${y-30}" class="lna"/><path d="M${x} ${y-30}A30 30 0 0 1 ${x+30} ${y}M${x+w} ${y-30}A30 30 0 0 0 ${x+30} ${y}" class="dash"/>`,
- `<line x1="${x-6}" y1="${y-6}" x2="${x+w/2+6}" y2="${y-6}" class="lna"/>${AR(x+w/2,y-16,x+w-4,y-16,"ara")}`,
- `<path d="M${x} ${y}L${x+10} ${y-22}L${x+20} ${y}M${x+w} ${y}L${x+w-10} ${y-22}L${x+w-20} ${y}" class="lna"/>`,
- `<line x1="${x}" y1="${y}" x2="${x+w}" y2="${y}" class="dash"/><rect x="${x+w}" y="${y-4}" width="20" height="8" class="lna" fill="none"/>${AR(x+w-6,y-12,x+w+14,y-12,"ara")}`,
- `<line x1="${x+12}" y1="${y}" x2="${x+40}" y2="${y-44}" class="lna"/><circle cx="${x+22}" cy="${y-16}" r="3" class="dot"/><path d="M${x+40} ${y-44}A34 34 0 0 1 ${x+w} ${y}" class="dash"/>`][i];
- s+=T(x+w/2,y+28,l,'class="tc"')});
- return SV(480,160,MK+s+T(240,22,"ドアの平面記号：太線＝扉、点線の弧＝開くときに扉が通る範囲",'class="tc tm"'),"ドア6種の平面記号")},
-roofs:()=>{const R=[["切妻","M10 60L50 20L90 60"],["寄棟","M10 60L35 25L65 25L90 60"],["片流れ","M10 60L10 25L90 45L90 60"],["陸屋根","M6 34L94 34L94 40L6 40"],["腰折れ","M10 60L22 35L50 18L78 35L90 60"],["マンサード","M10 60L16 30L84 30L90 60"],["ソルトボックス","M10 60L35 20L90 60"],["バタフライ","M10 22L50 42L90 22"]];let s="";R.forEach((r,i)=>{const x=6+(i%4)*118,y=34+Math.floor(i/4)*108;s+=`<g transform="translate(${x} ${y})"><rect x="16" y="60" width="68" height="34" class="bx"/><path d="${r[1]}" class="roof"/></g>`+T(x+50,y+110-6,r[0],'class="tc"')});
- return SV(480,250,s+T(240,20,"同じ家に屋根だけ差し替えると形の違いが分かる",'class="tc tm"'),"屋根の形8種")},
-light:()=>{const P=[["ペンダントの高さ","天板→器具下端","140cm","75cm"],["壁を照らすスポット","壁からの距離・角度","20cm・10°","80cm・30°"],["ダウンライトの間隔","器具どうし","30cm","90cm"],["間接照明LEDテープ","壁からの離れ","2cm","10cm"]];let s="";P.forEach((p,i)=>{const x=8+(i%2)*236,y=34+Math.floor(i/2)*100;s+=BX(x,y,228,90,'class="bx"')+T(x+12,y+24,p[0],'class="tl tb2"')+T(x+12,y+44,p[1],'class="tl ts"')+T(x+12,y+74,"✗ "+p[2],'class="tl tr"')+AR(x+104,y+69,x+130,y+69)+T(x+138,y+74,"✓ "+p[3],'class="tl tg"')});
- return SV(480,240,MK+s+T(240,20,"照明は器具より「取付寸法」で決まる（投稿の提示値）",'class="tc tm"'),"照明の寸法4種")},
-wifi:()=>SV(480,170,MK+FLOW(["速度を測る","原因を列挙","修正案","本人が承認","適用","再測定"],50,[3])+`<path d="M432 100 Q432 140 240 140 Q48 140 48 100" class="dash" marker-end="url(#mk)"/>`+T(240,160,"良くなるまで繰り返す（承認は人が持つ）",'class="tc ts"')+T(240,26,"Claude Codeに診断させる進め方の型",'class="tc tm"'),"Wi-Fi診断の流れ"),
-plateau:()=>{let b="";[[30,90,20,40],[56,70,18,60],[80,100,22,30],[108,60,16,70],[130,85,22,45],[158,75,18,55]].forEach(r=>b+=`<rect x="${r[0]+250}" y="${r[1]}" width="${r[2]}" height="${r[3]}" class="blk"/>`);
- return SV(480,200,MK+BX(14,70,110,60,'class="bx"')+T(69,96,"PLATEAU",'class="tc tb2"')+T(69,116,"国の無料3D都市データ",'class="tc ts"')+AR(126,100,160,100)+BX(162,70,74,60,'class="bxa"')+T(199,96,"AIが",'class="tc"')+T(199,116,"コードを書く",'class="tc ts"')+AR(238,100,272,100)+b+`<line x1="270" y1="130" x2="440" y2="130" class="ln"/>`+T(355,160,"データとしての街",'class="tc"')+T(355,180,"角度変更・日当たり・風を後から何度でも",'class="tc ts"')+T(240,26,"公的データ→AI→3Dの街",'class="tc tm"'),"PLATEAUから街モデル生成")},
-rea:()=>SV(480,170,MK+FLOW(["有料アプリ","REAで解析","仕組みを把握","似たものを自作"],50,[1])+T(240,26,"投稿の主張する流れ",'class="tc tm"')+T(240,135,"⚠ 利用規約・著作権・セキュリティの確認が先",'class="tc tr"'),"REAの流れ"),
-bed:()=>{const room=(x,lbl,vert)=>{let s=BX(x,40,180,140,'class="bx"');if(vert){s+=`<rect x="${x+50}" y="40" width="80" height="112" class="blkA"/>`+`<line x1="${x+130}" y1="96" x2="${x+180}" y2="96" class="ara" marker-start="url(#mk)" marker-end="url(#mk)"/>`+T(x+155,90,"114",'class="tc tg"')}else{s+=`<rect x="${x}" y="40" width="112" height="80" class="blkA"/>`+`<line x1="${x+56}" y1="120" x2="${x+56}" y2="180" class="ara" marker-start="url(#mk)" marker-end="url(#mk)"/>`+T(x+82,156,"54",'class="tc tr"')}return s+T(x+90,206,lbl,'class="tc"')};
- return SV(480,220,MK+room(40,"横置き：足元の通路 54cm",0)+room(260,"縦置き：脇の通り道 114cm",1)+T(240,24,"6畳にダブルベッド：向きを90°変えるだけで通路が2倍以上",'class="tc tm"'),"ベッドの向きと通路幅")},
-spring:()=>SV(480,210,`<line x1="40" y1="170" x2="450" y2="170" class="ln"/><line x1="40" y1="170" x2="40" y2="30" class="ln"/><line x1="40" y1="70" x2="450" y2="70" class="dash"/>`+T(34,74,"100%",'class="te ts"')+`<path d="M40 170L260 70L450 70" class="lnB"/><path d="M40 170C90 40 120 40 150 52S200 78 230 70 300 68 450 70" class="lnA"/>`+T(268,104,"LINEAR：等速で止まる＝機械的",'class="tl ts tb3"')+T(150,40,"SPRING：行き過ぎて弾み、落ち着く",'class="tl ts ta"')+T(245,195,"時間 →",'class="tc ts"')+T(240,20,"同じ0→100%でも「途中の動き」で気持ちよさが変わる",'class="tc tm"'),"LINEARとSPRINGの動きの比較"),
-hub:()=>{const L=[["取得","Firecrawl"],["分析","PostHog"],["接続","Composio"],["操作","Agent Browser"],["検索","Perplexity"]];let s=`<circle cx="240" cy="120" r="38" class="bxa"/>`+T(240,125,"Claude",'class="tc tb2"');L.forEach((l,i)=>{const a=-Math.PI/2+i*2*Math.PI/5,x=240+150*Math.cos(a),y=124+92*Math.sin(a);s=`<line x1="240" y1="120" x2="${x}" y2="${y}" class="dash"/>`+s+BX(x-56,y-22,112,44,'class="bx"')+T(x,y-3,l[0],'class="tc tb2"')+T(x,y+14,l[1],'class="tc ts"')});return SV(480,240,s,"Claudeに繋ぐ外部ツール5種")},
-harness:()=>{let s=BX(20,40,190,160,'class="bx"')+T(115,62,"これまで：PDFを配る",'class="tc tb2"');[0,1,2].forEach(i=>s+=`<rect x="${40+i*56}" y="80" width="40" height="52" class="bx"/>`+T(60+i*56,150,["Aさん版","Bさん版","AI版"][i],'class="tc ts"'));s+=T(115,180,"人ごとにズレる",'class="tc tr"');
- s+=BX(250,40,210,160,'class="bx"')+T(355,62,"Brand Harness",'class="tc tb2"')+BX(276,76,158,40,'class="bxa"')+T(355,101,"ルール.md（正は1つ）",'class="tc ts"')+AR(330,118,300,150)+AR(380,118,410,150)+T(295,168,"人",'class="tc"')+T(415,168,"AI",'class="tc"')+T(355,190,"同じ正を参照→ブレない",'class="tc tg"');return SV(480,215,MK+s,"PDF配布と参照される仕組みの比較")},
-dots:()=>{let s="";for(let i=0;i<12;i++)for(let j=0;j<7;j++){const x=30+i*14,y=60+j*14,d=Math.hypot(i-5.5,j-3),on=d>2.2&&d<3.6;s+=`<circle cx="${x}" cy="${y}" r="${on?4:2}" class="${on?"dotA":"dot"}"/>`}
- return SV(480,200,MK+s+T(113,180,"ドットが円や文字を形づくる",'class="tc ts"')+BX(220,40,240,130,'class="bx"')+["① renoise.ai を開く","② Agent を選ぶ","③ スキルを選ぶ（Dot Grid…）","④ 色・テーマを書いて貼る","⑤ 生成→確認"].map((t,i)=>T(236,66+i*22,t,'class="tl ts"')).join("")+T(240,22,"型（スキル）＋短い指示で動画にする",'class="tc tm"'),"ドットグリッドのブランド動画の作り方")},
-vox:()=>{let s="";const P=["① 粒と紙の質感","② コマ送り","③ 切り抜き","④ 1つずつ落ちる"];P.forEach((p,i)=>{const x=8+i*118;s+=BX(x,36,110,130,'class="bx"')+T(x+55,190,p,'class="tc ts"')});
- for(let k=0;k<40;k++)s+=`<circle cx="${18+(k*37)%90}" cy="${46+(k*53)%110}" r="1.4" class="dot"/>`;s+=`<path d="M20 70Q50 60 80 80T110 90M20 120Q60 110 110 130" class="dash"/>`;
- s+=`<path d="M136 150L136 130L156 130L156 110L176 110L176 90L196 90L196 70L216 70" class="lnA"/>`;
- s+=`<g transform="rotate(-6 300 100)"><rect x="262" y="66" width="76" height="66" fill="#fff" stroke="#bbb" stroke-width="5" filter="url(#sh)"/><rect x="268" y="72" width="64" height="54" class="blk"/></g>`;
- [0,1,2].forEach(i=>s+=`<rect x="${372+i*14}" y="${120-i*30}" width="54" height="22" rx="3" class="${i==2?"blkA":"blk"}"/>`);s+=AR(426,46,426,82);
- return SV(480,205,MK+`<defs><filter id="sh"><feDropShadow dx="3" dy="4" stdDeviation="3" flood-opacity=".35"/></filter></defs>`+s+T(240,22,"Vox風に見せる4つのコツ",'class="tc tm"'),"Vox風の4つのコツ")},
-scroll:()=>{let s="";[0,1,2].forEach(i=>{const x=40+i*150;s+=BX(x,40,96,150,'class="bx"')+`<g transform="rotate(${[-30,0,25][i]} ${x+48} ${110})"><rect x="${x+38}" y="${80}" width="20" height="60" rx="6" class="blkA"/><rect x="${x+42}" y="${70}" width="12" height="12" class="blk"/></g>`+T(x+48,210,["スクロール 0%","50%","100%"][i],'class="tc ts"');if(i<2)s+=AR(x+100,115,x+146,115)});
- return SV(480,225,MK+s+T(240,22,"Three.js（3D表示）＋ GSAP ScrollTrigger（スクロールで動かす）",'class="tc tm"'),"スクロールで商品が回転する仕組み")},
-plan:()=>SV(480,190,MK+BX(16,40,130,110,'class="bx"')+T(81,62,"生成する係",'class="tc tb2"')+T(81,88,"b05_furniture.py",'class="tc ts"')+T(81,108,"（家具を配置）",'class="tc ts"')+AR(148,95,180,95)+BX(182,60,116,70,'class="bxa"')+T(240,92,"Revitモデル",'class="tc tb2"')+T(240,112,"オフィス1フロア",'class="tc ts"')+AR(332,95,300,95)+BX(334,40,130,110,'class="bx"')+T(399,62,"チェックする係",'class="tc tb2"')+T(399,88,"v03_wc_check.py",'class="tc ts"')+T(399,108,"v06_facade.py",'class="tc ts"')+T(399,128,"（法規・外装）",'class="tc ts"')+T(240,176,"作る係と確かめる係を分けると、間違いに気づける",'class="tc"')+T(240,22,"スクリプトの役割分担",'class="tc tm"'),"生成と検証の分担"),
-flow:()=>SV(480,190,MK+BX(14,70,80,46,'class="bx"')+T(54,98,"計画",'class="tc"')+[0,1,2].map(i=>BX(140,34+i*44,90,34,'class="bxa"')+T(185,56+i*44,"AI "+(i+1),'class="tc ts"')+AR(96,93,138,51+i*44)+AR(232,51+i*44,276,93)).join("")+BX(278,70,80,46,'class="bx"')+T(318,98,"検証",'class="tc"')+AR(360,93,384,93)+BX(386,70,80,46,'class="bx"')+T(426,98,"報告",'class="tc"')+T(240,22,"dynamic workflow：計画→並列で実行→検証→報告",'class="tc tm"'),"dynamic workflowの流れ"),
-motion:()=>{let s="";[0,1,2,3].forEach(i=>s+=`<rect x="20" y="${48+i*30}" width="${100}" height="20" rx="4" class="blkA" opacity="${1-i*.22}" transform="translate(${-i*14} 0)"/>`);s+=T(70,180,"Stagger：少しずつずらす",'class="tc ts"');
- s+=`<path d="M180 150C200 60 220 60 240 80S270 96 300 90" class="lnA"/><line x1="180" y1="90" x2="310" y2="90" class="dash"/>`+T(245,180,"Overshoot：行き過ぎて戻る",'class="tc ts"');
- s+=`<rect x="340" y="48" width="120" height="110" class="blk"/><circle cx="400" cy="103" r="38" class="blkA"/>`+T(400,180,"Mask Transition：形で切替",'class="tc ts"');return SV(480,200,s+T(240,22,"演出名で頼むと狙った動きが出る",'class="tc tm"'),"モーションの演出名3つ")}
-};
-
-
-const VL=["確認度不明","視聴のみ（要確認）","内容確認済み"];
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const $=id=>document.getElementById(id);
-const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
-const VT=!!document.startViewTransition&&!RM;
-let state={},extra=[],db=null,dic=null,micT=null,openId=null,view="home",tq=[],tUndo=[],heroIntro=true,toastTm=0;
-let f={st:null,tag:null,fav:false,claude:false};
-try{const s=JSON.parse(localStorage.getItem("lensF")||"null");if(s)Object.assign(f,s)}catch(e){}
-try{state=JSON.parse(localStorage.getItem("snsState")||"{}")}catch(e){}
-try{extra=JSON.parse(localStorage.getItem("snsExtra")||"[]")}catch(e){}
-const all=()=>D.concat(extra);
-const byId=id=>all().find(x=>x.id===id);
-const stOf=id=>(state[id]&&state[id].st)||"todo";
-const byNew=(a,b)=>b.rec.localeCompare(a.rec)||(b.no||0)-(a.no||0);
-const ims=i=>{const d=dp(i);return d&&d.ims?d.ims:[]};
-const figOf=i=>{const d=dp(i);return d&&d.fig&&FIG[d.fig]?FIG[d.fig]():""};
-const nm=i=>i.lbl||"#"+i.no;
-const md=s=>s?+s.slice(5,7)+"/"+ +s.slice(8,10):"";
-const what=i=>{const d=dp(i);return d?d.what:i.sum};
-const isClaude=i=>/claude/i.test(i.t+" "+i.tags.join(" ")+" "+i.sum);
-const steps=i=>{const d=dp(i);return d&&d.steps?d.steps:[]};
-const ckOf=id=>(state[id]&&state[id].ck)||[];
-const CV=new Set("n2,n12,n13,n14,n17,n19,n21,n26,n30,n32,n34,n39,n40,n41,n42,n43,n44,n46,n47,n50,n51,n53,n54,x1".split(","));
-const cvOf=i=>!i.custom&&CV.has(i.id)?`img/cv_${i.id}.webp`:null;
-const srcOf=i=>{const a=ims(i);return a.length?a[Math.min(1,a.length-1)]:cvOf(i)};
-const HUE=["#ffe4d6","#e3f1ff","#eeeaff","#ffe9f1","#e3f8ef","#fff1e3"];
-function ph(i,eager){
- const a=ims(i),cv=cvOf(i);
- if(!a.length&&cv)return `<img class="ph" src="${cv}" alt="" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" draggable="false">`;
- if(!a.length){const h=[...i.t].reduce((s,c)=>s+c.charCodeAt(0),0)%HUE.length;return `<span class="fallback cvf" style="--h:${HUE[h]}"><b>${esc(i.t)}</b></span>`}
- if(a.length){const c=a[Math.min(1,a.length-1)];return `<img class="ph" src="${c}" alt="" ${eager?'fetchpriority="high"':'loading="lazy"'} decoding="async" draggable="false"${a.length>=3?` data-fr="${a.join("|")}"`:""}>`}
- const g=figOf(i);return `<span class="fallback">${g||`<b class="big">${esc(nm(i))}</b>`}</span>`;
-}
-
-/* ぼやけ→くっきり */
-document.addEventListener("load",e=>{if(e.target.tagName==="IMG"&&e.target.classList.contains("ph"))e.target.classList.add("ld")},true);
-document.addEventListener("error",e=>{if(e.target.tagName==="IMG")e.target.classList.add("ld")},true);
-const markLoaded=root=>root.querySelectorAll("img.ph").forEach(m=>{if(m.complete&&m.naturalWidth)m.classList.add("ld")});
-
-/* 動画のコマを、画面に入ったものだけ動かす */
-const vis=new Set();let frT=0;
-const fio=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?vis.add(e.target):vis.delete(e.target));
- if(vis.size&&!frT&&!RM)frT=setInterval(tick,1000);if(!vis.size&&frT){clearInterval(frT);frT=0}},{threshold:.55});
-function tick(){vis.forEach(m=>{if(!m.isConnected){vis.delete(m);return}
- const a=m.dataset.fr.split("|");let k=m.dataset.k===undefined?a.indexOf(m.getAttribute("src")):+m.dataset.k;k=(k+1)%a.length;m.dataset.k=k;
- const n=new Image();n.src=a[k];(n.decode?n.decode():Promise.resolve()).then(()=>{if(m.isConnected)m.src=a[k]}).catch(()=>{})})}
-const watchFrames=root=>root.querySelectorAll("img[data-fr]").forEach(m=>fio.observe(m));
-
-/* カードがふわっと現れる */
-const seen=new Set();
-const rio=new IntersectionObserver(es=>{let n=0;es.forEach(e=>{if(!e.isIntersecting)return;const c=e.target;c.style.transitionDelay=(n++*80)+"ms";c.classList.add("in");seen.add(c.dataset.id);rio.unobserve(c);setTimeout(()=>{c.style.transitionDelay=""},1400)})},{rootMargin:"0px 0px -6% 0px"});
-
-/* ---------- 今日の1枚 ---------- */
-function heroItems(){const r=all().filter(i=>stOf(i.id)==="todo").sort(byNew);return r.length?{r,done:false}:{r:all().slice().sort(byNew).slice(0,5),done:true}}
-const split=t=>[...t].map((c,k)=>`<span class="ch" style="--i:${k}">${c===" "?"&nbsp;":esc(c)}</span>`).join("");
-function renderHero(){
- const hs=$("hs"),keep=hs.scrollLeft,{r,done}=heroItems(),intro=heroIntro&&!RM;
- hs.innerHTML=r.map((i,k)=>{const sb=srcOf(i);return `<button class="slide${sb?(ims(i).length?"":" cvs"):" nf"}" data-id="${esc(i.id)}" aria-label="${esc(i.t)} を開く">${sb?`<img class="hbk" src="${sb}" alt="" aria-hidden="true" ${k?'loading="lazy"':""}>`:""}${ph(i,k===0)}<span class="cap"><span class="kick">${done?"最近のメモ":"新着"} · ${md(i.rec)} · ${esc(i.sns)}</span><h2>${k===0&&intro?split(i.t):esc(i.t)}</h2><p>${esc(what(i))}</p></span></button>`}).join("");
- if(intro)$("hero").classList.add("intro");
- if(heroIntro){heroIntro=false;setTimeout(()=>$("hero").classList.remove("intro"),2600)}
- hs.scrollLeft=keep;markLoaded(hs);watchFrames(hs);updCtr();
-}
-function hIdx(){const hs=$("hs");return Math.round(hs.scrollLeft/(hs.clientWidth+12))}
-function updCtr(){const n=$("hs").children.length;$("hNum").textContent=n?`${Math.min(hIdx()+1,n)} / ${n}`:""}
-$("hs").addEventListener("scroll",()=>requestAnimationFrame(updCtr),{passive:true});
-const hGo=d=>{const hs=$("hs");hs.scrollTo({left:(hIdx()+d)*(hs.clientWidth+12),behavior:RM?"auto":"smooth"})};
-$("hPrev").onclick=()=>hGo(-1);$("hNext").onclick=()=>hGo(1);
-$("hs").onclick=e=>{const s=e.target.closest(".slide");if(s)openFrom(s,s.dataset.id)};
-
-/* ---------- 一覧 ---------- */
-function list(){
- let r=all().filter(i=>(!f.st||stOf(i.id)===f.st)&&(!f.tag||i.tags.includes(f.tag))&&(!f.fav||state[i.id]?.fav)&&(!f.claude||isClaude(i)));
- return r.sort(byNew);
-}
-function renderChips(){
- const cnt={};all().forEach(i=>i.tags.forEach(t=>cnt[t]=(cnt[t]||0)+1));
- const ts=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]),none=!f.st&&!f.tag&&!f.fav&&!f.claude;
- const C=(k,label,on,extra="")=>`<button class="chip${on?" on":""}" data-k="${esc(k)}" aria-pressed="${on}"${extra}>${label}</button>`;
- $("chips").innerHTML=C("all","すべて",none)+C("fav","★ お気に入り",f.fav,' data-own')+`<span class="sep" data-own></span>`
-  +STS.map(s=>C("st:"+s.k,`<span class="d" style="--c:${s.c}"></span>${s.n}<i>${all().filter(i=>stOf(i.id)===s.k).length}</i>`,f.st===s.k,' data-own')).join("")
-  +`<span class="sep"></span>`+C("claude",`Claudeで使う<i>${all().filter(isClaude).length}</i>`,f.claude)
-  +ts.map(t=>C("tag:"+t,`#${esc(t)}<i>${cnt[t]}</i>`,f.tag===t)).join("");
-}
-function renderWall(){
- const r=list(),w=$("wall");
- $("wTitle").textContent=f.claude?"Claudeで使う":f.st?SM[f.st].n:f.tag?"#"+f.tag:f.fav?"お気に入り":"すべてのメモ";
- $("wCount").textContent=`${r.length}件`;
- w.innerHTML=r.length?r.map(i=>{const s=SM[stOf(i.id)],st=state[i.id]||{};
-  return `<button class="cd${seen.has(i.id)?" in":""}" data-id="${esc(i.id)}" style="--c:${s.c}" aria-label="${esc(i.t)}">${ph(i)}<span class="badge glass" data-own><span class="d"></span>${s.n}</span>${st.fav?'<span class="star glass" data-own aria-label="お気に入り">★</span>':""}<span class="shine"></span><span class="band glass"><span class="m">${esc(nm(i))} · ${md(i.rec)} · ${esc(i.sns)}</span><h3>${esc(i.t)}</h3></span></button>`}).join("")
-  :`<p class="empty">条件に合うメモはありません。<br><button class="btn sub" data-k="all" style="margin-top:12px">絞り込みを外す</button></p>`;
- w.querySelectorAll(".cd:not(.in)").forEach(c=>rio.observe(c));markLoaded(w);watchFrames(w);
-}
-function onChip(e){const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
- if(k==="all")f={st:null,tag:null,fav:false,claude:false};
- else if(k==="fav")f.fav=!f.fav;else if(k==="claude")f.claude=!f.claude;
- else if(k.startsWith("st:")){const v=k.slice(3);f.st=f.st===v?null:v}
- else if(k.startsWith("tag:")){const v=k.slice(4);f.tag=f.tag===v?null:v}
- seen.clear();try{localStorage.setItem("lensF",JSON.stringify(f))}catch(_){}
- renderChips();renderWall();
- const top=$("wallSec").getBoundingClientRect().top+scrollY-60;if(scrollY>top)scrollTo({top,behavior:"auto"});
-}
-$("chips").onclick=onChip;$("wall").addEventListener("click",e=>{if(e.target.closest(".empty [data-k]"))return onChip(e);const c=e.target.closest(".cd");if(c)openFrom(c,c.dataset.id)});
-
-/* 手に取れるカード：指・マウスの位置で傾き、光が動く */
-let tc=null;
-function tilt(c,e){const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
- c.classList.add("tilt");c.style.transition="transform .15s ease-out,box-shadow .3s";c.style.transform=`perspective(900px) rotateX(${(-y*9).toFixed(2)}deg) rotateY(${(x*11).toFixed(2)}deg) translateY(-6px) scale(1.015)`;
- c.style.setProperty("--mx",((x+.5)*100).toFixed(1)+"%");c.style.setProperty("--my",((y+.5)*100).toFixed(1)+"%")}
-function untilt(c){if(!c)return;c.classList.remove("tilt");c.style.transition="transform .8s cubic-bezier(.34,1.45,.55,1),box-shadow .5s";c.style.transform="";if(tc===c)tc=null}
-if(!RM){const W=$("wall");
- W.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const c=e.target.closest(".cd.in");if(tc&&tc!==c)untilt(tc);if(!c)return;tc=c;tilt(c,e)});
- W.addEventListener("pointerleave",()=>untilt(tc));
- W.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;const c=e.target.closest(".cd.in");if(c){tc=c;tilt(c,e)}});
- ["pointerup","pointercancel"].forEach(t=>W.addEventListener(t,e=>{if(e.pointerType!=="mouse")untilt(tc)}));
-}
-
-/* ---------- やること ---------- */
-function ring(done,n){const R=18,L=2*Math.PI*R,p=n?done/n:0;return `<svg class="ring" viewBox="0 0 44 44" aria-label="${done}/${n}完了"><circle class="bg" cx="22" cy="22" r="${R}"/><circle class="fgc" cx="22" cy="22" r="${R}" stroke-dasharray="${L}" stroke-dashoffset="${L*(1-p)}" transform="rotate(-90 22 22)"/><text x="22" y="22">${done}/${n}</text></svg>`}
-function renderTodo(){
- const r=all().filter(i=>["try","tried","use"].includes(stOf(i.id))&&steps(i).length).map(i=>{const n=steps(i).length,d=Math.min(ckOf(i.id).length,n);return {i,n,d}})
-  .sort((a,b)=>((a.d===a.n)-(b.d===b.n))||((b.d>0)-(a.d>0))||byNew(a.i,b.i));
- $("tdCount").textContent=r.length?`${r.filter(x=>x.d<x.n).length}件 進行中`:"";
- $("tdl").innerHTML=r.length?r.map(({i,n,d})=>{const nx=steps(i).find((_,k)=>!ckOf(i.id).includes(k));
-  return `<button class="tdc" data-id="${esc(i.id)}"><span class="thm">${ph(i)}</span><span class="mid"><b>${esc(i.t)}</b><small>${d>=n?"すべて完了":"次：" +esc(nx||"")}</small></span>${ring(d,n)}</button>`}).join("")
-  :`<div class="empty" style="background:#fff;border-radius:24px">まだありません。<br>「仕分け」で右に払ったメモが、ここに並びます。<br><button class="btn" style="margin-top:14px" onclick="document.querySelector('.tabbar [data-v=tri]').click()">仕分けをはじめる</button></div>`;
- markLoaded($("tdl"));
-}
-$("tdl").onclick=e=>{const c=e.target.closest(".tdc");if(c)openDetail(c.dataset.id)};
-
-function render(){
- if(view==="home")renderHero();
- renderChips();renderWall();if(view==="todo")renderTodo();
- const n=all().filter(i=>stOf(i.id)==="todo").length;$("triN").hidden=!n;$("triN").textContent=n>99?"99+":n;
-}
-
-/* ---------- 画面の切り替え（ふわっと） ---------- */
-function movePill(){const b=document.querySelector('.tabbar [aria-current=page]'),p=$("pill");if(!b||!p)return;p.style.width=b.offsetWidth+"px";p.style.transform=`translateX(${b.offsetLeft}px)`}
-addEventListener("resize",movePill);
-function setView(v){
- if(v==="search")return openSearch();
- const go=()=>{view=v;document.body.dataset.v=v;document.querySelectorAll(".tabbar [data-v]").forEach(b=>b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));movePill();
-  scrollTo(0,0);document.body.classList.remove("hdh");
-  if(v==="home")renderHero();if(v==="todo")renderTodo();if(v==="tri")startTri();
-  if(v==="list"||v==="home"){seen.clear();renderWall()}};
- if(!VT)return go();
- const tb=$("tabbar");tb.style.viewTransitionName="tb";
- const t=document.startViewTransition(go);t.ready.catch(()=>{});t.finished.finally(()=>{tb.style.viewTransitionName=""});
-}
-$("tabbar").onclick=e=>{const b=e.target.closest("[data-v]");if(b)setView(b.dataset.v)};
-$("logo").onclick=()=>setView("home");
-
-/* ヘッダー：下で隠れ、上で戻る */
-let ly=scrollY;addEventListener("scroll",()=>{const y=scrollY;if(Math.abs(y-ly)<6)return;document.body.classList.toggle("hdh",y>ly&&y>90);ly=y},{passive:true});
-
-/* 見せるモード */
-$("pmBtn").onclick=()=>{const on=!document.body.classList.contains("pm");document.body.classList.toggle("pm",on);$("pmBtn").setAttribute("aria-pressed",on);toast(on?"見せるモード：★・メモ・状態を隠しました":"見せるモードを終了しました")};
-
-/* ---------- 通知（取り消し付き） ---------- */
-function toast(msg,undoFn){const t=$("toast");$("toastT").textContent=msg;$("toastU").hidden=!undoFn;t.classList.toggle("nob",!undoFn);
- $("toastU").onclick=()=>{t.classList.remove("on");undoFn&&undoFn()};t.classList.add("on");clearTimeout(toastTm);toastTm=setTimeout(()=>t.classList.remove("on"),undoFn?4500:2400)}
-
-/* ---------- 詳細 ---------- */
-function openFrom(el,id){
- const m=el.querySelector("img.ph");
- if(!VT||!m)return openDetail(id);
- m.style.viewTransitionName="pimg";
- const t=document.startViewTransition(()=>{m.style.viewTransitionName="";openDetail(id,true);const g=$("dt").querySelector(".fg");if(g)g.style.viewTransitionName="pimg"});
- t.ready.catch(()=>{});t.finished.finally(()=>{const g=$("dt").querySelector(".fg");if(g)g.style.viewTransitionName="";$("dt").classList.remove("vtm")});
-}
-function openDetail(id,vt){
- const i=byId(id);if(!i)return;openId=id;const d=dp(i),a=ims(i),g=figOf(i),dt=$("dt");
- const sl=a.length?a:(!g&&cvOf(i)?[cvOf(i)]:[]);
- const slides=sl.map((s,k)=>`<div><img class="bk" src="${s}" alt="" aria-hidden="true" ${k?'loading="lazy"':""}><img class="fg" src="${s}" alt="投稿の画面 ${k+1}" ${k?'loading="lazy"':""}></div>`).join("")+(g?`<div><div class="figs">${g}</div></div>`:"");
- const n=sl.length+(g?1:0);
- const L=(x,c)=>x&&x.length?`<ul class="pts ${c||""}">${x.map(y=>`<li>${esc(y)}</li>`).join("")}</ul>`:"";
- dt.innerHTML=`<button class="dx glass" id="dx" aria-label="閉じる">✕</button>
- <div class="dg">${n?`<div class="dgs" id="dgs">${slides}</div>`:`<div class="dgs"><div><span class="fallback" style="position:static;width:100%;height:100%"><b class="big">${esc(nm(i))}</b></span></div></div>`}
-  ${n>1?`<div class="gdots glass" id="gd">${Array.from({length:n},(_,k)=>`<i class="${k?"":"on"}"></i>`).join("")}</div>`:""}
-  ${a.length>1?`<span class="gcap glass">元動画の場面${g?"＋図解":""}</span>`:g&&a.length?`<span class="gcap glass">写真＋図解</span>`:""}</div>
- <div class="db">
-  <div class="meta"><span>${esc(nm(i))}</span><span>${esc(i.sns)}</span><span>@${esc(i.a)}</span><span>受信 ${esc(i.rec)}</span></div>
-  <h1>${esc(i.t)}</h1>
-  <div class="tg">${i.tags.map(t=>`<span>#${esc(t)}</span>`).join("")}<span>${VL[i.v]||VL[0]}</span></div>
-  ${d?`<h3>これは何か</h3><p class="lead">${esc(d.what)}</p>
-  <h3>ここがポイント</h3>${L(d.points)}
-  ${d.steps&&d.steps.length?`<h3>やり方・見方 <small id="ckn"></small></h3><ul class="ck" id="ck"></ul>`:""}
-  <h3>仕事への流用</h3>${L(d.use,"use")}
-  ${d.caution&&d.caution.length?`<h3>注意・未確認</h3>${L(d.caution,"cau")}`:""}
-  ${d.url?`<a class="src" href="${esc(d.url)}" target="_blank" rel="noopener">元の投稿を開く ↗</a>`:""}`
-  :`<h3>内容の要点</h3><p class="lead">${esc(i.sum)}</p><h3>流用先の目安</h3><p class="lead">${esc(i.use)}</p>`}
-  <section class="own" id="own" data-own></section>
- </div>`;
- dt.classList.toggle("vtm",!!vt);dt.classList.add("open");dt.scrollTop=0;
- paintCk(id);paintOwn(id);
- $("dx").onclick=closeDetail;
- const gs=$("dgs");if(gs&&$("gd"))gs.addEventListener("scroll",()=>{const k=Math.round(gs.scrollLeft/gs.clientWidth);$("gd").querySelectorAll("i").forEach((x,j)=>x.classList.toggle("on",j===k))},{passive:true});
- setTimeout(()=>{if(!vt)$("dx").focus({preventScroll:true})},50);
-}
-function paintCk(id){
- const ul=$("ck");if(!ul||openId!==id)return;const i=byId(id),s=steps(i),c=ckOf(id);
- ul.innerHTML=s.map((x,k)=>`<li><button class="${c.includes(k)?"on":""}" data-k="${k}" aria-pressed="${c.includes(k)}"><span class="o"></span><span class="t">${esc(x)}</span></button></li>`).join("");
- $("ckn").textContent=`${c.filter(k=>k<s.length).length} / ${s.length} 完了`;
- ul.onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=+b.dataset.k,prev=ckOf(id).slice(),on=prev.includes(k);
-  const nx=on?prev.filter(x=>x!==k):prev.concat(k);const patch={ck:nx};if(!on&&stOf(id)==="todo")patch.st="try";
-  const pst=stOf(id);save(id,patch);toast(on?"チェックを外しました":"チェックしました",()=>save(id,{ck:prev,st:pst}))};
-}
-function paintOwn(id){
- const o=$("own");if(!o||openId!==id)return;const i=byId(id),st=state[id]||{};
- o.innerHTML=`<h4>状態</h4><div class="seg" id="seg">${STS.map(s=>`<button data-k="${s.k}" class="${stOf(id)===s.k?"on":""}" style="--c:${s.c}" aria-pressed="${stOf(id)===s.k}"><span class="d"></span>${s.n}</button>`).join("")}</div>
- <div class="row"><button class="btn sub" id="favB" aria-pressed="${!!st.fav}">${st.fav?"★ お気に入り":"☆ お気に入りに追加"}</button></div>
- <h4>自分メモ（試した結果・次にやること）</h4><textarea id="memo" placeholder="例：GRANOSのボタンで試す。12/10までに。">${esc(st.memo||"")}</textarea>
- <div class="row"><button class="btn" id="saveM">メモを保存</button><button class="btn sub mic" id="micM" ${dic?"":"hidden"}>🎙 声で入力</button>${i.custom?`<button class="btn sub" id="delB">このメモを削除</button>`:""}</div>
- <p class="note">${db?"状態・メモ・チェックはこのページに保存され、どの端末から開いても同じ内容が見られます。":"いまは保存先に接続できないため、この端末のブラウザにだけ保存しています。"}</p>`;
- $("seg").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const prev=stOf(id);if(prev===b.dataset.k)return;save(id,{st:b.dataset.k});toast(`「${SM[b.dataset.k].n}」にしました`,()=>save(id,{st:prev}))};
- $("favB").onclick=()=>{const p=!!st.fav;save(id,{fav:!p});toast(p?"お気に入りから外しました":"お気に入りに追加しました",()=>save(id,{fav:p}))};
- $("saveM").onclick=()=>{const p=st.memo||"";save(id,{memo:$("memo").value});toast("メモを保存しました",()=>save(id,{memo:p}))};
- if($("micM"))$("micM").onclick=e=>mic(e.currentTarget,()=>$("memo").value,t=>{$("memo").value=t});
- if(i.custom)$("delB").onclick=async()=>{if(!confirm("このメモを削除しますか？"))return;if(db){try{await db.doc("items/"+id).delete()}catch(e){}}extra=extra.filter(x=>x.id!==id);persistLocal();closeDetail();render()};
-}
-function hideDetail(){const dt=$("dt");dt.classList.remove("open","vtm");dt.innerHTML="";openId=null;if(view==="tri"){tq=tq.filter(id=>stOf(id)==="todo");drawTri()}if(view==="todo")renderTodo()}
-function closeDetail(){
- const id=openId,g=$("dt").querySelector(".fg");
- const tgt=[...document.querySelectorAll(`[data-id="${CSS.escape(id||"")}"] img.ph`)].find(m=>{const r=m.getBoundingClientRect();return r.width&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&!m.closest(".dt")});
- if(!VT||!g||!tgt||view==="tri")return hideDetail();
- g.style.viewTransitionName="pimg";
- const t=document.startViewTransition(()=>{g.style.viewTransitionName="";hideDetail();tgt.style.viewTransitionName="pimg"});t.ready.catch(()=>{});t.finished.finally(()=>{tgt.style.viewTransitionName=""});
-}
-
-/* ---------- 検索 ---------- */
-const SUG=["Claude","動画","建築","UI","スキル","屋根","デザイン","ツール"];
-function openSearch(){const s=$("so");s.classList.add("open");$("sug").innerHTML=SUG.map(t=>`<button class="chip" data-q="${t}">${t}</button>`).join("");runSearch();setTimeout(()=>$("q").focus(),30)}
-function closeSearch(){$("so").classList.remove("open");if(!openId)if(dic&&micT)dic.stop().catch(()=>{})}
-function runSearch(){
- const q=$("q").value.trim().toLowerCase();
- const r=q?all().filter(i=>[i.t,i.a,i.sum,i.use,i.tags.join(" "),state[i.id]?.memo||"",(d=>d?[d.what,...(d.points||[]),...(d.use||[]),...(d.steps||[])].join(" "):"")(dp(i))].join(" ").toLowerCase().includes(q)).sort(byNew):[];
- $("sHint").textContent=q?`${r.length}件 見つかりました`:"キーワードを入れるか、下から選んでください（⌘K でいつでも検索）";
- $("sres").innerHTML=r.map(i=>`<button class="srow" data-id="${esc(i.id)}"><span class="thm">${ph(i)}</span><span><b>${esc(i.t)}</b><small>${esc(nm(i))} · @${esc(i.a)} · ${SM[stOf(i.id)].n}</small></span></button>`).join("");
- markLoaded($("sres"));
-}
-$("q").oninput=runSearch;$("soX").onclick=closeSearch;
-$("sug").onclick=e=>{const b=e.target.closest("[data-q]");if(b){$("q").value=b.dataset.q;runSearch()}};
-$("sres").onclick=e=>{const b=e.target.closest(".srow");if(b)openDetail(b.dataset.id)};
-$("so").addEventListener("click",e=>{if(e.target===$("so")||e.target.classList.contains("sbox"))closeSearch()});
-
-/* ---------- 仕分け ---------- */
-function startTri(){tq=all().filter(i=>stOf(i.id)==="todo").sort(byNew).map(i=>i.id);tUndo=[];drawTri()}
-function scHtml(i){return `${ph(i,true)}<span class="badge glass">${md(i.rec)} · ${esc(i.sns)}</span><span class="band glass"><span class="m">${esc(nm(i))} · @${esc(i.a)}</span><h3>${esc(i.t)}</h3><p>${esc(what(i))}</p></span><span class="stamp r">試したい</span><span class="stamp l">見送り</span>`}
-function drawTri(){
- const deck=$("deck");$("tcnt").textContent=tq.length?`未着手 残り ${tq.length}件`:"";
- if(!tq.length){deck.innerHTML=`<div class="tdone"><b>仕分け完了</b><span style="color:var(--mute)">未着手のメモはもうありません。</span><span><button class="btn" onclick="document.querySelector('.tabbar [data-v=todo]').click()">やることを見る</button></span></div>`;return}
- deck.innerHTML=tq.slice(0,2).map((id,k)=>`<div class="sc" data-id="${esc(id)}" style="z-index:${2-k};transform:${k?"scale(.955) translateY(14px)":"none"}">${scHtml(byId(id))}</div>`).join("");
- markLoaded(deck);drag(deck.querySelector(".sc"));
-}
-function drag(el){
- let sx=0,sy=0,dx=0,dy=0,t0=0,raf=0,down=false,past=false;
- const back=el.nextElementSibling,sr=el.querySelector(".stamp.r"),sl=el.querySelector(".stamp.l");
- const paint=()=>{raf=0;el.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/16}deg)`;const p=Math.min(Math.abs(dx)/90,1);sr.style.opacity=dx>0?p:0;sl.style.opacity=dx<0?p:0;el.style.outlineColor=dx>20?"var(--blue)":dx<-20?"var(--red)":"transparent";
-  if(back){const q=Math.min(Math.hypot(dx,dy)/120,1);back.style.transform=`scale(${.955+.045*q}) translateY(${14-14*q}px)`}};
- const reset=()=>{el.style.transition="transform .6s cubic-bezier(.34,1.45,.55,1)";if(back)back.style.transition="transform .4s ease";dx=dy=0;paint()};
- el.onpointerdown=e=>{down=true;past=false;sx=e.clientX;sy=e.clientY;t0=performance.now();try{el.setPointerCapture(e.pointerId)}catch(_){}el.style.transition="none";if(back)back.style.transition="none"};
- el.onpointermove=e=>{if(!down)return;dx=e.clientX-sx;dy=e.clientY-sy;if(!raf)raf=requestAnimationFrame(paint)};
- el.onpointerup=el.onpointercancel=()=>{if(!down)return;down=false;const dt=Math.max(1,performance.now()-t0),v=Math.abs(dx)/dt,vy=-dy/dt;
-  if(dx>100||(dx>40&&v>.6))return fling("try",dy,v);
-  if(dx<-100||(dx<-40&&v>.6))return fling("skip",dy,v);
-  if(dy<-110||(dy<-40&&vy>.6)||Math.hypot(dx,dy)<6){reset();return tDetail()}
-  reset()};
-}
-function fling(k,dy=0,v=0){
- const el=$("deck").querySelector(".sc[data-id]");if(!el||el.dataset.gone)return;el.dataset.gone=1;
- const id=el.dataset.id,dir=k==="try"?1:-1,ms=Math.round(Math.max(170,Math.min(330,330-v*120)));
- el.style.transition=`transform ${ms}ms cubic-bezier(.2,.75,.35,1),opacity ${ms}ms`;
- el.style.transform=`translate(${dir*(innerWidth*.9+220)}px,${dy}px) rotate(${dir*28}deg)`;el.style.opacity=".5";
- el.querySelector(dir>0?".stamp.r":".stamp.l").style.opacity=1;
- const back=el.nextElementSibling;if(back){back.style.transition=`transform ${ms}ms ease`;back.style.transform="none"}
- tUndo.push({id,prev:stOf(id)});tq.shift();try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}
- save(id,{st:k});setTimeout(drawTri,ms);
-}
-function later(){if(tq.length<2)return;tq.push(tq.shift());drawTri()}
-function undo(){const u=tUndo.pop();if(!u)return;save(u.id,{st:u.prev});tq.unshift(u.id);drawTri()}
-function tDetail(){const el=$("deck").querySelector(".sc[data-id]");if(el)openDetail(el.dataset.id)}
-$("tOk").onclick=()=>fling("try");$("tNg").onclick=()=>fling("skip");$("tUp").onclick=tDetail;$("tLater").onclick=later;$("tUndo").onclick=undo;
-
-/* ---------- 保存 ---------- */
-function persistLocal(){try{localStorage.setItem("snsState",JSON.stringify(state));localStorage.setItem("snsExtra",JSON.stringify(extra))}catch(e){}}
-async function save(id,patch){
- state[id]=Object.assign({},state[id],patch);persistLocal();render();
- if(openId===id){paintCk(id);if(!("memo" in patch&&Object.keys(patch).length===1))paintOwn(id)}
- if(db){try{await db.doc("state/"+id).set(state[id])}catch(e){}}
-}
-
-/* ---------- 追加（今まで通りの入力欄） ---------- */
-function openAdd(){
- const next=Math.max(...all().map(i=>+i.no||0))+1,today=(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`)(new Date());
- const dt=$("dt");openId="__add";
- dt.innerHTML=`<button class="dx glass" id="dx" aria-label="閉じる">✕</button><div class="db" style="padding-top:80px"><h1>メモを追加</h1>
- <form id="af" class="fm"><label for="a_t">テーマ</label><input type="text" id="a_t" required>
- <label for="a_a">投稿者（@なし）</label><input type="text" id="a_a">
- <label for="a_s">SNS</label><select id="a_s"><option>Instagram</option><option>X</option><option>Threads</option><option>TikTok</option><option>YouTube</option><option>その他</option></select>
- <label for="a_p">投稿日</label><input type="date" id="a_p" value="${today}">
- <label for="a_g">タグ（スペース区切り）</label><input type="text" id="a_g" placeholder="動画 ClaudeCode">
- <label for="a_m">内容の要点</label><textarea id="a_m"></textarea>
- <label for="a_u">流用先の目安</label><input type="text" id="a_u">
- <div class="row" style="margin-top:22px"><button class="btn" type="submit">追加する</button></div></form></div>`;
- dt.classList.add("open");$("dx").onclick=hideDetail;$("a_t").focus();
- $("af").onsubmit=async e=>{e.preventDefault();
-  const it={id:"c"+Date.now(),no:next,rec:today,post:$("a_p").value,t:$("a_t").value.trim(),a:$("a_a").value.trim().replace(/^@/,""),sns:$("a_s").value,tags:$("a_g").value.split(/[\s　,、#]+/).filter(Boolean),v:0,sum:$("a_m").value.trim(),use:$("a_u").value.trim(),custom:1};
-  if(!it.tags.length)it.tags=["未分類"];
-  extra.push(it);persistLocal();if(db){try{await db.doc("items/"+it.id).set(it)}catch(e){}}
-  render();openDetail(it.id);toast("メモを追加しました")};
-}
-$("addBtn").onclick=openAdd;
-
-/* ---------- 声 ---------- */
-function mic(btn,get,set){
- if(!dic)return;
- if(btn.classList.contains("on")){dic.stop().catch(()=>{});return}
- const b=get();micT={btn,base:b?b+" ":"",set};
- dic.start().catch(()=>{btn.classList.remove("on");micT=null});
-}
-$("micQ").onclick=e=>mic(e.currentTarget,()=>$("q").value,t=>{$("q").value=t;runSearch()});
-
-/* ---------- キーボード ---------- */
-document.addEventListener("keydown",e=>{
- const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||"");
- if(e.key==="Escape"){if($("dt").classList.contains("open"))openId==="__add"?hideDetail():closeDetail();else if($("so").classList.contains("open"))closeSearch();return}
- if(((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k")||(e.key==="/"&&!typing)){e.preventDefault();openSearch();return}
- if(view==="tri"&&!$("dt").classList.contains("open")&&!$("so").classList.contains("open")&&!typing){
-  const m={ArrowRight:()=>fling("try"),ArrowLeft:()=>fling("skip"),ArrowUp:tDetail,ArrowDown:later,z:undo,Backspace:undo}[e.key];if(m){e.preventDefault();m()}}
-});
-
-/* ---------- 起動 ---------- */
-render();movePill();
-(async()=>{try{if(!window.claude||!claude.use)return;const d=await claude.use("dictation");if(!d)return;dic=d;
- d.onPartial(({text})=>{if(micT)micT.set(micT.base+text)});
- d.onFinal(({text})=>{if(!micT)return;micT.base+=text;micT.set(micT.base)});
- d.onState(({state:s})=>{document.querySelectorAll(".mic").forEach(b=>b.classList.toggle("on",s==="listening"&&!!micT&&micT.btn===b));if(s!=="listening")micT=null});
- document.querySelectorAll(".mic").forEach(b=>b.hidden=false)}catch(e){}})();
-(async()=>{try{
- if(!window.claude||!claude.use)return;const d=await claude.use("db");if(!d)return;db=d;
- d.collection("state").onSnapshot(snap=>{const s={};(snap.docs||snap).forEach(x=>{s[x.id]=x.data?x.data():x});state=Object.assign({},state,s);persistLocal();render();
-  if(openId&&openId!=="__add"){paintCk(openId);if(document.activeElement?.id!=="memo")paintOwn(openId)}},()=>{});
- d.collection("items").onSnapshot(snap=>{const a=[];(snap.docs||snap).forEach(x=>a.push(x.data?x.data():x));extra=a.filter(x=>x&&x.t).map(x=>Object.assign({},x,{custom:1}));persistLocal();render()},()=>{});
-}catch(e){}})();
-}
-</script>
+<script src="app.js"></script>
 </body>
 </html>
