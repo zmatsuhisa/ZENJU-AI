@@ -183,7 +183,7 @@ const seen=new Set();
 const rio=new IntersectionObserver(es=>{let n=0;es.forEach(e=>{if(!e.isIntersecting)return;const c=e.target;c.style.transitionDelay=(n++*80)+"ms";c.classList.add("in");seen.add(c.dataset.id);rio.unobserve(c);setTimeout(()=>{c.style.transitionDelay=""},1400)})},{rootMargin:"0px 0px -6% 0px"});
 
 /* ---------- 今日の1枚 ---------- */
-function heroItems(){const r=all().filter(i=>stOf(i.id)==="todo").sort(byNew);return r.length?{r,done:false}:{r:all().slice().sort(byNew).slice(0,5),done:true}}
+function heroItems(){const r=all().filter(i=>stOf(i.id)==="todo").sort(byNew).slice(0,10);return r.length?{r,done:false}:{r:all().slice().sort(byNew).slice(0,5),done:true}}
 const split=t=>[...t].map((c,k)=>`<span class="ch" style="--i:${k}">${c===" "?"&nbsp;":esc(c)}</span>`).join("");
 function renderHero(){
  const hs=$("hs"),keep=hs.scrollLeft,{r,done}=heroItems(),intro=heroIntro&&!RM;
@@ -207,18 +207,21 @@ function list(){
 function renderChips(){
  const cnt={};all().forEach(i=>i.tags.forEach(t=>cnt[t]=(cnt[t]||0)+1));
  const ts=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]),none=!f.st&&!f.tag&&!f.fav&&!f.claude;
- const C=(k,label,on,extra="")=>`<button type="button" class="chip${on?" on":""}" data-k="${esc(k)}" aria-pressed="${on}"${extra}>${label}</button>`;
- $("chips").innerHTML=C("all","すべて",none)+C("fav","★ お気に入り",f.fav,' data-own')+`<span class="sep" data-own></span>`
-  +STS.map(s=>C("st:"+s.k,`<span class="d" style="--c:${s.c}"></span>${s.n}<i>${all().filter(i=>stOf(i.id)===s.k).length}</i>`,f.st===s.k,' data-own')).join("")
-  +`<span class="sep"></span>`+C("claude",`Claudeで使う<i>${all().filter(isClaude).length}</i>`,f.claude)
-  +ts.map(t=>C("tag:"+t,`#${esc(t)}<i>${cnt[t]}</i>`,f.tag===t)).join("");
+ const sc=STS.map(s=>({s,n:all().filter(i=>stOf(i.id)===s.k).length}));
+ const S=(k,label,on,extra="")=>`<button type="button" class="fsg${on?" on":""}" data-k="${esc(k)}" aria-pressed="${on}"${extra}>${label}</button>`;
+ const T=(k,label,n,on,cls="")=>`<button type="button" class="ftg${cls}${on?" on":""}" data-k="${esc(k)}" aria-pressed="${on}">${label}<sup>${n}</sup></button>`;
+ $("dist").innerHTML=sc.filter(x=>x.n).map(x=>`<span style="--c:${x.s.c};flex:${x.n}" title="${x.s.n} ${x.n}件"></span>`).join("");
+ $("chips").innerHTML=`<div class="fseg">`+S("all","すべて",none)+S("fav","★",f.fav,' data-own aria-label="お気に入り"')
+  +sc.map(x=>S("st:"+x.s.k,`<span class="d" style="--c:${x.s.c}"></span>${x.s.n}<i>${x.n}</i>`,f.st===x.s.k,' data-own')).join("")+`</div>`
+  +`<div class="ftl">`+T("claude","✳ Claudeで使う",all().filter(isClaude).length,f.claude," cl")
+  +ts.map(t=>T("tag:"+t,`#${esc(t)}`,cnt[t],f.tag===t)).join("")+`</div>`;
 }
 function renderWall(){
  const r=list(),w=$("wall");
  $("wTitle").textContent=f.claude?"Claudeで使う":f.st?SM[f.st].n:f.tag?"#"+f.tag:f.fav?"お気に入り":"すべてのメモ";
- $("wCount").textContent=`${r.length}件`;
+ $("wCount").innerHTML=`<b>${r.length}</b>件`;
  w.innerHTML=r.length?r.map(i=>{const s=SM[stOf(i.id)],st=state[i.id]||{};
-  return `<button type="button" class="cd${seen.has(i.id)?" in":""}" data-id="${esc(i.id)}" style="--c:${s.c}" aria-label="${esc(i.t)}">${ph(i)}<span class="badge glass" data-own><span class="d"></span>${s.n}</span>${st.fav?'<span class="star glass" data-own aria-label="お気に入り">★</span>':""}<span class="shine"></span><span class="band glass"><span class="m">${esc(nm(i))} · ${md(i.rec)} · ${esc(i.sns)}</span><h3>${esc(i.t)}</h3></span></button>`}).join("")
+  return `<button type="button" class="cd${seen.has(i.id)?" in":""}" data-id="${esc(i.id)}" style="--c:${s.c}" aria-label="${esc(i.t)}">${ph(i)}<span class="badge" data-own><span class="d"></span>${s.n}</span>${st.fav?'<span class="star" data-own aria-label="お気に入り">★</span>':""}<span class="shine"></span><span class="band glass"><span class="m">${esc(nm(i))} · ${md(i.rec)} · ${esc(i.sns)}</span><h3>${esc(i.t)}</h3></span></button>`}).join("")
   :`<p class="empty">条件に合うメモはありません。<br><button type="button" class="btn sub" data-k="all" style="margin-top:12px">絞り込みを外す</button></p>`;
  w.querySelectorAll(".cd:not(.in)").forEach(c=>rio.observe(c));markLoaded(w);watchFrames(w);
 }
@@ -338,7 +341,7 @@ function paintCk(id){
 }
 function paintOwn(id){
  const o=$("own");if(!o||openId!==id)return;const i=byId(id),st=state[id]||{};
- o.innerHTML=`<h4>状態</h4><div class="seg" id="seg">${STS.map(s=>`<button type="button" data-k="${s.k}" class="${stOf(id)===s.k?"on":""}" style="--c:${s.c}" aria-pressed="${stOf(id)===s.k}"><span class="d"></span>${s.n}</button>`).join("")}</div>
+ o.innerHTML=`<h4>状態</h4><div class="fseg" id="seg">${STS.map(s=>`<button type="button" data-k="${s.k}" class="${stOf(id)===s.k?"on":""}" style="--c:${s.c}" aria-pressed="${stOf(id)===s.k}"><span class="d"></span>${s.n}</button>`).join("")}</div>
  <div class="row"><button type="button" class="btn sub" id="favB" aria-pressed="${!!st.fav}">${st.fav?"★ お気に入り":"☆ お気に入りに追加"}</button></div>
  <h4>自分メモ（試した結果・次にやること）</h4><textarea id="memo" placeholder="例：GRANOSのボタンで試す。12/10までに。">${esc(st.memo||"")}</textarea>
  <div class="row"><button type="button" class="btn" id="saveM">メモを保存</button><button type="button" class="btn sub mic" id="micM" ${dic?"":"hidden"}>🎙 声で入力</button>${i.custom?`<button type="button" class="btn sub" id="delB">このメモを削除</button>`:""}</div>
