@@ -413,20 +413,21 @@ function renderList() {
 
 // 図面の重ね合わせ（今この画面で読み込んだ新旧PDFがあるときだけ）
 // ページの切り替え：◀ ▶ の矢印、横にスクロールできるページ一覧（変更の件数つき）、キーボードの ← →
-const ov = { docs: null, jobs: [], pages: 0, page: 1, mode: 'mix', cache: new Map(), counts: {}, seq: 0, pick: {}, textMoves: false, zoom: 1 };
+const ov = { docs: null, jobs: [], pages: 0, page: 1, mode: 'mix', cache: new Map(), counts: {}, seq: 0, pick: {}, textMoves: false, zoom: 1, sel: -1, hi: new Set(), weakOpen: false, thumbs: new Map() };
 
 async function showOverlay() {
   const slot = $('#overlay-slot');
   if (!slot) return;
   slot.innerHTML = `<section class="card section"><div class="section-h"><span class="t">図面の重ね合わせ</span><span class="prog" id="ov-prog">読み込んでいます…</span></div>
-    <p class="pad small muted" id="ov-map" hidden></p>
+    <div class="pad ov-mapbar" id="ov-mapbar" hidden><p class="small muted" id="ov-map"></p><button class="btn btn-sm no-print" id="ov-pairs-open" type="button">ページの組を確かめる・直す</button></div>
+    <div class="ov-pairs no-print" id="ov-pairs" hidden></div>
     <div class="pager no-print" id="ov-pager" hidden>
       <button class="pg-arrow" type="button" data-go="-1" aria-label="前のページ">‹</button>
       <div class="pg-strip" id="ov-strip" role="group" aria-label="ページ"></div>
       <button class="pg-arrow" type="button" data-go="1" aria-label="次のページ">›</button>
     </div>
     <div class="pad legend no-print"><span><i style="background:#9a9a9a"></i>両方にある線・文字</span><span><i class="o"></i>変更前だけにある線・文字</span><span><i class="n"></i>変更後だけにある線・文字</span><span><i class="c"></i>変わった場所</span>
-    <span class="seg" role="group" aria-label="重ね合わせの表示" style="margin-left:auto"><button type="button" class="on" data-ov="mix" aria-pressed="true">重ね</button><button type="button" data-ov="old" aria-pressed="false">変更前</button><button type="button" data-ov="new" aria-pressed="false">変更後</button><button type="button" data-ov="mark" aria-pressed="false">変更後に○印</button></span>
+    <span class="seg" role="group" aria-label="重ね合わせの表示" style="margin-left:auto"><button type="button" class="on" data-ov="mix" aria-pressed="true">重ね</button><button type="button" data-ov="sbs" aria-pressed="false">並べる</button><button type="button" data-ov="old" aria-pressed="false">変更前</button><button type="button" data-ov="new" aria-pressed="false">変更後</button><button type="button" data-ov="mark" aria-pressed="false">変更後に○印</button></span>
     <span class="seg" role="group" aria-label="拡大"><button type="button" class="on" data-zoom="1" aria-pressed="true">全体</button><button type="button" data-zoom="2" aria-pressed="false">2倍</button><button type="button" data-zoom="3" aria-pressed="false">3倍</button></span></div>
     <div class="pad ov-marks no-print" id="ov-marks" hidden>
       <span class="small muted" id="ov-mark-note"></span>
@@ -435,11 +436,11 @@ async function showOverlay() {
         <button class="btn btn-sm" id="ov-print" type="button">○印つきの図面を印刷・PDFで保存</button>
         <button class="btn btn-sm" id="ov-zip" type="button">画像でまとめて保存</button></span>
     </div>
-    <div class="overlay-wrap" id="ov"></div></section>`;
+    <div class="ov-body"><div class="overlay-wrap" id="ov"></div><aside class="ov-list" id="ov-list" aria-label="変わった場所の一覧"></aside></div></section>`;
   try {
     const [pa, pb] = await Promise.all([state.session.old, state.session.new].map(f => pdfjs.getDocument({ data: new Uint8Array(f.buf.slice(0)), ...PDF_OPTS }).promise));
     const jobs = pageJobs(state.run?.pagemap, pa.numPages, pb.numPages);
-    Object.assign(ov, { docs: [pa, pb], jobs, pages: jobs.length, page: 1, mode: 'mix', cache: new Map(), counts: {}, pick: {}, textMoves: false });
+    Object.assign(ov, { docs: [pa, pb], jobs, pages: jobs.length, page: 1, mode: 'mix', cache: new Map(), counts: {}, pick: {}, textMoves: false, sel: -1, hi: new Set(), weakOpen: false, thumbs: new Map() });
     const pm = state.run?.pagemap;
     if (pm) {
       const swapped = pm.pairs.filter(x => x.a !== x.b).length, scans = pm.pairs.filter(x => x.by === '特徴点').length;
@@ -448,9 +449,13 @@ async function showOverlay() {
       if (scans) parts.push(`スキャンを図面の形で合わせた組 ${scans}`);
       if (pm.added.length) parts.push(`増えたページ ${pm.added.length}（${pm.added.map(b => 'p.' + b).join('・')}）`);
       if (pm.removed.length) parts.push(`なくなったページ・合う図面がないページ ${pm.removed.length}（前の版の ${pm.removed.map(a => 'p.' + a).join('・')}）`);
+      if (pm.skipped?.length) parts.push(`比べないことにしたページ ${pm.skipped.length}（新しい版の ${pm.skipped.map(b => 'p.' + b).join('・')}）`);
+      if (pm.manual) parts[0] = `前の版 ${pm.pagesA}ページ・新しい版 ${pm.pagesB}ページを、手で直した組で比べました`;
       $('#ov-map').textContent = parts.join('。') + '。';
-      $('#ov-map').hidden = false;
     }
+    $('#ov-mapbar').hidden = false;
+    $('#ov-map').hidden = !pm;
+    $('#ov-pairs-open').onclick = openPairEditor;
     // 文字の違いはもう分かっているので、ページ一覧に先に件数を出す（新しい版のページ → 何番目の組か）
     const jobOfB = new Map(jobs.map((j, i) => [j.b, i + 1])), jobOfA = new Map(jobs.filter(j => j.kind === 'removed').map((j, i) => [j.a, jobs.indexOf(j) + 1]));
     for (const f of state.run?.findings || []) {
@@ -464,15 +469,7 @@ async function showOverlay() {
       showView();
     });
     $('#ov-textmoves').onchange = e => { ov.textMoves = e.target.checked; showView(); };
-    slot.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => {
-      const wrap = $('#ov'), old = ov.zoom, z = Number(b.dataset.zoom);
-      // 見ていた所（画面の中央）を保ったまま拡大・縮小する
-      const cx = (wrap.scrollLeft + wrap.clientWidth / 2) / old, cy = (wrap.scrollTop + wrap.clientHeight / 2) / old;
-      ov.zoom = z;
-      slot.querySelectorAll('[data-zoom]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
-      applyZoom();
-      wrap.scrollLeft = cx * z - wrap.clientWidth / 2; wrap.scrollTop = cy * z - wrap.clientHeight / 2;
-    });
+    slot.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => setZoom(Number(b.dataset.zoom)));
     $('#ov-print').onclick = () => exportMarked('print');
     $('#ov-zip').onclick = () => exportMarked('zip');
     if (ov.pages > 1) {
@@ -518,8 +515,116 @@ function jobTitle(j) {
   const t = j.title ? `「${j.title}」` : '';
   if (j.kind === 'added') return `新しい版の p.${j.b}${t}：前の版にないページ（増えたページ）`;
   if (j.kind === 'removed') return `前の版の p.${j.a}${t}：新しい版に合うページがありません（なくなったページ、または図面以外のページ）`;
-  const how = { 図面名: '図面名で対応', 絵と文字: '文字と絵の形で対応', 絵の形: '絵の形で対応', 特徴点: 'スキャンを図面の形で対応' }[j.by] || '';
+  const how = { 図面名: '図面名で対応', 絵と文字: '文字と絵の形で対応', 絵の形: '絵の形で対応', 特徴点: 'スキャンを図面の形で対応', 手で指定: '手で組にしたページ' }[j.by] || '';
   return `新しい版 p.${j.b} ↔ 前の版 p.${j.a}${t}${how ? `（${how}）` : ''}`;
+}
+
+// ページの組を確かめる・直す（自動で組にした結果を、人が見て直してから比べ直す）
+// 新しい版のページごとに「前の版のどのページと比べるか」を選ぶ。小さな絵で両方を見比べられる
+async function openPairEditor() {
+  const box = $('#ov-pairs');
+  if (!box || !ov.docs) return;
+  if (!box.hidden) { box.hidden = true; return; }
+  const [pa, pb] = ov.docs, na = pa.numPages, nb = pb.numPages;
+  const pm = state.run?.pagemap;
+  const titleA = pm?.titleA || {}, titleB = pm?.titleB || {};
+  const auto = new Map((pm?.pairs || Array.from({ length: Math.min(na, nb) }, (_, i) => ({ a: i + 1, b: i + 1 }))).map(x => [x.b, x]));
+  const skipped = new Set(pm?.skipped || []);
+  const pick = Object.fromEntries(Array.from({ length: nb }, (_, i) => {
+    const b = i + 1;
+    return [b, auto.has(b) ? String(auto.get(b).a) : skipped.has(b) ? 'skip' : 'add'];
+  }));
+  const t = (x, n) => (x[n] ? `「${clip(x[n], 16)}」` : '');
+  const options = cur => [
+    ...Array.from({ length: na }, (_, i) => `<option value="${i + 1}" ${cur === String(i + 1) ? 'selected' : ''}>前の版 p.${i + 1}${h(t(titleA, i + 1))}</option>`),
+    `<option value="add" ${cur === 'add' ? 'selected' : ''}>前の版にない（増えたページ）</option>`,
+    `<option value="skip" ${cur === 'skip' ? 'selected' : ''}>比べない</option>`,
+  ].join('');
+  box.innerHTML = `<div class="pairs-h"><b>比べるページの組</b><span class="small muted">新しい版のページごとに、前の版のどのページと比べるかを選びます。小さな絵で同じ図面か確かめてください。</span></div>
+    <ol class="pairs">${Array.from({ length: nb }, (_, i) => {
+      const b = i + 1;
+      return `<li class="pair" data-b="${b}">
+        <figure class="th" data-side="b" data-n="${b}"><figcaption>新しい版 p.${b}${h(t(titleB, b))}</figcaption><div class="th-img"></div></figure>
+        <div class="pair-mid"><span aria-hidden="true">↔</span><select class="pick" data-b="${b}" aria-label="新しい版 p.${b} と比べるページ">${options(pick[b])}</select></div>
+        <figure class="th" data-side="a"><figcaption></figcaption><div class="th-img"></div></figure></li>`;
+    }).join('')}</ol>
+    <p class="pairs-msg" id="pairs-msg" aria-live="polite"></p>
+    <div class="pairs-act"><button class="btn btn-sm" id="pairs-auto" type="button">自動の組に戻す</button><button class="btn btn-sm" id="pairs-close" type="button">閉じる</button><button class="btn-primary" id="pairs-run" type="button">この組で比べ直す</button></div>`;
+  box.hidden = false;
+  box.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+
+  const thumb = async (side, n, el) => {
+    el.replaceChildren();
+    if (!n) { el.textContent = side === 'a' ? '（前の版のページなし）' : ''; return; }
+    const key = `${side}${n}`;
+    if (!ov.thumbs.has(key)) ov.thumbs.set(key, renderPage(side === 'a' ? pa : pb, n, 360).then(r => r.canvas.toDataURL('image/jpeg', 0.7)));
+    const img = new Image();
+    img.alt = `${side === 'a' ? '前の版' : '新しい版'} p.${n} の小さな絵`;
+    img.src = await ov.thumbs.get(key);
+    el.replaceChildren(img);
+  };
+  const showA = li => {
+    const v = li.querySelector('select').value, fig = li.querySelector('[data-side="a"]'), a = Number(v) || 0;
+    fig.querySelector('figcaption').textContent = a ? `前の版 p.${a}${t(titleA, a)}` : v === 'skip' ? 'このページは比べません' : '前の版にないページとして出します';
+    li.classList.toggle('skip', v === 'skip');
+    return thumb('a', a, fig.querySelector('.th-img'));
+  };
+  const check = () => {
+    const used = new Map();
+    box.querySelectorAll('select').forEach(s => { if (Number(s.value)) used.set(s.value, [...(used.get(s.value) || []), s.dataset.b]); });
+    const dup = [...used].filter(([, bs]) => bs.length > 1);
+    const left = Array.from({ length: na }, (_, i) => i + 1).filter(a => !used.has(String(a)));
+    const msg = $('#pairs-msg');
+    msg.classList.toggle('ng', dup.length > 0);
+    msg.textContent = dup.length
+      ? dup.map(([a, bs]) => `前の版 p.${a} が、新しい版の ${bs.map(b => 'p.' + b).join('・')} の両方に選ばれています。どちらか1つにしてください。`).join(' ')
+      : left.length ? `新しい版のどのページとも組にならない前の版のページ：${left.map(a => 'p.' + a).join('・')}（なくなったページとして出します）` : '';
+    $('#pairs-run').disabled = dup.length > 0;
+  };
+  // 絵は上から順に1枚ずつ描く（一度にたくさん描くとスマホで重くなるため）
+  (async () => {
+    for (const li of box.querySelectorAll('.pair')) {
+      if (box.hidden) return;
+      await thumb('b', Number(li.dataset.b), li.querySelector('[data-side="b"] .th-img'));
+      await showA(li);
+    }
+  })();
+  box.querySelectorAll('select').forEach(s => s.onchange = () => { showA(s.closest('.pair')); check(); });
+  check();
+  $('#pairs-close').onclick = () => { box.hidden = true; };
+  $('#pairs-auto').onclick = async () => {
+    const btn = $('#pairs-auto');
+    busy(btn, true, '組み直しています');
+    try {
+      const m = await matchPages(state.session.old, state.session.new, () => {});
+      const byB = new Map(m.pairs.map(x => [x.b, x.a]));
+      box.querySelectorAll('select').forEach(s => { s.value = byB.has(Number(s.dataset.b)) ? String(byB.get(Number(s.dataset.b))) : 'add'; showA(s.closest('.pair')); });
+      check();
+    } finally { busy(btn, false, '自動の組に戻す'); }
+  };
+  $('#pairs-run').onclick = async () => {
+    const btn = $('#pairs-run');
+    busy(btn, true, '比べ直しています');
+    try {
+      const rows = [...box.querySelectorAll('select')].map(s => ({ b: Number(s.dataset.b), v: s.value }));
+      const pairs = rows.filter(r => Number(r.v)).map(r => {
+        const a = Number(r.v), was = auto.get(r.b);
+        return was && was.a === a ? { ...was } : { a, b: r.b, by: '手で指定' };
+      });
+      const usedA = new Set(pairs.map(x => x.a));
+      const map = {
+        pairs, added: rows.filter(r => r.v === 'add').map(r => r.b), removed: Array.from({ length: na }, (_, i) => i + 1).filter(a => !usedA.has(a)),
+        skipped: rows.filter(r => r.v === 'skip').map(r => r.b), titleA, titleB, pagesA: na, pagesB: nb, manual: true,
+      };
+      const { old: a, new: b } = state.session;
+      const [da, db] = await Promise.all([parse(a), parse(b)]);
+      const findings = changesToFindings(diffPdf(da, db, map), a.name, b.name, 'pdf');
+      await saveRun({ mode: 'pair', title: `${a.name} → ${b.name}（ページの組を手で直して比較）`, docs: [{ name: a.name, role: 'old' }, { name: b.name, role: 'new' }], findings, pagemap: map });
+      toast('直した組で比べ直しました');
+    } catch (e) {
+      console.error(e); $('#pairs-msg').textContent = '比べ直せませんでした：' + (e.message || e);
+    } finally { busy(btn, false, 'この組で比べ直す'); }
+  };
 }
 
 // 前の版のページを、変換 H（PDF の pt 座標）で新しい版の画像に重なるように写す（スキャンの傾き・伸び縮みを直す）
@@ -539,10 +644,10 @@ function warpTo(ca, sa, cb, sb, H) {
 
 // 1組分を描く（重ね合わせ・変更前・変更後の3つの絵と、件数）
 async function drawJob(p) {
-  const j = ov.jobs[p - 1], [pa, pb] = ov.docs, width = 2400; // 細い文字がつぶれないよう大きめに描く
+  const j = ov.jobs[p - 1], [pa, pb] = ov.docs, width = ov.hi.has(p) ? HI_WIDTH : 2400; // 細い文字がつぶれないよう大きめに描く
   if (j.kind !== 'pair') {
     const { canvas } = await renderPage(j.kind === 'added' ? pb : pa, j.kind === 'added' ? j.b : j.a, width);
-    return { views: { mix: canvas, old: canvas, new: canvas }, lines: 0, text: 0, shift: { dx: 0, dy: 0 }, whole: j.kind, n: 1 };
+    return { views: { mix: canvas, old: canvas, new: canvas }, after: canvas, marks: [], lines: 0, text: 0, shift: { dx: 0, dy: 0 }, whole: j.kind, n: 1 };
   }
   let [{ canvas: ca, words: wa, scale: sa }, { canvas: cb, scale, words: wb }] = await Promise.all([renderPage(pa, j.a, width), renderPage(pb, j.b, width)]);
   let warped = false;
@@ -562,15 +667,16 @@ async function drawJob(p) {
     const { x, y, w, h: hh } = f.at;
     ctx.strokeRect((x - 6) * scale, (y - hh - 6) * scale, (w + 12) * scale, (hh + 14) * scale);
   }
-  const marks = markList(boxes, textBoxes, scale);
-  return { views: { mix: canvas, old: ca, new: cb }, after: cb, marks, lines: boxes.length, text: textBoxes.length, shift, moved, nudged, warped, vector: !!vec, n: boxes.length + textBoxes.length };
+  const marks = markList(boxes, textBoxes, scale, cb.width);
+  return { views: { mix: canvas, old: ca, new: cb }, after: cb, marks, lines: boxes.length, text: textBoxes.length, shift, moved, nudged, warped, vector: !!vec, hi: width > 2400,
+    n: marks.filter(m => !m.weak).length };
 }
 
 // ○印を付ける場所（変更後の図面の px）。線の違いと文字の違いが重なる所は1つにまとめる
-function markList(boxes, textBoxes, scale) {
+function markList(boxes, textBoxes, scale, width) {
   const list = [
-    ...boxes.map(b => ({ x: b.bx, y: b.by, w: b.w, h: b.h, textOnly: b.textOnly })),
-    ...textBoxes.map(f => ({ x: (f.at.x - 6) * scale, y: (f.at.y - f.at.h - 6) * scale, w: (f.at.w + 12) * scale, h: (f.at.h + 14) * scale, textOnly: f.type === 'moved' })),
+    ...boxes.map(b => ({ x: b.bx, y: b.by, w: b.w, h: b.h, textOnly: b.textOnly, lines: 1, texts: [] })),
+    ...textBoxes.map(f => ({ x: (f.at.x - 6) * scale, y: (f.at.y - f.at.h - 6) * scale, w: (f.at.w + 12) * scale, h: (f.at.h + 14) * scale, textOnly: f.category === '移動', lines: 0, texts: [f] })),
   ];
   const hit = (a, b) => a.x < b.x + b.w + 8 && b.x < a.x + a.w + 8 && a.y < b.y + b.h + 8 && b.y < a.y + a.h + 8;
   let merged = true;
@@ -580,11 +686,22 @@ function markList(boxes, textBoxes, scale) {
       const a = list[i], b = list[k];
       if (!hit(a, b)) continue;
       const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
-      list[i] = { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y, textOnly: a.textOnly && b.textOnly };
+      list[i] = { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y, textOnly: a.textOnly && b.textOnly,
+        lines: a.lines + b.lines, texts: [...a.texts, ...b.texts] };
       list.splice(k, 1); merged = true; break;
     }
   }
-  return list.sort((a, b) => a.y - b.y || a.x - b.x);
+  for (const m of list) m.weak = weakReason(m, width);
+  // はっきりした違いを先に、「念のため確認」を後に。それぞれ上から順（番号＝この並び）
+  return list.sort((a, b) => !!a.weak - !!b.weak || a.y - b.y || a.x - b.x);
+}
+
+// 確からしさが低い違い（一覧の「念のため確認」にまとめる）。空文字ならはっきりした違い
+const SMALL_MARK = 0.012; // 図面の幅のこの割合より小さい、線だけの違い（A3横で約5mm）
+function weakReason(m, width) {
+  if (m.textOnly) return '文字の位置を動かしただけ';
+  if (!m.texts.length && Math.max(m.w, m.h) < width * SMALL_MARK) return '小さな線の違い';
+  return '';
 }
 
 // その○印を出すか（押して消した・戻したものはそれを優先。文字の位置だけの所は、チェックを入れたときだけ）
@@ -617,40 +734,208 @@ function markCount(p, c) {
   return { on, text, off: c.marks.length - on - text };
 }
 
-// 今の表示（重ね・変更前・変更後・○印）を出す
+// 今の表示（重ね・並べる・変更前・変更後・○印）を出す
+// 図面の上には、変わった場所の番号を重ねる（一覧の番号と同じ。押すとその場所を選ぶ）
+const HI_WIDTH = 3600; // 「細かく比べ直す」ときの描く大きさ（ふだんは 2400px）
+
 function showView() {
   const p = ov.page, c = ov.cache.get(p);
   if (!c) return;
-  const markMode = ov.mode === 'mark' && !c.whole;
+  const wrap = $('#ov');
+  const sbs = ov.mode === 'sbs' && !c.whole;
+  wrap.classList.toggle('sbs', sbs);
   $('#ov-marks').hidden = ov.mode !== 'mark';
-  if (!markMode) { $('#ov').replaceChildren(c.views[ov.mode] || c.views.new); applyZoom(); if (ov.mode === 'mark') $('#ov-mark-note').textContent = 'このページは組になる前の版がないので、○印はありません。'; return; }
-  const cv = drawMarked(p, c);
-  cv.classList.add('markable');
-  cv.onclick = ev => {
-    const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * cv.width / r.width, y = (ev.clientY - r.top) * cv.height / r.height;
-    // 押した所にいちばん近い○印（中心からの近さを、印の大きさで割って比べる）
-    let best = -1, bd = 1.6;
-    c.marks.forEach((m, i) => {
-      const d = Math.hypot((x - m.x - m.w / 2) / (m.w / 2 * 1.2 + 22), (y - m.y - m.h / 2) / (m.h / 2 * 1.2 + 22));
-      if (d < bd) { bd = d; best = i; }
-    });
-    if (best < 0) return;
-    const key = `${p}:${best}`;
-    ov.pick[key] = !markOn(p, best, c.marks[best]);
-    const top = $('#ov').scrollTop;
-    showView();
-    $('#ov').scrollTop = top;
-  };
-  $('#ov').replaceChildren(cv);
+  if (c.whole) {
+    wrap.replaceChildren(stageOf(c.views.new, null));
+    if (ov.mode === 'mark') $('#ov-mark-note').textContent = 'このページは組になる前の版がないので、○印はありません。';
+  } else if (sbs) {
+    const L = paneOf('変更前', stageOf(c.views.old, null)), R = paneOf('変更後', stageOf(c.after, c));
+    wrap.replaceChildren(L, R);
+    syncScroll(L.lastChild, R.lastChild);
+  } else if (ov.mode === 'mark') {
+    const cv = drawMarked(p, c);
+    cv.classList.add('markable');
+    cv.onclick = ev => {
+      const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) * cv.width / r.width, y = (ev.clientY - r.top) * cv.height / r.height;
+      // 押した所にいちばん近い○印（中心からの近さを、印の大きさで割って比べる）
+      let best = -1, bd = 1.6;
+      c.marks.forEach((m, i) => {
+        const d = Math.hypot((x - m.x - m.w / 2) / (m.w / 2 * 1.2 + 22), (y - m.y - m.h / 2) / (m.h / 2 * 1.2 + 22));
+        if (d < bd) { bd = d; best = i; }
+      });
+      if (best >= 0) toggleMark(best);
+    };
+    wrap.replaceChildren(stageOf(cv, c));
+    const n = markCount(p, c);
+    $('#ov-mark-note').textContent = `○印 ${n.on}か所` + (n.text ? `（文字の位置を動かしただけの所 ${n.text}か所は○なし）` : '') + (n.off ? `・外した印 ${n.off}か所` : '') + '。○を押すと外せます（もう一度押すと戻ります）。';
+  } else {
+    wrap.replaceChildren(stageOf(c.views[ov.mode] || c.views.new, ov.mode === 'old' ? null : c));
+  }
   applyZoom();
-  const n = markCount(p, c);
-  $('#ov-mark-note').textContent = `○印 ${n.on}か所` + (n.text ? `（文字の位置を動かしただけの所 ${n.text}か所は○なし）` : '') + (n.off ? `・消した印 ${n.off}か所` : '') + '。○を押すと消せます（もう一度押すと戻ります）。';
+  renderMarkList();
+}
+
+// 図面1枚と、その上の番号（c があるときだけ。位置は図面に対する割合なので、拡大しても合う）
+function stageOf(canvas, c) {
+  const st = document.createElement('div');
+  st.className = 'ov-stage';
+  st.append(canvas);
+  if (c?.marks?.length) {
+    const layer = document.createElement('div');
+    layer.className = 'ov-pins';
+    st.append(layer);
+    paintPins(layer, c);
+  }
+  return st;
+}
+
+function paintPins(layer, c) {
+  const W = c.after.width, H = c.after.height, p = ov.page;
+  const pct = (v, all) => `${(v / all * 100).toFixed(3)}%`;
+  layer.innerHTML = c.marks.map((m, i) => {
+    const on = markOn(p, i, m);
+    const ring = i === ov.sel ? `<span class="ov-ring" style="left:${pct(m.x - 18, W)};top:${pct(m.y - 18, H)};width:${pct(m.w + 36, W)};height:${pct(m.h + 36, H)}"></span>` : '';
+    return `${ring}<button type="button" class="ov-pin ${m.weak ? 'weak' : ''} ${on ? '' : 'off'} ${i === ov.sel ? 'on' : ''}" data-i="${i}"
+      style="left:${pct(m.x, W)};top:${pct(m.y, H)}" aria-label="${i + 1}番：${h(markLabel(m))}">${i + 1}</button>`;
+  }).join('');
+  layer.onclick = e => { const b = e.target.closest('[data-i]'); if (b) { e.stopPropagation(); focusMark(Number(b.dataset.i)); } };
+}
+
+function paneOf(label, stage) {
+  const pane = document.createElement('div');
+  pane.className = 'ov-pane';
+  const head = document.createElement('div');
+  head.className = 'ov-pane-h';
+  head.textContent = label;
+  const sc = document.createElement('div');
+  sc.className = 'ov-scroll';
+  sc.append(stage);
+  pane.append(head, sc);
+  return pane;
+}
+
+// 並べたとき、片方を動かすともう片方も同じ所へ動く
+function syncScroll(a, b) {
+  let lock = false;
+  const follow = (from, to) => () => {
+    if (lock) return;
+    lock = true;
+    const rx = from.scrollLeft / Math.max(1, from.scrollWidth - from.clientWidth), ry = from.scrollTop / Math.max(1, from.scrollHeight - from.clientHeight);
+    to.scrollLeft = rx * (to.scrollWidth - to.clientWidth); to.scrollTop = ry * (to.scrollHeight - to.clientHeight);
+    requestAnimationFrame(() => { lock = false; });
+  };
+  a.addEventListener('scroll', follow(a, b), { passive: true });
+  b.addEventListener('scroll', follow(b, a), { passive: true });
+}
+
+// 拡大・位置合わせに使う、スクロールする枠（並べているときは「変更後」の側）
+function scroller() {
+  const wrap = $('#ov');
+  return wrap?.classList.contains('sbs') ? wrap.querySelector('.ov-pane:last-child .ov-scroll') : wrap;
 }
 
 // 拡大：図面の幅を枠の何倍にするか（枠の中で縦横にスクロールして見る）
 function applyZoom() {
-  const c = $('#ov')?.querySelector('canvas');
-  if (c) { c.style.width = `${ov.zoom * 100}%`; c.style.maxWidth = 'none'; }
+  $('#ov')?.querySelectorAll('.ov-stage').forEach(st => { st.style.width = `${ov.zoom * 100}%`; });
+}
+
+function setZoom(z, keepCenter = true) {
+  const s = scroller(), old = ov.zoom;
+  // 見ていた所（画面の中央）を保ったまま拡大・縮小する
+  const cx = s ? (s.scrollLeft + s.clientWidth / 2) / old : 0, cy = s ? (s.scrollTop + s.clientHeight / 2) / old : 0;
+  ov.zoom = z;
+  document.querySelectorAll('[data-zoom]').forEach(x => { const on = Number(x.dataset.zoom) === z; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+  applyZoom();
+  if (s && keepCenter) { s.scrollLeft = cx * z - s.clientWidth / 2; s.scrollTop = cy * z - s.clientHeight / 2; }
+}
+
+// 一覧の項目・図面の番号を押したとき：その場所を拡大して真ん中に出す
+function focusMark(i) {
+  const c = ov.cache.get(ov.page);
+  if (!c?.marks[i]) return;
+  ov.sel = i;
+  if (ov.zoom < 2) setZoom(2, false);
+  repaintMarks();
+  const s = scroller(), st = s?.querySelector('.ov-stage');
+  if (!st) return;
+  const m = c.marks[i], k = st.offsetWidth / c.after.width;
+  const smooth = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  s.scrollTo({ left: (m.x + m.w / 2) * k - s.clientWidth / 2, top: (m.y + m.h / 2) * k - s.clientHeight / 2, behavior: smooth });
+  const r = $('#ov').getBoundingClientRect();
+  if (r.top < 0 || r.bottom > innerHeight) $('#ov').scrollIntoView({ block: 'nearest', behavior: smooth });
+}
+
+// 外す・戻す（○印の画面でも、一覧からでも同じ）
+function toggleMark(i) {
+  const p = ov.page, c = ov.cache.get(p);
+  if (!c?.marks[i]) return;
+  ov.pick[`${p}:${i}`] = !markOn(p, i, c.marks[i]);
+  if (ov.mode === 'mark') {
+    const s = scroller(), top = s.scrollTop, left = s.scrollLeft;
+    showView();
+    s.scrollTop = top; s.scrollLeft = left;
+  } else repaintMarks();
+}
+
+function repaintMarks() {
+  const c = ov.cache.get(ov.page);
+  if (!c) return;
+  $('#ov')?.querySelectorAll('.ov-pins').forEach(l => paintPins(l, c));
+  renderMarkList();
+}
+
+// 一覧に出す言葉
+function markLabel(m) {
+  if (m.texts.length) return clip(m.texts[0].title, 34) + (m.texts.length > 1 ? `ほか${m.texts.length - 1}件` : '');
+  return m.weak === '小さな線の違い' ? '小さな線の違い' : '線の違い';
+}
+const PLACE = [['左上', '上', '右上'], ['左', '中央', '右'], ['左下', '下', '右下']];
+function markSub(m, W, H) {
+  const col = Math.min(2, Math.floor((m.x + m.w / 2) / W * 3)), row = Math.min(2, Math.floor((m.y + m.h / 2) / H * 3));
+  const parts = [`図面の${PLACE[row][col]}あたり`];
+  if (m.weak) parts.push(m.weak);
+  else if (m.lines && m.texts.length) parts.push('線と文字');
+  return parts.join('・');
+}
+
+// 右（スマホでは下）の「変わった場所」の一覧
+function renderMarkList() {
+  const el = $('#ov-list');
+  if (!el) return;
+  const p = ov.page, c = ov.cache.get(p);
+  if (!c) { el.innerHTML = ''; return; }
+  if (c.whole) {
+    el.innerHTML = `<div class="ovl-h"><b>このページ</b></div><p class="ovl-empty">${c.whole === 'added' ? '前の版にないページです（増えたページ）。' : '新しい版に合うページがありません（なくなったページ）。'}</p>`;
+    return;
+  }
+  const W = c.after.width, H = c.after.height;
+  const item = ([m, i]) => {
+    const on = markOn(p, i, m);
+    return `<li class="ovi ${on ? '' : 'off'} ${i === ov.sel ? 'on' : ''}">
+      <button type="button" class="ovi-go" data-go="${i}"><span class="ovi-n ${m.weak ? 'weak' : ''}">${i + 1}</span><span class="ovi-t"><b>${h(markLabel(m))}</b><small>${h(markSub(m, W, H))}${on ? '' : '・外しました'}</small></span></button>
+      <button type="button" class="ovi-x" data-x="${i}" aria-label="${i + 1}番を${on ? '外す' : '戻す'}">${on ? '外す' : '戻す'}</button></li>`;
+  };
+  const all = c.marks.map((m, i) => [m, i]), sure = all.filter(([m]) => !m.weak), weak = all.filter(([m]) => m.weak);
+  el.innerHTML = `<div class="ovl-h"><b>変わった場所 <span class="num">${sure.length}</span>か所</b>
+      <button class="btn btn-sm" id="ov-hi" type="button" ${c.hi ? 'disabled' : ''}>${c.hi ? '細かく比べ直しました' : '細かく比べ直す'}</button></div>
+    ${sure.length ? `<ol class="ovl">${sure.map(item).join('')}</ol>` : '<p class="ovl-empty">はっきりした違いはありません。</p>'}
+    ${weak.length ? `<details class="ovl-weak" ${ov.weakOpen ? 'open' : ''}><summary>念のため確認 <span class="num">${weak.length}</span>か所<small>小さな線の違い・文字の位置だけの移動など。違いでないことが多いものです</small></summary><ol class="ovl">${weak.map(item).join('')}</ol></details>` : ''}
+    <p class="ovl-foot">押すとその場所を拡大します。違いでない所は「外す」（○印の印刷にも出ません）。</p>`;
+  el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => focusMark(Number(b.dataset.go)));
+  el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => toggleMark(Number(b.dataset.x)));
+  el.querySelector('details')?.addEventListener('toggle', e => { ov.weakOpen = e.target.open; });
+  $('#ov-hi').onclick = () => recompareHi(p);
+  el.querySelector('.ovi.on')?.scrollIntoView({ block: 'nearest' });
+}
+
+// このページだけ、大きく描き直して比べ直す（細い線の違いを見落とさないように）
+async function recompareHi(p) {
+  if (ov.hi.has(p) || ov.busy) return;
+  ov.hi.add(p);
+  for (const k of Object.keys(ov.pick)) if (k.startsWith(`${p}:`)) delete ov.pick[k]; // 場所の番号が変わるので外した印は戻す
+  ov.cache.delete(p);
+  $('#ov-hi').disabled = true; $('#ov-hi').textContent = '比べ直しています…';
+  await goPage(p);
 }
 
 // ○印つきの変更後図面を、全ページまとめて印刷（PDFで保存）または画像の zip にする
@@ -708,11 +993,12 @@ async function goPage(p) {
   if (my !== ov.seq) return;
   $('#ov').classList.remove('loading');
   const c = ov.cache.get(p);
+  ov.sel = -1;
   showView();
-  $('#ov').scrollTop = 0;
+  scroller().scrollTop = 0;
   const j = ov.jobs[p - 1];
   prog.textContent = `${ov.pages > 1 ? `${p} / ${ov.pages}　` : ''}${jobTitle(j)}` +
-    (c.whole ? '' : `　線の違い ${c.lines}か所・文字の違い ${c.text}か所${c.vector ? `（線データで比較。${(VEC_TOL / 72 * 25.4).toFixed(1)}mm以内のずれは同じ線とみなしています）` : '（画像で比較）'}${c.warped ? '（スキャンの傾き・伸び縮みを直して比較。スキャンは文字が読めないので、文字の比較はしていません）' : ''}${shiftNote(c)}`);
+    (c.whole ? '' : `　線の違い ${c.lines}か所・文字の違い ${c.text}か所${c.hi ? '（細かく比べ直しました）' : ''}${c.vector ? `（線データで比較。${(VEC_TOL / 72 * 25.4).toFixed(1)}mm以内のずれは同じ線とみなしています）` : '（画像で比較）'}${c.warped ? '（スキャンの傾き・伸び縮みを直して比較。スキャンは文字が読めないので、文字の比較はしていません）' : ''}${shiftNote(c)}`);
   renderStrip();
   // 次のページを先に描いておく（押したらすぐ出るように）
   if (p < ov.pages && !ov.cache.has(p + 1)) setTimeout(() => { if (ov.page === p && my === ov.seq) prefetch(p + 1); }, 300);

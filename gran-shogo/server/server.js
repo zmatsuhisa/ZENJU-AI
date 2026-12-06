@@ -209,5 +209,6 @@ function cleanPagemap(pm) {
       ...(Array.isArray(p.H) && p.H.length === 9 && p.H.every(Number.isFinite) ? { H: p.H } : {}) })),
     added: (pm.added || []).filter(num), removed: (pm.removed || []).filter(num),
     titleA: titles(pm.titleA), titleB: titles(pm.titleB), pagesA: num(pm.pagesA), pagesB: num(pm.pagesB),
+    ...(pm.manual ? { manual: true, skipped: (pm.skipped || []).filter(num) } : {}), // 人が組を直したとき
   };
 }

@@ -158,3 +158,74 @@
 .ov-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .ov-marks .opt { margin: 0; }
 .overlay-wrap canvas.markable { cursor: pointer; }
+
+/* 重ね合わせ：図面と「変わった場所」の一覧（PC は横に並べ、スマホは図面の下） */
+.ov-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; border-top: 1px solid var(--line-2); }
+.ov-body .overlay-wrap { border-top: 0; }
+.ov-stage { position: relative; width: 100%; }
+.ov-stage canvas { display: block; width: 100%; height: auto; }
+.ov-pins { position: absolute; inset: 0; pointer-events: none; }
+.ov-pin { pointer-events: auto; position: absolute; transform: translate(-60%, -60%); min-width: 24px; height: 24px; padding: 0 6px; border: 2px solid #fff;
+  border-radius: var(--pill); background: var(--orange); color: #fff; font: 700 12px/20px Poppins, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.25); cursor: pointer; }
+.ov-pin.weak { background: #8a8a8a; }
+.ov-pin.off { opacity: .35; }
+.ov-pin.on { background: var(--ink); transform: translate(-60%, -60%) scale(1.25); z-index: 2; }
+.ov-ring { position: absolute; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 0 0 4px rgba(247,137,10,.45); pointer-events: none; }
+.ov-list { border-left: 1px solid var(--line-2); max-height: 78vh; overflow: auto; background: #fff; }
+.ovl-h { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; background: #fff; border-bottom: 1px solid var(--line-2); font-size: 13px; }
+.ovl-h .btn-sm { padding: 6px 12px; }
+.ovl { list-style: none; margin: 0; padding: 4px 0; }
+.ovi { display: flex; align-items: stretch; border-bottom: 1px solid var(--line-2); }
+.ovi.on { background: #fff4e6; }
+.ovi.off .ovi-t { opacity: .45; }
+.ovi.off .ovi-t b { text-decoration: line-through; }
+.ovi-go { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: flex-start; padding: 10px 6px 10px 14px; border: 0; background: none; text-align: left; color: var(--ink); cursor: pointer; }
+.ovi-n { flex: none; min-width: 24px; height: 24px; padding: 0 6px; border-radius: var(--pill); background: var(--orange); color: #fff; font: 700 12px/24px Poppins, sans-serif; text-align: center; }
+.ovi-n.weak { background: #8a8a8a; }
+.ovi-t { min-width: 0; display: grid; gap: 2px; }
+.ovi-t b { font-size: 12px; overflow-wrap: anywhere; }
+.ovi-t small { font-size: 11px; color: var(--muted); }
+.ovi-x { flex: none; align-self: center; margin-right: 10px; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--pill); background: #fff; color: #555; font-size: 11px; font-weight: 700; cursor: pointer; }
+.ovi-x:hover { border-color: var(--orange); color: var(--orange); }
+.ovl-weak summary { cursor: pointer; padding: 12px 14px; font-size: 12px; font-weight: 700; color: #555; background: #fafafa; border-bottom: 1px solid var(--line-2); }
+.ovl-weak summary small { display: block; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.ovl-empty, .ovl-foot { margin: 0; padding: 12px 14px; font-size: 11px; color: var(--muted); }
+
+/* 並べる：変更前と変更後を左右に（スマホは上下に）。片方を動かすともう片方も動く */
+.overlay-wrap.sbs { overflow: hidden; max-height: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; background: var(--line); }
+.ov-pane { min-width: 0; background: #fff; display: flex; flex-direction: column; }
+.ov-pane-h { padding: 6px 12px; font-size: 11px; font-weight: 700; color: #555; background: #fafafa; border-bottom: 1px solid var(--line-2); }
+.ov-scroll { overflow: auto; max-height: 74vh; }
+
+/* ページの組を確かめる・直す */
+.ov-mapbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ov-mapbar p { margin: 0; flex: 1 1 320px; }
+.ov-pairs { border-top: 1px solid var(--line-2); padding: 14px 16px 16px; background: #fafafa; }
+.pairs-h { display: grid; gap: 4px; margin-bottom: 10px; font-size: 13px; }
+.pairs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 70vh; overflow: auto; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) 230px minmax(0, 1fr); gap: 10px; align-items: center; padding: 10px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.pair.skip { opacity: .55; }
+.th { margin: 0; min-width: 0; }
+.th figcaption { font-size: 11px; color: #555; margin-bottom: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.th-img { aspect-ratio: 1.414; background: #f3f3f3; border: 1px solid var(--line-2); border-radius: 6px; display: grid; place-items: center; font-size: 11px; color: var(--muted); overflow: hidden; }
+.th-img img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.pair-mid { display: grid; gap: 6px; justify-items: center; }
+.pair-mid span { color: var(--muted); font-size: 18px; }
+.pair-mid select { width: 100%; }
+.pairs-msg { min-height: 1em; margin: 10px 0 0; font-size: 12px; color: #555; }
+.pairs-msg.ng { color: var(--red); font-weight: 700; }
+.pairs-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+@media (max-width: 1100px) {
+  .ov-body { grid-template-columns: minmax(0, 1fr); }
+  .ov-list { border-left: 0; border-top: 1px solid var(--line-2); max-height: 50vh; }
+}
+@media (max-width: 760px) {
+  .legend .seg { flex-wrap: wrap; gap: 6px; margin-left: 0 !important; }
+  .legend .seg button { padding: 8px 13px; white-space: nowrap; }
+  .overlay-wrap.sbs { grid-template-columns: minmax(0, 1fr); }
+  .ov-scroll { max-height: 38vh; }
+  .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pair-mid { grid-column: 1 / -1; grid-row: 2; }
+  .pair-mid span { display: none; }
+}
