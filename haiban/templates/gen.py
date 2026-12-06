@@ -54,8 +54,15 @@ table{{border-collapse:collapse;width:100%}}
 {css}
 </style></head><body>'''
 LOGO = '<span class="logo"><svg viewBox="0 0 192 192"><g fill="#F6AB00"><rect width="192" height="44" rx="6"/><rect width="44" height="192" rx="6"/><rect x="70" y="74" width="122" height="44" rx="6"/><rect x="70" y="118" width="46" height="30"/><rect x="70" y="148" width="122" height="44" rx="6"/></g></svg>GRANHOUSE</span>'
+PAPER={'A3 landscape':('420mm','297mm'),'A4 landscape':('297mm','210mm'),'A4 portrait':('210mm','297mm')}
 def page(fn, title, size, css, body):
-    open(os.path.join(OUT, fn), 'w').write(HEAD.format(t=title, size=size, css=css) + body + '</body></html>')
+    w,h=PAPER[size]
+    scr='@media screen{html{background:#e4e4e4}body{width:%s;margin:0 auto;padding:12px 0}.sheet{background:#fff;min-height:%s;padding:10mm;margin:0 0 12px;box-shadow:0 3px 10px rgba(0,0,0,.12)}}@media print{.sheet{padding:0}}'%(w,h)
+    if 'class="page"' in body:
+        body=body.replace('<section class="page">','<section class="page sheet">')
+    else:
+        body='<div class="sheet">'+body+'</div>'
+    open(os.path.join(OUT, fn), 'w').write(HEAD.format(t=title, size=size, css=css+scr) + body + '</body></html>')
 
 def floorcell(r, mark=True):
     if not r[4]: return f'{r[1]}'
