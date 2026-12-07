@@ -1,0 +1,75 @@
+<header class="topbar">
+  <a class="brand" href="#check"><svg class="mark" viewBox="0 0 192 192" aria-hidden="true"><g fill="#F6AB00"><rect x="0" y="0" width="192" height="44" rx="6"/><rect x="0" y="0" width="44" height="192" rx="6"/><rect x="70" y="74" width="122" height="44" rx="6"/><rect x="70" y="118" width="46" height="30"/><rect x="70" y="148" width="122" height="44" rx="6"/></g></svg><span><span class="en">GRANHOUSE</span><span class="jp">フロアタイル廃番</span></span></a>
+  <nav class="nav" aria-label="メインメニュー"><a href="#check" data-v="check" aria-label="仕様書チェック">CHECK</a><a href="#list" data-v="list" aria-label="廃番一覧">LIST</a></nav>
+  <button class="list-menu-button top-list-menu" type="button" id="menuBtn" aria-controls="drawer" aria-expanded="false"><span class="menu-lines" aria-hidden="true"><i></i><i></i><i></i></span><span>表示設定</span></button>
+  <div class="sync"><span><i class="dot"></i><span class="num">2026/12/04</span> 照会</span></div>
+</header>
+
+<main class="app">
+<section class="view" id="v-check">
+  <div class="phead"><div><div class="kicker">Check</div><div class="title"><span class="big" aria-hidden="true">Check</span><h1>仕様書チェック</h1></div></div>
+  <div class="sub">お客様の仕様書（Excel・PDF）の「床」欄だけを読み、サンゲツ 23-26 フロアタイルの廃番と品番変更を探します。仕様書はこのPCの中で読み、外には送りません。</div></div>
+
+  <ol class="steps" id="steps" aria-label="作業の流れ">
+    <li data-s="1"><span class="n num">1</span><b>仕様書を置く</b><span>Excel・PDF</span></li>
+    <li data-s="2"><span class="n num">2</span><b>判定を確かめる</b><span>廃番・品番変更・要確認</span></li>
+    <li data-s="3"><span class="n num">3</span><b>代わりを選ぶ</b><span>候補3点から「これにする」</span></li>
+    <li data-s="4"><span class="n num">4</span><b>更新版を出力</b><span>5つの形からPDFに保存</span></li>
+  </ol>
+  <label class="card drop" id="drop" for="file">
+    <strong>仕様書をここに置く</strong>
+    <span class="small">Excel（仕様打合せ表）か PDF（内装仕様書のページ）。何件でもまとめて置けます</span>
+    <span class="btn-primary" aria-hidden="true">仕様書を選ぶ</span>
+    <input id="file" type="file" accept=".xlsx,.xlsm,.xls,.pdf" multiple hidden>
+  </label>
+  <details class="card help" id="help"><summary>使い方と注意（読むところ・分け方・PDFのこと・仕様書の扱い）</summary>
+  <div class="how">
+    <div class="card"><b>読むところ</b><span>「部屋名・床・壁・天井」の表のうち、床の「仕様・品番／メーカー／色」だけ。壁・天井のクロスは見ません。</span></div>
+    <div class="card"><b>分け方</b><span>廃番／品番変更（同じ商品で品番が変わる）／現行品／要確認（見本帳に無い品番）／対象外（他メーカーなど）</span></div>
+    <div class="card"><b>品番の書き方</b><span>ハイフンの有無、全角数字、末尾の記号（A/B/C・-T・-R）の違いをそろえてから照らし合わせます。</span></div>
+  </div>
+  <ul class="tips">
+    <li><b>PDFの保存</b>：出力画面の「PDF用ファイルを保存」でファイルを保存し、開くと印刷画面が出ます。送り先を「PDFに保存」にしてください。</li>
+    <li><b>文字情報のないPDF</b>（スキャン・画像だけのPDF）は、画像から文字を読み取ります（20〜60秒）。読み違いがあるので、結果に出る仕様書の切り抜きと見比べてください。</li>
+    <li><b>仕様書の扱い</b>：ファイルはこのPCのブラウザの中だけで読み、どこにも送りません。ページを閉じると消えます。</li>
+  </ul>
+  </details>
+  <div id="results" aria-live="polite"></div>
+</section>
+
+<section class="view" id="v-list" hidden>
+  <div class="phead"><div><div class="kicker">List</div><div class="title"><span class="big" aria-hidden="true">List</span><h1>廃番一覧 178品番</h1></div></div>
+  <div class="sub">サンゲツ「23-26 フロアタイル 廃番予定品番」（2026年8月）の全品番に、新見本帳「2026-2029 FLOOR TILE」から似た商品を3点ずつ付けました。56品番は同じ柄名で色も近い後継があります。最終判断は現品見本で行ってください。</div></div>
+  <section class="summary s5" id="cats" aria-label="廃番の分類"></section>
+  <div class="listbar"><span id="count">読み込んでいます…</span><button class="btn btn-sm" type="button" id="clear" hidden>絞り込みを外す</button></div>
+  <div class="dlist" id="list"></div>
+</section>
+</main>
+
+<footer class="foot">
+出典：サンゲツ「23-26フロアタイル 廃番予定品番」2026年8月／<a href="https://sangetsu.my.salesforce-sites.com/sscp">サンゲツ 新旧品番対照検索</a>（2026/12/04 照会）／<a href="https://www.sangetsu.co.jp/information/detail/20261106144159.html">2026-2029 FLOOR TILE 発刊のお知らせ</a>／<a href="https://www.sangetsu.co.jp/pdfdownload/old/floortile23/">2023-2026 フロアタイル PDFカタログ</a>。価格は公式サイトの税別価格です。<br>
+写真は押すと大きくなります。候補の順位は自動計算です。「色差」は写真の平均色の差で、8以下ならほぼ同じ色、20を超えると色違いです。在庫はサンゲツの担当者に確かめてください。
+</footer>
+
+<div class="list-drawer-backdrop" id="backdrop" hidden></div>
+<aside class="list-drawer" id="drawer" aria-label="表示設定">
+  <div class="list-drawer-head"><strong>表示設定</strong><button class="list-drawer-close" type="button" id="dclose" aria-label="閉じる">×</button></div>
+  <div class="drawer-controls">
+    <div class="drawer-field"><label for="q">検索</label><input class="search" id="q" type="search" placeholder="品番・柄名（例 WD-2060、オーク）"></div>
+    <div class="drawer-field"><span class="drawer-label">シリーズ</span><div class="seg series" id="ser"></div></div>
+  </div>
+</aside>
+<div id="zoom" hidden role="dialog" aria-label="拡大表示"><figure><img id="zimg" alt=""><figcaption id="zcap"></figcaption></figure><button class="btn" id="zclose" type="button">閉じる</button></div>
+<div id="out" hidden role="dialog" aria-modal="true" aria-labelledby="o-h">
+  <div class="o-bar">
+    <div class="o-row"><div><div class="kicker">Step 4</div><h2 id="o-h">更新版仕様書をつくる</h2></div>
+      <div class="o-act"><button class="btn" type="button" id="o-close">結果に戻る</button><button class="btn" type="button" id="o-print">印刷</button><button class="btn-primary" type="button" id="o-save">PDF用ファイルを保存</button></div></div>
+    <p class="o-how">「PDF用ファイルを保存」→ 保存したファイルを開くと印刷画面が出ます。送り先を「PDFに保存」にしてください（用紙の向き・サイズは設定済み）。</p>
+    <div class="o-pats" id="o-pats" role="group" aria-label="出力の形"></div>
+    <div class="o-fields"><label>工事名<input id="o-title" type="text"></label><label>版<input id="o-ver" type="text" placeholder="第2版"></label><label>更新日<input id="o-date" type="text"></label></div>
+    <p class="o-miss" id="o-miss" hidden></p>
+  </div>
+  <div class="o-stage"><div id="o-paper"></div></div>
+</div>
+<style id="o-pagesz"></style>
+<div class="toast" id="toast" role="status" hidden></div>

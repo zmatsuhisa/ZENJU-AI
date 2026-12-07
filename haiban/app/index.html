@@ -337,9 +337,9 @@ details.items[open]>summary{border-bottom:1px solid var(--line-2)}
 .dcard{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px}
 .dlist .dcard{padding:18px 24px;margin-bottom:10px}
 .old{position:relative}
-.ph{display:block;width:100%;max-width:220px;aspect-ratio:1/1;object-fit:contain;border-radius:12px;background:var(--tint);cursor:zoom-in}
-.ph:not([src]),.ph[src=""]{background:linear-gradient(90deg,var(--tint),var(--line),var(--tint));background-size:200% 100%}
-.ochip{aspect-ratio:auto;height:auto;width:auto;max-width:100%;max-height:220px;object-fit:contain}
+.ph{display:block;width:100%;max-width:220px;height:auto;max-height:220px;object-fit:contain;object-position:left top;border-radius:10px;cursor:zoom-in}
+.ph:not([src]),.ph[src=""]{aspect-ratio:3/2;background:linear-gradient(90deg,var(--tint),var(--line),var(--tint));background-size:200% 100%}
+.ochip{height:auto;width:auto;max-width:100%;max-height:220px;object-fit:contain;image-rendering:auto}
 .old .stamp{position:absolute;top:10px;left:10px}
 .code{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:18px}
 .code .num{font-size:18px}
@@ -383,6 +383,67 @@ details.items[open]>summary{border-bottom:1px solid var(--line-2)}
   .foot{padding:0 14px 40px}
   .drop{padding:26px 16px}
 }
+
+/* 作業の流れ */
+.steps{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;counter-reset:s}
+.steps li{position:relative;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:12px 16px;border-radius:var(--radius);background:var(--card-bg);box-shadow:var(--shadow);color:var(--muted)}
+.steps li .n{grid-row:span 2;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--line-2);font-weight:700;font-size:13px}
+.steps li b{font-size:13px;letter-spacing:.04em;color:var(--ink-2)}
+.steps li span:not(.n){font-size:11px;line-height:1.4}
+.steps li.now{outline:2px solid var(--orange);outline-offset:-2px;color:var(--sub)}
+.steps li.now .n{background:var(--grad-orange);color:#fff}
+.steps li.done .n{background:var(--green-soft);color:var(--green)}
+.steps li.done .n::after{content:"✓"}.steps li.done .n{font-size:0}.steps li.done .n::after{font-size:14px}
+.drop.mini{grid-template-columns:auto 1fr auto;justify-items:start;text-align:left;padding:14px 22px;gap:4px 16px}
+.drop.mini strong{font-size:14px}.drop.mini .small{grid-column:2}.drop.mini strong{grid-column:2}.drop.mini .btn{grid-column:3;grid-row:1/span 2;align-self:center}
+.help{margin:10px 0 22px;padding:0}
+.help>summary{padding:12px 20px;cursor:pointer;font-weight:700;font-size:13px;color:var(--ink-2)}
+.help[open]>summary{border-bottom:1px solid var(--line-2)}
+.help .how{margin:12px 16px}.help .how .card{box-shadow:none;background:var(--tint)}
+.help .tips{margin:0 16px 16px;padding-left:20px;font-size:12px;color:var(--sub);line-height:1.8}
+/* 代わりを選ぶ */
+.cand.sel{outline:2px solid var(--orange);outline-offset:6px;border-radius:10px}
+.pick{margin-top:8px;align-self:flex-start;font:700 12px/1 "Zen Kaku Gothic New",sans-serif;letter-spacing:.04em;padding:8px 14px;border-radius:var(--pill);border:1.5px solid var(--orange);background:#fff;color:var(--orange);cursor:pointer}
+.pick:hover{background:var(--tint)}
+.pick.on{background:var(--grad-orange);color:#fff;border-color:transparent}
+.pick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.rn .pick{margin-top:6px}
+.pickhint{color:var(--amber-ink);background:var(--amber-soft)}
+.outcta{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px;margin:0 0 28px;border:2px solid var(--orange)}
+.outcta b{display:block;font-size:16px;letter-spacing:.04em}
+.outcta .small{color:var(--sub);display:block}
+/* 出力画面 */
+#out{position:fixed;inset:0;z-index:60;background:#e9e7e3;display:flex;flex-direction:column}
+.o-bar{background:#fff;box-shadow:var(--shadow);padding:14px 24px 12px;display:grid;gap:10px}
+.o-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.o-row h2{margin:0;font-size:18px;letter-spacing:.06em}
+.o-act{display:flex;gap:8px;align-items:center}
+.o-pats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.o-pats button{text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;color:var(--ink-2);display:grid;gap:2px}
+.o-pats button b{font-size:13px}.o-pats button span{font-size:11px;color:var(--sub);line-height:1.45}.o-pats button i{font:normal 600 10px Poppins,sans-serif;color:var(--muted);letter-spacing:.06em}
+.o-pats button.on{border-color:var(--orange);background:var(--tint)}.o-pats button.on i{color:var(--orange)}
+.o-fields{display:flex;gap:12px;flex-wrap:wrap}
+.o-fields label{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;font-weight:700;color:var(--sub)}
+.o-fields input{font:inherit;font-size:13px;font-weight:500;color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-input);padding:6px 10px;min-width:90px}
+.o-fields label:first-child input{min-width:280px}
+.o-how{margin:0;font-size:12px;color:var(--sub)}
+.o-miss{margin:0;font-size:12px;color:var(--amber-ink);background:var(--amber-soft);border-radius:10px;padding:6px 12px}
+.o-stage{flex:1;overflow:auto;padding:18px 12px}
+@media print{
+  body.printing>*:not(#out){display:none!important}
+  html,body.printing{background:#fff!important}
+  body.printing::before{display:none!important}
+  body.printing #out{position:static;background:none;display:block}
+  body.printing .o-bar{display:none}
+  body.printing .o-stage{padding:0;overflow:visible}
+  body.printing #o-paper{zoom:1!important}
+}
+@media(max-width:1100px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.o-pats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.steps li{padding:10px 12px}.steps li span:not(.n){display:none}.drop.mini{grid-template-columns:1fr}.drop.mini .btn,.drop.mini .small,.drop.mini strong{grid-column:1;grid-row:auto}
+  .outcta{flex-direction:column;align-items:stretch}.o-bar{padding:10px 12px;gap:8px}.o-row h2{font-size:15px}.o-row .kicker{display:none}.o-act .btn,.o-act .btn-primary{padding:8px 14px;font-size:12px}
+  .o-pats{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.o-pats button{flex:0 0 auto;padding:6px 10px}.o-pats button span{display:none}.o-pats button b{font-size:12px;white-space:nowrap}
+  .o-fields{gap:6px}.o-fields label{flex:1 1 40%;font-size:11px}.o-fields label:first-child{flex-basis:100%}.o-fields input{min-width:0!important;width:100%;padding:5px 8px;font-size:12px}
+  .o-miss{font-size:11px;padding:5px 10px}}
 @media(prefers-reduced-motion:reduce){.drop{transition:none}}
 </style>
 </head><body>
@@ -398,17 +459,30 @@ details.items[open]>summary{border-bottom:1px solid var(--line-2)}
   <div class="phead"><div><div class="kicker">Check</div><div class="title"><span class="big" aria-hidden="true">Check</span><h1>仕様書チェック</h1></div></div>
   <div class="sub">お客様の仕様書（Excel・PDF）の「床」欄だけを読み、サンゲツ 23-26 フロアタイルの廃番と品番変更を探します。仕様書はこのPCの中で読み、外には送りません。</div></div>
 
+  <ol class="steps" id="steps" aria-label="作業の流れ">
+    <li data-s="1"><span class="n num">1</span><b>仕様書を置く</b><span>Excel・PDF</span></li>
+    <li data-s="2"><span class="n num">2</span><b>判定を確かめる</b><span>廃番・品番変更・要確認</span></li>
+    <li data-s="3"><span class="n num">3</span><b>代わりを選ぶ</b><span>候補3点から「これにする」</span></li>
+    <li data-s="4"><span class="n num">4</span><b>更新版を出力</b><span>5つの形からPDFに保存</span></li>
+  </ol>
   <label class="card drop" id="drop" for="file">
     <strong>仕様書をここに置く</strong>
     <span class="small">Excel（仕様打合せ表）か PDF（内装仕様書のページ）。何件でもまとめて置けます</span>
     <span class="btn-primary" aria-hidden="true">仕様書を選ぶ</span>
     <input id="file" type="file" accept=".xlsx,.xlsm,.xls,.pdf" multiple hidden>
   </label>
+  <details class="card help" id="help"><summary>使い方と注意（読むところ・分け方・PDFのこと・仕様書の扱い）</summary>
   <div class="how">
     <div class="card"><b>読むところ</b><span>「部屋名・床・壁・天井」の表のうち、床の「仕様・品番／メーカー／色」だけ。壁・天井のクロスは見ません。</span></div>
     <div class="card"><b>分け方</b><span>廃番／品番変更（同じ商品で品番が変わる）／現行品／要確認（見本帳に無い品番）／対象外（他メーカーなど）</span></div>
     <div class="card"><b>品番の書き方</b><span>ハイフンの有無、全角数字、末尾の記号（A/B/C・-T・-R）の違いをそろえてから照らし合わせます。</span></div>
   </div>
+  <ul class="tips">
+    <li><b>PDFの保存</b>：出力画面の「PDF用ファイルを保存」でファイルを保存し、開くと印刷画面が出ます。送り先を「PDFに保存」にしてください。</li>
+    <li><b>文字情報のないPDF</b>（スキャン・画像だけのPDF）は、画像から文字を読み取ります（20〜60秒）。読み違いがあるので、結果に出る仕様書の切り抜きと見比べてください。</li>
+    <li><b>仕様書の扱い</b>：ファイルはこのPCのブラウザの中だけで読み、どこにも送りません。ページを閉じると消えます。</li>
+  </ul>
+  </details>
   <div id="results" aria-live="polite"></div>
 </section>
 
@@ -435,6 +509,18 @@ details.items[open]>summary{border-bottom:1px solid var(--line-2)}
   </div>
 </aside>
 <div id="zoom" hidden role="dialog" aria-label="拡大表示"><figure><img id="zimg" alt=""><figcaption id="zcap"></figcaption></figure><button class="btn" id="zclose" type="button">閉じる</button></div>
+<div id="out" hidden role="dialog" aria-modal="true" aria-labelledby="o-h">
+  <div class="o-bar">
+    <div class="o-row"><div><div class="kicker">Step 4</div><h2 id="o-h">更新版仕様書をつくる</h2></div>
+      <div class="o-act"><button class="btn" type="button" id="o-close">結果に戻る</button><button class="btn" type="button" id="o-print">印刷</button><button class="btn-primary" type="button" id="o-save">PDF用ファイルを保存</button></div></div>
+    <p class="o-how">「PDF用ファイルを保存」→ 保存したファイルを開くと印刷画面が出ます。送り先を「PDFに保存」にしてください（用紙の向き・サイズは設定済み）。</p>
+    <div class="o-pats" id="o-pats" role="group" aria-label="出力の形"></div>
+    <div class="o-fields"><label>工事名<input id="o-title" type="text"></label><label>版<input id="o-ver" type="text" placeholder="第2版"></label><label>更新日<input id="o-date" type="text"></label></div>
+    <p class="o-miss" id="o-miss" hidden></p>
+  </div>
+  <div class="o-stage"><div id="o-paper"></div></div>
+</div>
+<style id="o-pagesz"></style>
 <div class="toast" id="toast" role="status" hidden></div>
 <script src="check.js"></script>
 <script src="app.js"></script>
@@ -443,4 +529,5 @@ details.items[open]>summary{border-bottom:1px solid var(--line-2)}
 <script src="lib/pdf-3.11.174.min.js"></script>
 <script src="lib/ocr/tesseract.min.js"></script>
 <script src="ocr.js"></script>
+<script src="output.js"></script>
 </body></html>
