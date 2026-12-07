@@ -285,7 +285,7 @@ body:not([data-v=tri]) #triV{display:none}
 body:not([data-v=todo]) #todoV{display:none}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}.cd{opacity:1;transform:none;filter:none}img.ph{filter:none;transform:none}}
-#todoV{padding-top:78px}
+#todoV{padding-top:78px}.ic{width:1.05em;height:1.05em;vertical-align:-.16em;flex:none}.spk{color:#d97757;margin-right:3px}.fsg[data-k=fav] .ic{width:16px;height:16px}
 /* ── 詰め書体（Instagram Squeeze風）：欧文・数字・ロゴ ── */
 @font-face{font-family:"Anton";src:url("fonts/anton.woff2") format("woff2");font-weight:400;font-display:swap}
 .logo .lw,#sp .w{font-family:"Anton",-apple-system,"Hiragino Sans",sans-serif;font-weight:400;letter-spacing:.005em}
@@ -381,11 +381,11 @@ svg.fig{width:100%;height:auto;max-height:100%}
  <button type="button" class="logo" id="logo" aria-label="Lens ホームへ"><span class="lw"><span style="--k:0">L</span><span style="--k:1">e</span><span style="--k:2">n</span><span style="--k:3">s</span></span><span class="afr" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
  <div class="hr">
   <button type="button" class="ib" id="addBtn" aria-label="メモを追加" title="メモを追加" data-own><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button type="button" class="ib" id="pmBtn" aria-pressed="false" aria-label="見せるモード（自分用の情報を隠す）" title="見せるモード"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  <button type="button" class="ib" id="pmBtn" aria-pressed="false" aria-label="人に見せる（自分のメモを隠す）" title="人に見せる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
  </div>
 </header>
 
-<section class="hero" id="hero" aria-label="今日の1枚（新着）">
+<section class="hero" id="hero" aria-label="新着">
  <div class="hsw">
   <div class="hs" id="hs"></div>
   <div class="hctr glass"><button type="button" id="hPrev" aria-label="前の新着">‹</button><span id="hNum" aria-live="polite"></span><button type="button" id="hNext" aria-label="次の新着">›</button></div>
@@ -407,14 +407,14 @@ svg.fig{width:100%;height:auto;max-height:100%}
   <button type="button" class="glass big bng" id="tNg" aria-label="見送り" title="見送り（←）">✕</button>
   <button type="button" class="glass" id="tUp" aria-label="詳しく見る" title="詳しく（↑）">↑</button>
   <button type="button" class="glass big bok" id="tOk" aria-label="試したい" title="試したい（→）">✓</button>
-  <button type="button" class="glass" id="tLater" aria-label="あとで" title="あとで（↓）">⏭</button>
+  <button type="button" class="glass" id="tLater" aria-label="あとで" title="あとで（↓）"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></button>
  </div>
  <p class="khint">右へ払う＝試したい　左へ払う＝見送り　上へ・タップ＝詳しく（キーボード ←→↑↓ / Z）</p>
 </section>
 
 <section class="sec" id="todoV">
  <div class="sh"><h2>やること</h2><small id="tdCount"></small></div>
- <p class="lead2">「試したい」にしたメモのやり方を、チェックしながら進めます。</p>
+ <p class="lead2">「試したい」にしたメモを、手順ごとにチェックして進めます。</p>
  <div class="tdl" id="tdl"></div>
 </section>
 
@@ -432,7 +432,7 @@ svg.fig{width:100%;height:auto;max-height:100%}
 <div class="so" id="so" role="dialog" aria-modal="true" aria-label="検索">
  <div class="sbox">
   <div class="row u-row0">
-   <div class="sin u-f1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="キーワード・投稿者で検索" aria-label="検索" enterkeyhint="search"><button type="button" class="ib mic" id="micQ" hidden aria-label="声で検索">🎙</button></div>
+   <div class="sin u-f1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="q" placeholder="キーワード・投稿者で検索" aria-label="検索" enterkeyhint="search"><button type="button" class="ib mic" id="micQ" hidden aria-label="声で検索"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
    <button type="button" class="btn sub" id="soX">閉じる</button>
   </div>
   <div class="sug" id="sug"></div>
