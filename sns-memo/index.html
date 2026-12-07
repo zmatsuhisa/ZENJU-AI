@@ -281,6 +281,26 @@ body:not([data-v=todo]) #todoV{display:none}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}.cd{opacity:1;transform:none;filter:none}img.ph{filter:none;transform:none}}
 #todoV{padding-top:78px}
+/* ── 起動ロゴ：AF枠が寄ってピントが合い、ヘッダーのロゴへ収まる ── */
+#sp{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--bg);cursor:pointer;transition:background-color .45s var(--ease)}
+.nosp #sp{display:none}
+#sp .w{position:relative;padding:.06em .22em .14em;font-weight:800;font-size:clamp(64px,16vw,128px);letter-spacing:-.04em;line-height:1;animation:spF .75s .2s var(--ease) both}
+@keyframes spF{from{filter:blur(16px);opacity:.25;transform:scale(1.08)}to{filter:blur(0);opacity:1;transform:none}}
+#sp i{position:absolute;width:.24em;height:.24em;border:solid #ffcc00;border-width:0;animation:spC .6s var(--sp) both}
+#sp i:nth-child(1){left:0;top:0;border-top-width:5px;border-left-width:5px;--x:-46vw;--y:-42vh}
+#sp i:nth-child(2){right:0;top:0;border-top-width:5px;border-right-width:5px;--x:46vw;--y:-42vh}
+#sp i:nth-child(3){left:0;bottom:0;border-bottom-width:5px;border-left-width:5px;--x:-46vw;--y:42vh}
+#sp i:nth-child(4){right:0;bottom:0;border-bottom-width:5px;border-right-width:5px;--x:46vw;--y:42vh}
+@keyframes spC{from{transform:translate(var(--x),var(--y));opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
+#sp.lock .w{animation:spL .3s ease-out}
+@keyframes spL{50%{transform:scale(.97)}}
+#sp.go{background-color:rgba(245,245,247,0);pointer-events:none}
+#sp.go .w{animation:none;transform:translate(var(--tx,0),var(--ty,0)) scale(var(--ts,.2));opacity:0;transition:transform .6s var(--ease),opacity .25s .4s}
+/* ── 前回から増えたメモ ── */
+.newt{position:absolute;top:14px;right:14px;z-index:2;padding:3px 9px;border-radius:999px;background:var(--ink);color:#fff;font-size:11px;font-weight:800;letter-spacing:.08em;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.newt::before{content:"";display:inline-block;width:6px;height:6px;margin-right:5px;border-radius:50%;background:#ffcc00;vertical-align:1px;animation:nP 1.6s ease-in-out infinite}
+@keyframes nP{50%{opacity:.25}}
+.cd .star+.newt,.cd .newt:has(+.star){top:54px}
 /* ── 絞り込み：主（状態）と従（タグ）で階層をつける ── */
 .sh small{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:.02em}
 .sh small b{font-size:clamp(30px,4vw,40px);font-weight:300;color:var(--ink);letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-right:3px;line-height:1}
@@ -338,6 +358,8 @@ svg.fig{width:100%;height:auto;max-height:100%}
 </style>
 </head>
 <body data-v="home">
+<div id="sp" aria-hidden="true"><span class="w">Lens<i></i><i></i><i></i><i></i></span></div>
+<script>try{if(sessionStorage.getItem("lensSp")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("nosp")}catch{/* 保存できない環境では毎回表示 */}</script>
 <header class="hd glass">
  <button type="button" class="logo" id="logo" aria-label="Lens ホームへ"><span class="lw"><span style="--k:0">L</span><span style="--k:1">e</span><span style="--k:2">n</span><span style="--k:3">s</span></span><span class="afr" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
  <div class="hr">
