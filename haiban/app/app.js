@@ -84,7 +84,7 @@ function renderResult(name,parsed){
   const title=name.replace(/\.(xlsx|xlsm|xls|pdf)$/i,'');
   if(parsed.error&&!parsed.entries.length){box.innerHTML=`<div class="card flowhead"><div class="row1"><h1>${esc(title)}</h1></div><p class="err">読み取れませんでした：${esc(parsed.error)}${/作り直して/.test(parsed.error)?'':' 内装仕様書のページが入ったファイルか確かめてください。'}</p></div>`;$('results').prepend(box);return}
   const items=SpecCheck.judge(parsed.entries.filter(e=>!/※|アクセントクロス|漆喰、/.test(e.spec+e.maker)&&e.room!=='ベースクロス'),REF,DISC);
-  const res={id,title,parsed,items,gs:groupBy(items),sel:{},box};
+  const res={id,title,parsed,items,gs:groupBy(items),sel:{},box,src:parsed.src||null,type:parsed.type||''};
   res.gs.forEach(g=>{if(g.kind==='renum')res.sel[gk(g)]=g.to[0].new});
   RES.set(id,res);box.dataset.id=id;
   drawResult(res);$('results').prepend(box);steps();
@@ -124,6 +124,7 @@ async function handle(files){
       let parsed=isPdf?await SpecCheck.parsePdf(buf.slice()):SpecCheck.parseXlsx(buf);
       if(parsed.needOcr){if(!window.Tesseract||!SpecCheck.ocrPdf)throw new Error('文字認識の部品を読み込めませんでした。ページを開き直してください');
         parsed=await SpecCheck.ocrPdf(buf.slice(),m=>{st.textContent=f.name+'：文字情報のないPDFです。'+m+'（20〜60秒かかります）'})}
+      if(parsed.entries.length){parsed.src=buf;parsed.type=isPdf?'pdf':'xlsx'}   // 元の仕様書に書き込むため、このページの中だけで持つ（送らない）
       st.remove();renderResult(f.name,parsed);
     }catch(e){st.style.color='var(--red)';st.textContent=f.name+'：読み取れませんでした（'+(e.message||e)+'）'}
   }

@@ -64,9 +64,9 @@
   <div class="o-bar">
     <div class="o-row"><div><div class="kicker">Step 4</div><h2 id="o-h">更新版仕様書をつくる</h2></div>
       <div class="o-act"><button class="btn" type="button" id="o-close">結果に戻る</button><button class="btn" type="button" id="o-print">印刷</button><button class="btn-primary" type="button" id="o-save">PDF用ファイルを保存</button></div></div>
-    <p class="o-how">「PDF用ファイルを保存」→ 保存したファイルを開くと印刷画面が出ます。送り先を「PDFに保存」にしてください（用紙の向き・サイズは設定済み）。</p>
+    <p class="o-how" id="o-how">「PDF用ファイルを保存」→ 保存したファイルを開くと印刷画面が出ます。送り先を「PDFに保存」にしてください（用紙の向き・サイズは設定済み）。</p>
     <div class="o-pats" id="o-pats" role="group" aria-label="出力の形"></div>
-    <div class="o-fields"><label>工事名<input id="o-title" type="text"></label><label>版<input id="o-ver" type="text" placeholder="第2版"></label><label>更新日<input id="o-date" type="text"></label></div>
+    <div class="o-fields"><div class="seg o-mode" id="o-mode" role="group" aria-label="書き込み方" hidden><button type="button" data-m="red" class="on" aria-pressed="true">赤字修正</button><button type="button" data-m="clean" aria-pressed="false">清書（上書き）</button></div><label>工事名<input id="o-title" type="text"></label><label>版<input id="o-ver" type="text" placeholder="第2版"></label><label>更新日<input id="o-date" type="text"></label></div>
     <p class="o-miss" id="o-miss" hidden></p>
   </div>
   <div class="o-stage"><div id="o-paper"></div></div>

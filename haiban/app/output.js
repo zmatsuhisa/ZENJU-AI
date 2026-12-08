@@ -4,6 +4,7 @@
 const F=()=>window.FT;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const P=[
+  {id:'p0',n:'元のPDFに赤字修正',d:'お渡しの仕様書PDFに、旧品番の二重線と新品番を赤で書き込む',size:'元の用紙',w:0,h:0},
   {id:'p1',n:'原本の形＋変更強調',d:'仕様書の床欄と同じ表。変更したマスに色、旧品番に取り消し線',size:'A4 landscape',w:297,h:210},
   {id:'p2',n:'変更一覧＋更新後',d:'1枚目に変更一覧（写真つき）、2枚目に更新後の床欄',size:'A4 landscape',w:297,h:210},
   {id:'p3',n:'お客様ご提案書',d:'廃番品と代わりの候補3点を写真で。□に印を付けて選んでもらう',size:'A4 portrait',w:210,h:297},
@@ -88,7 +89,7 @@ const ph=k=>{const u=F().pic(k);return u?`<img src="${u}" alt="">`:''};
 function model(res){
   const rows=res.items.map(it=>{
     const k=it.kind+'|'+(it.code||it.spec),s=res.sel[k];
-    const r={room:it.room,spec:it.spec,maker:it.maker,color:it.color||'',kind:it.kind,old:'',neu:'',note:it.note||''};
+    const r={room:it.room,spec:it.spec,maker:it.maker,color:it.color||'',kind:it.kind,old:'',neu:'',note:it.note||'',pos:it.pos,code:it.code};
     if(it.kind==='haiban'){r.old=it.disc.code;r.neu=s||'';r.dname=it.disc.name;r.disc=it.disc}
     else if(it.kind==='renum'){r.old=it.code;r.neu=s||it.to[0].new}
     else if(it.kind==='unk'){r.old=it.code}
@@ -157,24 +158,195 @@ p5(m,t){
   <ul><li>廃番→代替：<b>${m.hb.length}</b>品番${m.hb.some(r=>!r.neu)?`（うち${m.hb.filter(r=>!r.neu).length}品番は代わり未定）`:''}</li><li>品番変更：<b>${m.rn.length}</b>品番</li>${m.unk.length?`<li>要確認：<b>${m.unk.length}</b>件</li>`:''}<li>サンゲツ以外の床材：変更なし</li></ul>
   ${alt?`<h2>代替品</h2><ul>${alt}</ul>`:''}<h2>確認</h2><ul><li>現品見本で色・質感を確認</li><li>お客様の了承</li></ul></div></div><p class="foot">${SRC}</p></section>`}
 };
+/* ---------- 元のPDFに赤字修正 ---------- */
+const RED='#d0021b',DPI=200;
+const union=L=>[Math.min(...L.map(t=>t.b[0])),Math.min(...L.map(t=>t.b[1])),Math.max(...L.map(t=>t.b[2])),Math.max(...L.map(t=>t.b[3]))];
+function findBox(r){
+  const pos=r.pos;if(!pos||!pos.toks)return null;
+  if(r.kind==='haiban'&&r.neu&&pos.toks.length)return union(pos.toks);   // 廃番は商品名も変わるので、記載全体
+  const m=/^([A-Z]+)-?(\d+)/.exec(r.code||'');if(!m)return null;
+  const D='[‐-―−ー－-]',re=new RegExp(m[1]+'\\s*'+D+'?\\s*'+m[2]+'(?:\\s*'+D+'?\\s*[A-Z]{1,2}(?![A-Z]))?');
+  for(const t of pos.toks){const u=String(t.s).normalize('NFKC').toUpperCase(),f=re.exec(u);
+    if(f){const raw=String(t.s);const cw=ch=>/[\u2e80-\uffef]/.test(ch)&&!/[\uff61-\uff9f]/.test(ch)?1:.55;   // 全角1・半角0.55で幅を配分
+      const a=[...raw],ws=a.map(cw),tot=ws.reduce((x,y)=>x+y,0)||1,cum=i=>ws.slice(0,i).reduce((x,y)=>x+y,0)/tot;
+      const i0=u.length===a.length?f.index:Math.round(f.index*a.length/u.length),i1=u.length===a.length?f.index+f[0].length:Math.round((f.index+f[0].length)*a.length/u.length);
+      const w=t.b[2]-t.b[0],atEnd=!u.slice(f.index+f[0].length).trim(),atStart=!u.slice(0,f.index).trim();   // 端にある品番は端まで引く（文字情報で記号が抜けるPDFがあるため）
+      return [atStart?t.b[0]:t.b[0]+w*cum(i0),t.b[1],atEnd?t.b[2]:t.b[0]+w*cum(i1),t.b[3]]}}
+  const dg=pos.toks.filter(t=>String(t.s).normalize('NFKC').includes(m[2]));
+  const L=dg.length?dg:pos.toks;if(!L.length)return pos.cell;
+  return union(L);
+}
+const FONT='"Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif';
+function chg(m){ // 番号を付ける変更（同じ変更は同じ番号）
+  const L=[];for(const r of m.rows){if(!(r.kind==='haiban'||r.kind==='renum'||r.kind==='unk'))continue;
+    const k=r.kind+'|'+r.old+'|'+r.neu;let c=L.find(c=>c.k===k);if(!c){c={k,r,rooms:[],no:L.length+1};L.push(c)}c.rooms.push(r.room);r.no=c.no}
+  return L}
+async function redline(res,t,mode='red'){
+  try{await document.fonts.load('700 20px "Zen Kaku Gothic New"')}catch(e){}
+  const m=model(res),L=chg(m);
+  const doc=await pdfjsLib.getDocument({data:res.src.slice(),isEvalSupported:false}).promise;
+  const pages=[...new Set(m.rows.filter(r=>r.pos).map(r=>r.pos.p))].sort((a,b)=>a-b);
+  const out=[];
+  for(const pn of pages){
+    const page=await doc.getPage(pn),v1=page.getViewport({scale:1}),vp=page.getViewport({scale:DPI/72});
+    const W=Math.round(vp.width),H=Math.round(vp.height);
+    const src=document.createElement('canvas');src.width=W;src.height=H;const sx=src.getContext('2d');sx.fillStyle='#fff';sx.fillRect(0,0,W,H);
+    await page.render({canvasContext:sx,viewport:vp}).promise;
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);
+    const clean=mode==='clean';
+    const LH=clean?0:Math.round(H*.13),sc=(H-LH)/H,ox=(W-W*sc)/2;   // 赤字修正：元の紙面を少し縮め、下に修正内容の欄をつくる
+    c.drawImage(src,ox,0,W*sc,H*sc);
+    const X=x=>ox+x*W*sc,Y=y=>y*H*sc;
+    const rows=m.rows.filter(r=>r.pos&&r.pos.p===pn&&r.no);
+    if(clean){   // 清書：旧品番を白く消して、同じ位置に新しい記載を書く
+      for(const r of rows){if(!((r.kind==='haiban'||r.kind==='renum')&&r.neu))continue;const b=findBox(r);if(!b)continue;
+        const x0=X(b[0]),y0=Y(b[1]),x1=X(b[2]),y1=Y(b[3]),h=Math.max(y1-y0,12);
+        const ocr=r.pos.ocr,txt=r.kind==='haiban'?`${nm(r.neu)} ${r.neu}`:r.neu,fs=ocr?h*1.3:h*.86;
+        const base=ocr?y1:y0+(y1-y0)*.773;   // 文字の下の罫線を消さないよう、消すのは文字の高さだけ
+        c.fillStyle='#fff';c.fillRect(x0-2,ocr?y0-1:y0,x1-x0+4,ocr?y1-y0+1:(base-y0)+h*.06);
+        c.font=`500 ${fs}px ${FONT}`;const tw=c.measureText(txt).width,cellR=r.pos.cell?Math.max(X(r.pos.cell[2]),x1):x1,maxW=Math.max(x1-x0,cellR-x0-4);
+        c.save();c.translate(x0,base);if(tw>maxW)c.scale(maxW/tw,1);c.fillStyle='#111';c.fillText(txt,0,0);c.restore()}
+      c.fillStyle='#8a8a8a';c.font=`500 ${H*.009}px ${FONT}`;c.textAlign='right';c.fillText(`${t.ver}　${t.date} 更新`,W-W*.02,H-H*.012);c.textAlign='left';
+      out.push({cv,pw:v1.width,ph:v1.height});continue}
+    for(const r of rows){
+      const b=findBox(r);if(!b)continue;
+      const x0=X(b[0]),y0=Y(b[1]),x1=X(b[2]),y1=Y(b[3]),h=Math.max(y1-y0,14),ym=(y0+y1)/2;
+      const fs=Math.max(18,Math.min(h*1.05,44)),cell=r.pos.cell?X(r.pos.cell[2]):x1;
+      c.save();c.strokeStyle=c.fillStyle=RED;c.lineWidth=Math.max(2.5,h*.07);c.lineCap='round';
+      const label=(r.kind==='haiban'&&!r.neu)?'廃番・代わり未定':r.kind==='unk'?'要確認':r.kind==='haiban'?`→${r.neu} ${nm(r.neu)}`:'→'+r.neu;
+      if(r.kind==='unk'||(r.kind==='haiban'&&!r.neu)){c.strokeStyle=r.kind==='unk'?'#e07b00':RED;c.fillStyle=c.strokeStyle;c.strokeRect(x0-4,y0-3,x1-x0+8,y1-y0+6)}
+      else{const g=h*.16;for(const d of [-g,g]){c.beginPath();c.moveTo(x0-3,ym+d);c.lineTo(x1+3,ym+d);c.stroke()}}   // 訂正の二重線
+      c.font=`700 ${fs}px ${FONT}`;const R=fs*.5,tw=c.measureText(label).width+R*2+6;   // 番号（丸）＋赤字
+      let tx,ty;if(cell-x1>=tw+10){tx=x1+8;ty=y1-h*.12}else{tx=Math.max(4,x0-R*2-6);ty=y0-6}
+      c.fillStyle='rgba(255,255,255,.9)';c.fillRect(tx-3,ty-fs*.95,tw+6,fs*1.15);
+      const col=r.kind==='unk'?'#e07b00':RED,cy0=ty-fs*.36;
+      c.beginPath();c.arc(tx+R,cy0,R,0,Math.PI*2);c.fillStyle=col;c.fill();
+      c.fillStyle='#fff';c.font=`700 ${R*1.3}px Poppins,${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(String(r.no),tx+R,cy0+1);
+      c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=col;c.font=`700 ${fs}px ${FONT}`;c.fillText(label,tx+R*2+6,ty);
+      c.restore();
+    }
+    // 修正内容の欄
+    const items=L.filter(l=>rows.some(r=>r.no===l.no));
+    const top=H-LH+H*.012,left=W*.04,colW=(W*.92)/2,lines=Math.ceil(items.length/2)+1;
+    const fs=Math.min(H*.016,(LH-H*.02)/(lines*1.45));
+    c.strokeStyle=RED;c.lineWidth=2;c.beginPath();c.moveTo(left,top);c.lineTo(W-left,top);c.stroke();
+    c.fillStyle=RED;c.font=`700 ${fs*1.05}px ${FONT}`;c.textBaseline='top';
+    c.fillText(`赤字修正　床材（サンゲツ フロアタイル）の廃番・品番変更　${t.ver}　${t.date}`,left,top+fs*.4);
+    c.fillStyle='#9a9a9a';c.font=`500 ${fs*.8}px ${FONT}`;c.textAlign='right';c.fillText('GRANHOUSE　最終確認は現品見本で行ってください',W-left,top+fs*.55);c.textAlign='left';
+    items.forEach((l,i)=>{const r=l.r,x=left+(i%2)*colW,y=top+fs*1.45*(1+Math.floor(i/2))+fs*.4;
+      const rooms=[...new Set(l.rooms)].join('・');
+      const txt=r.kind==='unk'?`${rooms}　${r.old}：見本帳に無い品番。記載を確認してください`
+        :r.kind==='haiban'&&!r.neu?`${rooms}　${r.old}（廃番）：代わりが未定です`
+        :`${rooms}　${r.old} → ${r.neu} ${nm(r.neu)}（${r.kind==='renum'?'品番変更・同じ商品':'廃番のため代替'}）`;
+      c.fillStyle=r.kind==='unk'?'#e07b00':RED;c.font=`700 ${fs}px Poppins,${FONT}`;c.fillText(`${l.no}`,x,y);
+      c.fillStyle='#272727';c.font=`500 ${fs}px ${FONT}`;
+      let s2=txt;while(c.measureText(s2).width>colW-fs*2.2&&s2.length>4)s2=s2.slice(0,-2);if(s2!==txt)s2=s2.slice(0,-1)+'…';
+      c.fillText(s2,x+fs*1.6,y)});
+    out.push({cv,pw:v1.width,ph:v1.height});
+  }
+  return out;
+}
+/* 元のExcelに書き込む：書式はそのまま、床欄の該当セルだけを書き換える */
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function cellRuns(r,mode){   // [{t,red,strike,warn}]
+  const T=r.pos.text,changed=(r.kind==='haiban'||r.kind==='renum')&&r.neu;
+  if(mode==='clean')return changed?[{t:r.kind==='haiban'?`${nm(r.neu)} ${r.neu}`:replaceCode(T,r)}]:[{t:T}];
+  if(r.kind==='haiban'&&r.neu)return [{t:T,strike:1,red:1},{t:` → ${nm(r.neu)} ${r.neu}`,red:1}];
+  if(r.kind==='renum'&&r.neu){const k=codeAt(T,r);return k?[{t:T.slice(0,k[0])},{t:T.slice(k[0],k[1]),strike:1,red:1},{t:' → '+r.neu,red:1},{t:T.slice(k[1])}]:[{t:T,strike:1,red:1},{t:' → '+r.neu,red:1}]}
+  if(r.kind==='haiban')return [{t:T},{t:' ※廃番・代わり未定',red:1}];
+  if(r.kind==='unk')return [{t:T},{t:' ※要確認',warn:1}];
+  return [{t:T}];
+}
+function codeAt(T,r){const m=/^([A-Z]+)-?(\d+)/.exec(r.code||'');if(!m)return null;const u=T.normalize('NFKC').toUpperCase();if(u.length!==T.length)return null;
+  const f=new RegExp(m[1]+'\\s*[‐-―−ー－-]?\\s*'+m[2]+'(?:\\s*[‐-―−ー－-]?\\s*[A-Z]{1,2}(?![A-Z]))?').exec(u);return f?[f.index,f.index+f[0].length]:null}
+function replaceCode(T,r){const k=codeAt(T,r);return k?T.slice(0,k[0])+r.neu+T.slice(k[1]):r.neu}
+function xlsxOut(res,mode){
+  const m=model(res);chg(m);
+  const z=XLSX.CFB.read(res.src.slice(),{type:'buffer'}),td=new TextDecoder(),te=new TextEncoder();
+  const ent=p=>XLSX.CFB.find(z,'/'+p.replace(/^\//,'')),get=p=>{const e=ent(p);return e?td.decode(e.content):''};
+  const unx=s=>s.replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+  const attr=(tag,a)=>{const f=new RegExp('\\s'+a+'="([^"]*)"').exec(tag);return f?unx(f[1]):''};
+  const rid={},path={};
+  (get('xl/workbook.xml').match(/<sheet\b[^>]*>/g)||[]).forEach(t=>rid[attr(t,'name')]=attr(t,'r:id'));
+  (get('xl/_rels/workbook.xml.rels').match(/<Relationship\b[^>]*>/g)||[]).forEach(t=>{const g=attr(t,'Target');path[attr(t,'Id')]=g.startsWith('/')?g.slice(1):'xl/'+g.replace(/^\.\//,'')});
+  // セルの書式の字体・大きさを赤字にも使う
+  const sty=get('xl/styles.xml'),sec=n=>(new RegExp('<'+n+'\\b[^>]*>([\\s\\S]*?)</'+n+'>').exec(sty)||[])[1]||'';
+  const fonts=(sec('fonts').match(/<font\b[\s\S]*?<\/font>|<font\b[^>]*\/>/g)||[]),xfs=(sec('cellXfs').match(/<xf\b[^>]*>/g)||[]);
+  const fontOf=si=>{const xf=xfs[+si||0]||'',f=fonts[+attr(xf,'fontId')||0]||'';const sz=/<sz\s+val="([^"]+)"/.exec(f),nm2=/<name\s+val="([^"]+)"/.exec(f);
+    return (sz?`<sz val="${sz[1]}"/>`:'')+(nm2?`<rFont val="${nm2[1]}"/>`:'')};
+  const by={};m.rows.filter(r=>r.pos&&r.pos.sheet&&r.no).forEach(r=>(by[r.pos.sheet]=by[r.pos.sheet]||[]).push(r));
+  let n=0;
+  for(const sh in by){const fp=path[rid[sh]];const e=fp&&ent(fp);if(!e)continue;let x=td.decode(e.content);
+    const done=new Set();
+    for(const r of by[sh]){const a=r.pos.addr;if(done.has(a))continue;done.add(a);
+      const runs=cellRuns(r,mode);
+      if(runs.length===1&&runs[0].t===r.pos.text)continue;
+      const cm=new RegExp('<c r="'+a+'"(?=[\\s>/])([^>]*)').exec(x),fx=fontOf(cm?attr(cm[1],'s'):0);
+      const is=runs.length===1&&!runs[0].red?`<is><t xml:space="preserve">${xe(runs[0].t)}</t></is>`:'<is>'+runs.filter(u=>u.t).map(u=>`<r>${u.red||u.warn||u.strike?`<rPr>${u.strike?'':''}${u.strike?'<strike/>':''}<color rgb="${u.warn?'FFE07B00':'FFD0021B'}"/>${fx}</rPr>`:''}<t xml:space="preserve">${xe(u.t)}</t></r>`).join('')+'</is>';
+      const re=new RegExp('<c r="'+a+'"(?=[\\s>/])([^>]*?)(?:/>|>([\\s\\S]*?)</c>)');
+      if(!re.test(x))continue;
+      x=x.replace(re,(all,at)=>`<c r="${a}"${at.replace(/\s+t="[^"]*"/,'').replace(/\/$/,'')} t="inlineStr">${is}</c>`);n++}
+    e.content=te.encode(x)}
+  const out=XLSX.CFB.write(z,{fileType:'zip',type:'array'});
+  return {data:out instanceof Uint8Array?out:new Uint8Array(out),n};
+}
+function xlsxPreview(res,mode){const m=model(res);chg(m);
+  const cell=r=>cellRuns(r,mode).map(u=>`<span style="${u.red?'color:#d0021b;':''}${u.warn?'color:#e07b00;':''}${u.strike?'text-decoration:line-through;':''}${u.red||u.warn?'font-weight:700':''}">${esc(u.t)}</span>`).join('');
+  return `<div class="xl"><p class="xn">元のExcelの書式・ほかのセルはそのままで、床欄の下の色付きのセルだけを書き換えます（シート：${esc([...new Set(m.rows.map(r=>r.pos&&r.pos.sheet).filter(Boolean))].join('、'))}）。</p>
+  <table><tr><th>セル</th><th>部屋名</th><th>床 仕様・品番</th><th>メーカー</th><th>色</th></tr>${m.rows.map(r=>`<tr${r.no?' class="on"':''}><td class="a">${esc(r.pos?r.pos.addr:'')}</td><td>${esc(r.room)}</td><td>${r.pos?cell(r):esc(r.spec)}</td><td>${esc(r.maker)}</td><td>${esc(r.color)}</td></tr>`).join('')}</table></div>`}
+/* JPEG を並べただけの PDF を書く（外の部品を使わない） */
+async function imgPdf(pages){
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const push=x=>{const u=typeof x==='string'?enc.encode(x):x;parts.push(u);len+=u.length};
+  push('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+  const n=pages.length,N=3+n*3;
+  offs[1]=len;push('1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n');
+  offs[2]=len;push(`2 0 obj\n<</Type/Pages/Count ${n}/Kids[${pages.map((_,i)=>(3+i*3)+' 0 R').join(' ')}]>>\nendobj\n`);
+  for(let i=0;i<n;i++){const p=pages[i],a=3+i*3;
+    const jpg=new Uint8Array(await (await new Promise(r=>p.cv.toBlob(r,'image/jpeg',.9))).arrayBuffer());
+    const pw=p.pw.toFixed(2),ph=p.ph.toFixed(2),cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    offs[a]=len;push(`${a} 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im0 ${a+2} 0 R>>>>/Contents ${a+1} 0 R>>\nendobj\n`);
+    offs[a+1]=len;push(`${a+1} 0 obj\n<</Length ${cs.length}>>\nstream\n${cs}\nendstream\nendobj\n`);
+    offs[a+2]=len;push(`${a+2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${p.cv.width}/Height ${p.cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`);push(jpg);push('\nendstream\nendobj\n')}
+  const xr=len;push(`xref\n0 ${N}\n0000000000 65535 f \n`+offs.slice(1,N).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+let RL={key:'',pages:null,busy:null};
+async function redPages(t){const key=JSON.stringify([S.res.id,S.res.sel,t,S.mode]);
+  if(RL.key===key&&RL.pages)return RL.pages;if(RL.key===key&&RL.busy)return RL.busy;
+  RL={key,pages:null,busy:redline(S.res,t,S.mode).then(p=>{if(RL.key===key)RL.pages=p;return p})};return RL.busy}
 /* ---------- 画面 ---------- */
 const $=id=>document.getElementById(id);
-function pats(){const o=$('o-pats');if(!o.childElementCount)o.innerHTML=P.map((p,i)=>`<button type="button" data-p="${p.id}" aria-pressed="false"><i>PATTERN ${i+1}・${p.size.replace('landscape','横').replace('portrait','縦')}</i><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join('')}
+function pats(){const o=$('o-pats');if(!o.childElementCount)o.innerHTML=P.map((p,i)=>`<button type="button" data-p="${p.id}" aria-pressed="false"><i>${p.id==='p0'?'ORIGINAL・元の用紙':'PATTERN '+i+'・'+p.size.replace('landscape','横').replace('portrait','縦')}</i><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join('')}
+let TOK=0;
 function render(){pats();
   const p=P.find(p=>p.id===S.pat),m=model(S.res);
   const t={title:$('o-title').value.trim()||S.res.title,ver:$('o-ver').value.trim()||'更新版',date:$('o-date').value.trim()};
   const root=$('o-paper').shadowRoot||$('o-paper').attachShadow({mode:'open'});
-  root.innerHTML=`<style>${CSS}.sheet{width:${p.w}mm;min-height:${p.h}mm}</style><div class="doc">${B[p.id](m,t)}</div>`;
-  $('o-pagesz').textContent=`@page{size:${p.size};margin:10mm}`;
+  const b0=document.querySelector('#o-pats [data-p=p0]'),xl=S.res.type==='xlsx';
+  if(b0){b0.disabled=!S.res.src;b0.querySelector('b').textContent=xl?'元のExcelに書き込み':'元のPDFに書き込み';b0.querySelector('span').textContent=xl?'お渡しの仕様書（Excel）の書式のまま、床欄のセルを書き換える':'お渡しの仕様書PDFに、赤字修正または清書（上書き）で書き込む';b0.querySelector('i').textContent=xl?'ORIGINAL・Excelのまま':'ORIGINAL・元の用紙'}
+  const red=p.id==='p0',clean=S.mode==='clean';
+  $('o-mode').hidden=!red;document.querySelectorAll('#o-mode button').forEach(b=>{const on=b.dataset.m===S.mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  $('o-save').textContent=red?(xl?'Excelを保存':'PDFを保存'):'PDF用ファイルを保存';
+  $('o-how').textContent=red?(xl?(clean?'元のExcelの床欄を新しい品番に置き換えます（書式はそのまま）。':'元のExcelの床欄に、旧品番の取り消し線と新品番を赤字で書き込みます（書式はそのまま）。')
+    :(clean?'お渡しの仕様書PDFの旧品番を消して、同じ位置に新しい品番を書き込みます（清書）。':'お渡しの仕様書PDFに、旧品番の二重線・新品番・番号を赤で書き込み、下の欄に修正内容をまとめます。'))
+    :'「PDF用ファイルを保存」→ 保存したファイルを開くと印刷画面が出ます。送り先を「PDFに保存」にしてください（用紙の向き・サイズは設定済み）。';
+  if(red&&xl){root.innerHTML=`<style>:host{all:initial;display:block}.xl{font:13px/1.6 "Zen Kaku Gothic New",sans-serif;color:#272727;background:#fff;max-width:1000px;margin:0 auto;padding:20px 24px;box-shadow:0 3px 12px rgba(0,0,0,.14)}.xn{color:#666;font-size:12px;margin:0 0 10px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #c9c9c9;padding:6px 8px;text-align:left}th{background:#f2f2f2;font-size:12px}tr.on td{background:#fff8ec}.a{font-family:Poppins,sans-serif;color:#8a8a8a;font-size:11px}</style>${xlsxPreview(S.res,S.mode)}`;$('o-paper').style.zoom=1}
+  else if(red){root.innerHTML=`<style>:host{all:initial;display:block}.wait{font:14px "Zen Kaku Gothic New",sans-serif;color:#666;text-align:center;padding:60px}img{display:block;max-width:100%;margin:0 auto 14px;box-shadow:0 3px 12px rgba(0,0,0,.14);background:#fff}</style><div class="doc"><p class="wait">赤字を書き込んでいます…</p></div>`;
+    $('o-paper').style.zoom=1;const my=++TOK;
+    redPages(t).then(pg=>{if(my!==TOK)return;root.querySelector('.doc').innerHTML=pg.map(x=>`<img alt="赤字修正した仕様書" src="${x.cv.toDataURL('image/jpeg',.85)}">`).join('')||'<p class="wait">書き込む場所が見つかりませんでした。</p>'})
+      .catch(e=>{if(my===TOK)root.querySelector('.doc').innerHTML=`<p class="wait">赤字を書き込めませんでした（${esc(e.message||e)}）</p>`});
+  }else root.innerHTML=`<style>${CSS}.sheet{width:${p.w}mm;min-height:${p.h}mm}</style><div class="doc">${B[p.id](m,t)}</div>`;
+  $('o-pagesz').textContent=red?'':`@page{size:${p.size};margin:10mm}`;
   document.querySelectorAll('#o-pats button').forEach(b=>{const on=b.dataset.p===S.pat;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
   const miss=m.hb.filter(r=>!r.neu).length;
   $('o-miss').hidden=!miss;$('o-miss').textContent=miss?`廃番 ${miss}品番の代わりがまだ選ばれていません。結果の画面で「これにする」を押すと反映されます。`:'';
-  fit();
+  if(!red)fit();
 }
 function fit(){const p=P.find(p=>p.id===S.pat),host=$('o-paper'),avail=host.parentElement.clientWidth-24,px=p.w*96/25.4;
   host.style.zoom=Math.min(1,avail/px).toFixed(3)}
 async function open(res){
-  S={res,pat:S?.pat||'p3'};
+  S={res,pat:res.src?'p0':(S?.pat&&S.pat!=='p0'?S.pat:'p1'),mode:S?.mode||'red'};
   const keys=[];res.items.forEach(it=>{if(it.kind==='haiban'){keys.push('o_'+it.disc.code);it.disc.cands.forEach(c=>keys.push('n_'+c.code))}});
   Object.values(res.sel).forEach(c=>c&&keys.push('n_'+c));
   res.items.forEach(it=>it.kind==='renum'&&it.to.forEach(x=>keys.push('n_'+x.new)));
@@ -199,8 +371,31 @@ ${doc}
 </body></html>`;
 }
 let DL;
-async function save(){
-  const name=`${($('o-title').value||S.res.title).replace(/[\\/:*?"<>|]/g,'_')}_更新版仕様書_${P.findIndex(p=>p.id===S.pat)+1}.html`,data=fileHtml();
+async function savePdf(){
+  const t={title:$('o-title').value.trim()||S.res.title,ver:$('o-ver').value.trim()||'更新版',date:$('o-date').value.trim()};
+  const name=`${t.title.replace(/[\\/:*?"<>|]/g,'_')}_${S.mode==='clean'?'清書':'赤字修正'}_${t.ver}.pdf`;
+  const pg=await redPages(t);if(!pg.length){F().toast('書き込む場所が見つかりませんでした');return}
+  const data=await imgPdf(pg);
+  try{if(DL===undefined)DL=window.claude?.use?await window.claude.use('downloads'):null}catch(e){DL=null}
+  if(DL){try{await DL.save({filename:name,data});F().toast('PDFを保存しました')}catch(e){F().toast(e&&e.code==='declined'?'保存をやめました':'保存できませんでした（'+(e&&e.code||e)+'）')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);F().toast('PDFを保存しました');
+}
+async function saveXlsx(){
+  const t=$('o-title').value.trim()||S.res.title,ver=$('o-ver').value.trim()||'更新版';
+  const name=`${t.replace(/[\\/:*?"<>|]/g,'_')}_${S.mode==='clean'?'清書':'赤字修正'}_${ver}.xlsx`;
+  let o;try{o=xlsxOut(S.res,S.mode)}catch(e){F().toast('Excelに書き込めませんでした（'+(e.message||e)+'）');return}
+  if(!o.n){F().toast('書き換えるセルが見つかりませんでした');return}
+  await deliver(name,new Blob([o.data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),`Excelを保存しました（${o.n}セルを書き換え）`);
+}
+async function deliver(name,data,msg){
+  try{if(DL===undefined)DL=window.claude?.use?await window.claude.use('downloads'):null}catch(e){DL=null}
+  if(DL){try{await DL.save({filename:name,data});F().toast(msg)}catch(e){F().toast(e&&e.code==='declined'?'保存をやめました':'保存できませんでした（'+(e&&e.code||e)+'）')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);F().toast(msg);
+}
+async function save(){if(S.pat==='p0')return S.res.type==='xlsx'?saveXlsx():savePdf();
+  const name=`${($('o-title').value||S.res.title).replace(/[\\/:*?"<>|]/g,'_')}_更新版仕様書_${P.findIndex(p=>p.id===S.pat)}.html`,data=fileHtml();
   try{if(DL===undefined)DL=window.claude?.use?await window.claude.use('downloads'):null}catch(e){DL=null}
   if(DL){try{await DL.save({filename:name,data});F().toast('保存しました。ファイルを開くと印刷画面が出ます')}
     catch(e){F().toast(e&&e.code==='declined'?'保存をやめました':'保存できませんでした（'+(e&&e.code||e)+'）')}return}
@@ -210,6 +405,7 @@ async function save(){
 function close(){$('out').hidden=true;document.body.classList.remove('printing');S.res.box?.querySelector('[data-out]')?.focus()}
 document.addEventListener('click',e=>{
   const b=e.target.closest('#o-pats [data-p]');if(b){S.pat=b.dataset.p;render()}
+  const mb=e.target.closest('#o-mode [data-m]');if(mb){S.mode=mb.dataset.m;render()}
   if(e.target.closest('#o-close'))close();
   if(e.target.closest('#o-print')){try{window.print()}catch(err){}setTimeout(()=>F().toast('印刷画面が出ないときは「PDF用ファイルを保存」を使ってください'),400)}
   if(e.target.closest('#o-save'))save();

@@ -79,6 +79,8 @@ async function ocrPdf(buf,progress=()=>{}){
       for(let k=0;k+1<HY.length;k++){
         const y0=HY[k],y1=HY[k+1];if(y1-y0<DPI*0.15)continue;
         const inCell=c=>words.filter(w=>w.cx>c[0]&&w.cx<c[1]&&w.cy>y0&&w.cy<y1).sort((a,b)=>a.y0-b.y0||a.x0-b.x0).map(w=>w.t).join(' ');
+        const sw0=words.filter(w=>w.cx>C.spec[0]&&w.cx<C.spec[1]&&w.cy>y0&&w.cy<y1);
+        const pos={p,toks:sw0.map(w=>({s:ocrFix(w.t),b:[w.x0/W,w.y0/H,w.x1/W,w.y1/H]})),cell:[C.spec[0]/W,y0/H,C.spec[1]/W,y1/H],ocr:true};
         let spec=inCell(C.spec),maker=inCell(C.maker),color=inCell(C.color),room=inCell(C.room);
         if(!spec&&!maker)continue;
         const likely=/[A-Z0-9lI|]{2}\s*[-ー‐−]?\s*[0-9OoIl]{3}/.test(spec.normalize('NFKC'))||/ゲツ|サン/.test(maker);
@@ -94,7 +96,7 @@ async function ocrPdf(buf,progress=()=>{}){
           qx.drawImage(cv,sx,y0,sw,sh,0,0,q.width,q.height);img=q.toDataURL('image/jpeg',0.85);
         }
         const one=s=>s.replace(/\s*\n\s*/g,' ').trim();
-        entries.push({room:one(room).replace(/\s/g,'')||'（部屋名なし）',spec:ocrFix(one(spec)),maker:one(maker).replace(/\s/g,''),color:one(color).replace(/\s/g,''),where:'PDF '+p+'ページ（文字認識）',ocr:true,img});
+        entries.push({room:one(room).replace(/\s/g,'')||'（部屋名なし）',spec:ocrFix(one(spec)),maker:one(maker).replace(/\s/g,''),color:one(color).replace(/\s/g,''),where:'PDF '+p+'ページ（文字認識）',ocr:true,img,pos});
       }
     }
     if(entries.length)return {title:'',entries,ocr:true};

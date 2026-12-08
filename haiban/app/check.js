@@ -17,7 +17,7 @@ const isLevel=v=>/^\s*([1-3１-３]\s*F|階|[1-3１-３]階)\s*$/i.test(v);
 function parseXlsx(buf){
   const wb=XLSX.read(buf,{type:'array'}),entries=[];let title='';
   for(const name of wb.SheetNames){
-    const A=rowsFromSheet(wb.Sheets[name]);
+    const ws=wb.Sheets[name],A=rowsFromSheet(ws),o=ws['!ref']?XLSX.utils.decode_range(ws['!ref']).s:{r:0,c:0};
     for(let r=0;r<A.length;r++){
       const row=A[r].map(v=>String(v).trim());
       if(!(row.includes('部屋名')&&row.includes('床')&&row.includes('壁')))continue;
@@ -32,7 +32,9 @@ function parseXlsx(buf){
           const room=R.slice(g.rc,g.f).filter(v=>v&&!isLevel(v)).join(' ');
           const cells=R.slice(g.f,g.w).filter(Boolean);
           if(!cells.length)continue;
-          entries.push({room:room||'（部屋名なし）',spec:cells[0],maker:cells[1]||'',color:cells[2]||'',where:name+' '+(k+1)+'行'});
+          let j=g.f;while(j<g.w&&!R[j])j++;
+          entries.push({room:room||'（部屋名なし）',spec:cells[0],maker:cells[1]||'',color:cells[2]||'',where:name+' '+(o.r+k+1)+'行',
+            pos:{sheet:name,addr:XLSX.utils.encode_cell({r:o.r+k,c:o.c+j}),text:String(A[k][j])}});
         }
       }
       return {title:title||name,entries};
@@ -53,6 +55,8 @@ async function parsePdf(buf){
     if(!rn.length||!fl.length||sp.length<2)continue;
     const halves=rn.map((r,i)=>[r.x-5,rn[i+1]?rn[i+1].x-5:1e9]);
     const entries=[];const headY=Math.min(...sp.map(s=>s.y));
+    const vp1=page.getViewport({scale:1}),nb=(x0,y0,x1,y1)=>{const a=vp1.convertToViewportPoint(x0,y0),b=vp1.convertToViewportPoint(x1,y1);
+      return [Math.min(a[0],b[0])/vp1.width,Math.min(a[1],b[1])/vp1.height,Math.max(a[0],b[0])/vp1.width,Math.max(a[1],b[1])/vp1.height]};
     for(const [x0,x1] of halves){
       const inH=a=>a.filter(i=>i.cx>=x0&&i.cx<x1);
       const s=inH(sp),m=inH(mk),c=inH(cl),r=inH(rn)[0];
@@ -62,15 +66,19 @@ async function parsePdf(buf){
       const body=it.filter(i=>i.y<headY-3);
       const cells={};
       for(const k in cols){
-        const L=body.filter(i=>i.cx>=cols[k][0]&&i.cx<cols[k][1]&&!(k==='room'&&isLevel(i.s))).sort((a,b)=>b.y-a.y||a.x-b.x);
+        const key=i=>Math.min(i.cx,i.x+i.h*.8);   // 長い文字は右へはみ出すので、書き出しの位置で列を決める
+        const L=body.filter(i=>key(i)>=cols[k][0]&&key(i)<cols[k][1]&&!(k==='room'&&isLevel(i.s))).sort((a,b)=>b.y-a.y||a.x-b.x);
         const out=[];let cur=null;
         for(const i of L){ if(cur&&cur.yb-i.y<i.h*1.9){cur.items.push(i);cur.yb=i.y}else{cur={items:[i],yt:i.y,yb:i.y};out.push(cur)} }
         cells[k]=out.map(o=>{const lines=[];for(const i of o.items){const l=lines.find(l=>Math.abs(l.y-i.y)<2);l?l.t.push(i):lines.push({y:i.y,t:[i]})}
-          return {y:(o.yt+o.yb)/2,text:lines.sort((a,b)=>b.y-a.y).map(l=>l.t.sort((a,b)=>a.x-b.x).map(i=>i.s).join('')).join(' ').trim()}});
+          return {y:(o.yt+o.yb)/2,items:o.items,text:lines.sort((a,b)=>b.y-a.y).map(l=>l.t.sort((a,b)=>a.x-b.x).map(i=>i.s).join('')).join(' ').trim()}});
       }
       const near=(arr,y,lim)=>{let b=null,d=lim;for(const c of arr){const dd=Math.abs(c.y-y);if(dd<d){d=dd;b=c}}return b?b.text:''};
       for(const sc of cells.spec){
-        entries.push({room:near(cells.room,sc.y,24)||'（部屋名なし）',spec:sc.text,maker:near(cells.maker,sc.y,20),color:near(cells.color,sc.y,20),where:'PDF '+p+'ページ'});
+        const toks=sc.items.map(i=>({s:i.s,b:nb(i.x,i.y-i.h*.25,i.x+i.w,i.y+i.h*.85)}));
+        const top=Math.min(...toks.map(t=>t.b[1])),bot=Math.max(...toks.map(t=>t.b[3])),cx=nb(cols.spec[0],sc.y,cols.spec[1],sc.y);
+        entries.push({room:near(cells.room,sc.y,24)||'（部屋名なし）',spec:sc.text,maker:near(cells.maker,sc.y,20),color:near(cells.color,sc.y,20),where:'PDF '+p+'ページ',
+          pos:{p,toks,cell:[cx[0],top,cx[2],bot]}});
       }
     }
     const tl=it.filter(i=>/邸/.test(i.s)).sort((a,b)=>b.y-a.y)[0];
