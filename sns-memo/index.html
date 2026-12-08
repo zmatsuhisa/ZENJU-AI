@@ -359,6 +359,56 @@ html.lenis,html.lenis body{height:auto}
 .gs .sh h2{overflow:hidden;padding-bottom:.06em}
 #spark{position:fixed;inset:0;width:100vw;height:100vh;z-index:250;pointer-events:none}
 .mg{will-change:transform}
+
+/* ── 精度の見直し ── */
+/* 押せる範囲：見た目は小さくても指の当たる範囲は44px前後に */
+.hctr button{position:relative;display:grid;place-items:center}.hctr button::after{content:"";position:absolute;inset:-6px}
+.ftg::before{content:"";position:absolute;inset:-10px -7px}
+.fsg{min-height:40px}
+.tbar2 button .ic{width:24px;height:24px}.tbar2 .big .ic{width:30px;height:30px}
+.dx .ic{width:20px;height:20px}
+/* 0件になるタグは薄く（押すと0件になると先に分かる） */
+.ftg.z{opacity:.36}
+/* 横に続くタグ列：右端を薄くして、続きがあると分かるように */
+.ftl{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+/* 注意を奪い続けない：NEWの点滅は4回で止める */
+.newt::before{animation-iteration-count:4}
+/* 文字の組み：数字は桁幅をそろえ、和文の見出しは詰め、約物は行頭で半角に */
+body{font-kerning:normal;font-optical-sizing:auto;text-spacing-trim:trim-start;hanging-punctuation:allow-end}
+h1,h2,h3,.cd h3,.sc .band h3,.srow b{font-feature-settings:"palt" 1}
+#wCount b,.ftg sup,.fsg i,#hNum,#ckn,#tcnt,#tdCount,.ring text{font-variant-numeric:tabular-nums}
+#wCount b{display:inline-block;min-width:1.15em;text-align:right}
+/* 画面の行き来に方向を：右のタブへは右から、左のタブへは左から */
+html[data-dir=fwd]::view-transition-new(root){animation:.36s var(--ease) both vtR}
+html[data-dir=back]::view-transition-new(root){animation:.36s var(--ease) both vtL}
+@keyframes vtR{from{opacity:0;transform:translateX(28px)}}
+@keyframes vtL{from{opacity:0;transform:translateX(-28px)}}
+/* 確認度：どこまで信じてよいかを本文の前に */
+.trust{margin:14px 0 4px;padding:12px 14px;border-radius:14px;font-size:13.5px;line-height:1.7;background:#fff4d6;color:#5c4400}
+.trust b{display:block;font-size:12px;letter-spacing:.04em;margin-bottom:2px}
+.trust.v1{background:#e8f0ff;color:#1d3a7a}.trust.v2{background:#e3f6ea;color:#14532d}
+/* 文字の大きさ（詳細だけ拡大） */
+.dt .db{zoom:var(--fs,1)}
+.fsz{display:flex;align-items:center;gap:4px;margin:10px 0 0;font-size:12.5px;color:var(--mute)}
+.fsz span{margin-right:4px}
+.fsz button{min-height:32px;padding:0 12px;border:0;border-radius:999px;background:rgba(0,0,0,.05);color:var(--ink);font-size:12.5px;font-weight:650;cursor:pointer}
+.fsz button[aria-pressed=true]{background:var(--ink);color:#fff}
+/* 関連するメモ */
+.rel{display:grid;gap:4px;margin-top:6px}
+.rel .srow{background:rgba(255,255,255,.6)}
+/* 検索：一致した語と、どこに出てくるか */
+mark{background:#ffe680;color:inherit;border-radius:3px;padding:0 1px}
+.srow em{display:block;font-style:normal;font-size:12.5px;line-height:1.55;color:#48484a;margin:2px 0}
+/* 仕分けの手がかり（事実だけ） */
+.hints{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.hints i{font-style:normal;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(0,0,0,.06);color:#3a3a3c}
+/* 自動化の度合いを選ぶ */
+.opt{display:flex;gap:8px;align-items:center;margin:14px 0 0;font-size:13.5px;min-height:44px;cursor:pointer}
+.opt input{width:20px;height:20px;accent-color:var(--blue)}
+/* いまのモードを常に見せる */
+.pmbar{position:fixed;top:0;left:0;right:0;z-index:40;border:0;padding:6px 12px calc(6px);padding-top:calc(6px + env(safe-area-inset-top));background:var(--ink);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer}
+body.pm .hd{top:40px}
+.nojs{padding:24px;text-align:center}
 </style>
 <style>
 svg.fig{width:100%;height:auto;display:block;color:var(--ink);font-family:"Noto Sans JP",sans-serif}
@@ -390,6 +440,8 @@ svg.fig{width:100%;height:auto;max-height:100%}
 <body data-v="home">
 <div id="sp" aria-hidden="true"><span class="w"><b class="wl">Lens</b><i></i><i></i><i></i><i></i></span></div>
 <script>try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("gs");if(sessionStorage.getItem("lensSp")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("nosp")}catch{/* 保存できない環境では毎回表示 */}</script>
+<noscript><p class="nojs">このページはJavaScriptを使います。ブラウザの設定でJavaScriptをオンにしてください。</p></noscript>
+<button type="button" class="pmbar" id="pmBar" hidden>人に見せるモード中（自分のメモ・状態を隠しています）　タップで解除</button>
 <header class="hd glass">
  <button type="button" class="logo" id="logo" aria-label="Lens ホームへ"><span class="lw"><span style="--k:0">L</span><span style="--k:1">e</span><span style="--k:2">n</span><span style="--k:3">s</span></span><span class="afr" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
  <div class="hr">
@@ -401,7 +453,7 @@ svg.fig{width:100%;height:auto;max-height:100%}
 <section class="hero" id="hero" aria-label="新着">
  <div class="hsw">
   <div class="hs" id="hs"></div>
-  <div class="hctr glass"><button type="button" id="hPrev" aria-label="前の新着">‹</button><span id="hNum" aria-live="polite"></span><button type="button" id="hNext" aria-label="次の新着">›</button></div>
+  <div class="hctr glass"><button type="button" id="hPrev" aria-label="前の新着"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><span id="hNum" aria-live="polite"></span><button type="button" id="hNext" aria-label="次の新着"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
  </div>
 </section>
 
@@ -416,10 +468,10 @@ svg.fig{width:100%;height:auto;max-height:100%}
  <p class="tcount" id="tcnt"></p>
  <div class="deck" id="deck"></div>
  <div class="tbar2">
-  <button type="button" class="glass" id="tUndo" aria-label="1つ戻す" title="戻す（Z）">↺</button>
-  <button type="button" class="glass big bng" id="tNg" aria-label="見送り" title="見送り（←）">✕</button>
-  <button type="button" class="glass" id="tUp" aria-label="詳しく見る" title="詳しく（↑）">↑</button>
-  <button type="button" class="glass big bok" id="tOk" aria-label="試したい" title="試したい（→）">✓</button>
+  <button type="button" class="glass" id="tUndo" aria-label="1つ戻す" title="戻す（Z）"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button type="button" class="glass big bng" id="tNg" aria-label="見送り" title="見送り（←）"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button type="button" class="glass" id="tUp" aria-label="詳しく見る" title="詳しく（↑）"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  <button type="button" class="glass big bok" id="tOk" aria-label="試したい" title="試したい（→）"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button>
   <button type="button" class="glass" id="tLater" aria-label="あとで" title="あとで（↓）"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></button>
  </div>
  <p class="khint">右へ払う＝試したい　左へ払う＝見送り　上へ・タップ＝詳しく（キーボード ←→↑↓ / Z）</p>

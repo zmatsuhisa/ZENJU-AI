@@ -149,6 +149,13 @@ const isNew=i=>!i.custom&&prevMax>0&&i.no>prevMax;
 const VT=!!document.startViewTransition&&!RM;
 let state={},extra=[],db=null,dic=null,micT=null,openId=null,view="home",tq=[],tUndo=[],heroIntro=true,toastTm=0;
 let f={st:null,tag:null,fav:false,claude:false};
+/* 触覚：対応端末だけ（iPhoneのSafariは非対応のため何も起きない） */
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch{/* 非対応 */}};
+/* 自分で決める設定（自動化の度合い・文字の大きさ） */
+let pref={autoSt:true,fs:1};try{Object.assign(pref,JSON.parse(localStorage.getItem("lensPref")||"{}"))}catch{/* 保存不可 */}
+const savePref=()=>{try{localStorage.setItem("lensPref",JSON.stringify(pref))}catch{/* 保存不可 */}};
+/* 保存先に届いていない変更（通信が戻ったら送り直す） */
+let pend={};try{pend=JSON.parse(localStorage.getItem("snsPending")||"{}")}catch{/* 保存不可 */}
 try{const s=JSON.parse(localStorage.getItem("lensF")||"null");if(s)Object.assign(f,s)}catch{/* 失敗しても続行 */}
 try{state=JSON.parse(localStorage.getItem("snsState")||"{}")}catch{/* 失敗しても続行 */}
 try{extra=JSON.parse(localStorage.getItem("snsExtra")||"[]")}catch{/* 失敗しても続行 */}
@@ -217,8 +224,10 @@ function list(){
  return r.sort(byNew);
 }
 function renderChips(){
- const cnt={};all().forEach(i=>i.tags.forEach(t=>cnt[t]=(cnt[t]||0)+1));
- const ts=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);
+ /* タグの件数は「ほかの絞り込みをかけた中で」数える。0件のタグは薄く */
+ const cnt={},base=all().filter(i=>(!f.st||stOf(i.id)===f.st)&&(!f.fav||state[i.id]?.fav)&&(!f.claude||isClaude(i)));
+ all().forEach(i=>i.tags.forEach(t=>{if(!(t in cnt))cnt[t]=0}));base.forEach(i=>i.tags.forEach(t=>cnt[t]++));
+ const ts=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b));
  const sc=STS.map(s=>({s,n:all().filter(i=>stOf(i.id)===s.k).length}));
  const S=(k,label,on,extra="")=>`<button type="button" class="fsg${on?" on":""}" data-k="${esc(k)}" aria-pressed="${on}"${extra}>${label}</button>`;
  const T=(k,label,n,on,cls="")=>`<button type="button" class="ftg${cls}${on?" on":""}" data-k="${esc(k)}" aria-pressed="${on}">${label}<sup>${n}</sup></button>`;
@@ -226,30 +235,38 @@ function renderChips(){
  $("chips").innerHTML=`<div class="fseg">`+S("all","すべて",!f.st&&!f.fav)+S("fav",`<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`,f.fav,' data-own aria-label="お気に入り"')
   +sc.map(x=>S("st:"+x.s.k,`<span class="d" style="--c:${x.s.c}"></span>${x.s.n}<i>${x.n}</i>`,f.st===x.s.k,' data-own')).join("")+`</div>`
   +`<div class="ftl">`+T("claude",`<svg class="ic spk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6 6 18"/></svg>Claudeで使う`,all().filter(isClaude).length,f.claude," cl")
-  +ts.map(t=>T("tag:"+t,`#${esc(t)}`,cnt[t],f.tag===t)).join("")+`</div>`;
+  +ts.map(t=>T("tag:"+t,`#${esc(t)}`,cnt[t],f.tag===t,cnt[t]||f.tag===t?"":" z")).join("")+`</div>`;
 }
 function renderWall(all=false){
- const r=list(),w=$("wall"),tt=f.claude?"Claudeで使う":f.st?SM[f.st].n:f.tag?"#"+f.tag:f.fav?"お気に入り":"すべてのメモ";
+ const r=list(),w=$("wall"),tt=[f.fav&&"お気に入り",f.st&&SM[f.st].n,f.claude&&"Claudeで使う",f.tag&&"#"+f.tag].filter(Boolean).join(" · ")||"すべてのメモ";
  if($("wTitle").textContent!==tt){if(M.title)M.title($("wTitle"),tt);else $("wTitle").textContent=tt}
  const cb=$("wCount").querySelector("b"),c0=cb?+cb.textContent:0;
  $("wCount").innerHTML=`<b>${M.count?c0:r.length}</b>件`;if(M.count)M.count($("wCount").querySelector("b"),c0,r.length);
+ const an=all?null:anchorGet(w);
  w.innerHTML=r.length?r.map(i=>{const s=SM[stOf(i.id)],st=state[i.id]||{};
   return `<button type="button" class="cd${all||seen.has(i.id)?" in":""}" data-id="${esc(i.id)}" data-flip-id="${esc(i.id)}" style="--c:${s.c}" aria-label="${esc(i.t)}">${ph(i)}<span class="badge" data-own><span class="d"></span>${s.n}</span>${st.fav?'<span class="star" data-own aria-label="お気に入り"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span>':""}${isNew(i)?'<span class="newt">NEW</span>':""}<span class="shine"></span><span class="band glass"><span class="m">${esc(nm(i))} · ${md(i.rec)} · ${esc(i.sns)}</span><h3>${esc(i.t)}</h3></span></button>`}).join("")
   :`<p class="empty">条件に合うメモはありません。<br><button type="button" class="btn sub" data-k="all" style="margin-top:12px">絞り込みを外す</button></p>`;
- w.querySelectorAll(".cd:not(.in)").forEach(c=>rio.observe(c));markLoaded(w);watchFrames(w);
+ w.querySelectorAll(".cd:not(.in)").forEach(c=>rio.observe(c));markLoaded(w);watchFrames(w);anchorSet(w,an);
 }
+function anchorGet(w){if(view!=="home"&&view!=="list")return null;for(const c of w.querySelectorAll(".cd")){const t=c.getBoundingClientRect().top;if(t>=60)return{id:c.dataset.id,t}}return null}
+function anchorSet(w,a){if(!a)return;const c=w.querySelector(`.cd[data-id="${CSS.escape(a.id)}"]`);if(!c)return;const d=c.getBoundingClientRect().top-a.t;if(Math.abs(d)>1)M.goto(scrollY+d)}
 function onChip(e){const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
  if(k==="all")f={st:null,tag:null,fav:false,claude:false};
  else if(k==="fav")f.fav=!f.fav;else if(k==="claude")f.claude=!f.claude;
  else if(k.startsWith("st:")){const v=k.slice(3);f.st=f.st===v?null:v}
  else if(k.startsWith("tag:")){const v=k.slice(4);f.tag=f.tag===v?null:v}
- seen.clear();try{localStorage.setItem("lensF",JSON.stringify(f))}catch{/* 失敗しても続行 */}
+ seen.clear();buzz(6);try{localStorage.setItem("lensF",JSON.stringify(f))}catch{/* 失敗しても続行 */}
  const top=$("wallSec").getBoundingClientRect().top+scrollY-60;
  if(M.flip&&scrollY<=top+40)M.flip(()=>{renderChips();renderWall(true)});
  else{renderChips();renderWall();if(scrollY>top)M.goto(top)}
 }
 $("chips").onclick=onChip;$("wall").addEventListener("click",e=>{if(e.target.closest(".empty [data-k]"))return onChip(e);const c=e.target.closest(".cd");if(c)openFrom(c,c.dataset.id)});
 
+/* 先読み：0.12秒とどまったら（意図のあるホバー）、または押した瞬間に詳細の画像を読み始める */
+const pre=new Set();
+function prefetch(id){if(pre.has(id))return;pre.add(id);const i=byId(id);if(!i)return;ims(i).slice(0,2).forEach(u=>{const m=new Image();m.decoding="async";m.src=u})}
+{let ht=0;const on=e=>{const c=e.target.closest("[data-id]");clearTimeout(ht);if(c)ht=setTimeout(()=>prefetch(c.dataset.id),120)};
+ ["wall","hs","sres","tdl"].forEach(k=>{$(k).addEventListener("pointerover",on,{passive:true});$(k).addEventListener("pointerdown",e=>{const c=e.target.closest("[data-id]");if(c)prefetch(c.dataset.id)},{passive:true})})}
 /* 手に取れるカード：指・マウスの位置で傾き、光が動く */
 let tc=null;
 function tilt(c,e){const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
@@ -285,15 +302,24 @@ function render(){
 /* ---------- 画面の切り替え（ふわっと） ---------- */
 function movePill(){const b=document.querySelector('.tabbar [aria-current=page]'),p=$("pill");if(!b||!p)return;if(M.pill)return M.pill(p,b.offsetLeft,b.offsetWidth);p.style.width=b.offsetWidth+"px";p.style.transform=`translateX(${b.offsetLeft}px)`}
 addEventListener("resize",movePill);
-function setView(v){
+const ORDER=["home","list","tri","todo"],vs={};
+try{Object.assign(vs,JSON.parse(sessionStorage.getItem("lensVS")||"{}"))}catch{/* 保存不可 */}
+const keepPos=()=>{vs[view]=scrollY;try{sessionStorage.setItem("lensVS",JSON.stringify(vs));localStorage.setItem("lensV",view)}catch{/* 保存不可 */}};
+addEventListener("pagehide",keepPos);document.addEventListener("visibilitychange",()=>{if(document.hidden)keepPos()});
+function setView(v,first){
  if(v==="search")return openSearch();
+ if(!first&&v===view){M.goto(0);return}
+ if(!first)keepPos();
+ document.documentElement.dataset.dir=ORDER.indexOf(v)<ORDER.indexOf(view)?"back":"fwd";
  const go=()=>{view=v;document.body.dataset.v=v;document.querySelectorAll(".tabbar [data-v]").forEach(b=>b.dataset.v===v?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));movePill();
-  M.goto(0);document.body.classList.remove("hdh");
+  document.body.classList.remove("hdh");
   if(v==="home")renderHero();if(v==="todo")renderTodo();if(v==="tri")startTri();
-  if(v==="list"||v==="home"){seen.clear();renderWall()}};
- if(!VT)return go();
+  if(v==="list"||v==="home"){seen.clear();renderWall()}
+  const y=vs[v]||0;M.goto(y);if(y)requestAnimationFrame(()=>M.goto(y));
+  try{localStorage.setItem("lensV",v)}catch{/* 保存不可 */}};
+ if(!VT||first)return go();
  const tb=$("tabbar");tb.style.viewTransitionName="tb";
- const t=document.startViewTransition(go);t.ready.catch(()=>{});t.finished.finally(()=>{tb.style.viewTransitionName=""});
+ const t=document.startViewTransition(go);t.ready.catch(()=>{});t.finished.finally(()=>{tb.style.viewTransitionName="";delete document.documentElement.dataset.dir});
 }
 $("tabbar").onclick=e=>{const b=e.target.closest("[data-v]");if(b)setView(b.dataset.v)};
 $("logo").onclick=()=>setView("home");
@@ -302,7 +328,8 @@ $("logo").onclick=()=>setView("home");
 let ly=scrollY;addEventListener("scroll",()=>{const y=scrollY;if(Math.abs(y-ly)<6)return;document.body.classList.toggle("hdh",y>ly&&y>90);ly=y},{passive:true});
 
 /* 見せるモード */
-$("pmBtn").onclick=()=>{const on=!document.body.classList.contains("pm");document.body.classList.toggle("pm",on);$("pmBtn").setAttribute("aria-pressed",on);toast(on?"自分用の情報（お気に入り・メモ・状態）を隠しました":"自分用の情報を表示しました")};
+$("pmBar").onclick=()=>$("pmBtn").click();
+$("pmBtn").onclick=()=>{const on=!document.body.classList.contains("pm");$("pmBar").hidden=!on;document.body.classList.toggle("pm",on);$("pmBtn").setAttribute("aria-pressed",on);toast(on?"自分用の情報（お気に入り・メモ・状態）を隠しました":"自分用の情報を表示しました")};
 
 /* ---------- 通知（取り消し付き） ---------- */
 function toast(msg,undoFn){const t=$("toast");$("toastT").textContent=msg;$("toastU").hidden=!undoFn;t.classList.toggle("nob",!undoFn);
@@ -316,20 +343,26 @@ function openFrom(el,id){
  const t=document.startViewTransition(()=>{m.style.viewTransitionName="";openDetail(id,true);const g=$("dt").querySelector(".fg");if(g)g.style.viewTransitionName="pimg"});
  t.ready.catch(()=>{});t.finished.finally(()=>{const g=$("dt").querySelector(".fg");if(g)g.style.viewTransitionName="";$("dt").classList.remove("vtm")});
 }
+let opener=null;
+const BG=()=>document.querySelectorAll("header.hd,#hero,#wallSec,#triV,#todoV,#tabbar");
+const bgInert=on=>BG().forEach(e=>{e.inert=on});
+function related(i){const tg=new Set(i.tags);return all().filter(x=>x.id!==i.id).map(x=>({x,s:x.tags.filter(t=>tg.has(t)).length+(isClaude(x)&&isClaude(i)?.5:0)})).filter(o=>o.s>=1).sort((a,b)=>b.s-a.s||byNew(a.x,b.x)).slice(0,4).map(o=>o.x)}
 function openDetail(id,vt){
- const i=byId(id);if(!i)return;openId=id;const d=dp(i),a=ims(i),g=figOf(i),dt=$("dt");
+ const i=byId(id);if(!i)return;if(!openId||openId==="__add")opener=opener||document.activeElement;openId=id;const d=dp(i),a=ims(i),g=figOf(i),dt=$("dt");
  const sl=a.length?a:(!g&&cvOf(i)?[cvOf(i)]:[]);
  const slides=sl.map((s,k)=>`<div><img class="bk" src="${s}" alt="" aria-hidden="true" ${k?'loading="lazy"':""}><img class="fg" src="${s}" alt="投稿の画面 ${k+1}" ${k?'loading="lazy"':""}></div>`).join("")+(g?`<div><div class="figs">${g}</div></div>`:"");
  const n=sl.length+(g?1:0);
  const L=(x,c)=>x&&x.length?`<ul class="pts ${c||""}">${x.map(y=>`<li>${esc(y)}</li>`).join("")}</ul>`:"";
- dt.innerHTML=`<button type="button" class="dx glass" id="dx" aria-label="閉じる">✕</button>
+ dt.innerHTML=`<button type="button" class="dx glass" id="dx" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
  <div class="dg">${n?`<div class="dgs" id="dgs">${slides}</div>`:`<div class="dgs"><div><span class="fallback" style="position:static;width:100%;height:100%"><b class="big">${esc(nm(i))}</b></span></div></div>`}
   ${n>1?`<div class="gdots glass" id="gd">${Array.from({length:n},(_,k)=>`<i class="${k?"":"on"}"></i>`).join("")}</div>`:""}
   ${a.length>1?`<span class="gcap glass">元動画の場面${g?"＋図解":""}</span>`:g&&a.length?`<span class="gcap glass">写真＋図解</span>`:""}</div>
  <div class="db">
   <div class="meta"><span>${esc(nm(i))}</span><span>${esc(i.sns)}</span><span>@${esc(i.a)}</span><span>受信 ${esc(i.rec)}</span></div>
   <h1>${esc(i.t)}</h1>
-  <div class="tg">${i.tags.map(t=>`<span>#${esc(t)}</span>`).join("")}<span>${VL[i.v]||VL[0]}</span></div>
+  <div class="tg">${i.tags.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>
+  ${i.custom?"":`<p class="trust v${i.v|0}"><b>${VL[i.v]||VL[0]}</b>${["元の投稿とはまだ照らし合わせていないまとめです。数値や手順は、使う前に元の投稿で確かめてください。","動画の場面から作ったまとめです。音声や細かい設定は読み取れていない場合があります。","元の投稿と照らし合わせて確認したまとめです。"][i.v|0]}</p>`}
+  <div class="fsz" role="group" aria-label="文字の大きさ"><span>文字</span>${[[1,"標準"],[1.15,"大"],[1.3,"特大"]].map(([v,l])=>`<button type="button" data-fs="${v}" aria-pressed="${pref.fs===v}">${l}</button>`).join("")}</div>
   ${d?`<h3>どんな投稿か</h3><p class="lead">${esc(d.what)}</p>
   <h3>要点</h3>${L(d.points)}
   ${d.steps&&d.steps.length?`<h3>手順 <small id="ckn"></small></h3><ul class="ck" id="ck"></ul>`:""}
@@ -338,8 +371,13 @@ function openDetail(id,vt){
   ${d.url?`<a class="src" href="${esc(d.url)}" target="_blank" rel="noopener">元の投稿を開く ↗</a>`:""}`
   :`<h3>まとめ</h3><p class="lead">${esc(i.sum)}</p><h3>使いどころ</h3><p class="lead">${esc(i.use)}</p>`}
   <section class="own" id="own" data-own></section>
+  ${(r=>r.length?`<h3>関連するメモ</h3><div class="rel">${r.map(x=>`<button type="button" class="srow" data-rel="${esc(x.id)}"><span class="thm">${ph(x)}</span><span><b>${esc(x.t)}</b><small>${x.tags.filter(t=>i.tags.includes(t)).map(t=>"#"+esc(t)).join(" ")}</small></span></button>`).join("")}</div>`:"")(related(i))}
  </div>`;
- dt.classList.toggle("vtm",!!vt);dt.classList.add("open");dt.scrollTop=0;
+ dt.classList.toggle("vtm",!!vt);dt.classList.add("open");dt.scrollTop=0;dt.style.setProperty("--fs",pref.fs);bgInert(true);
+ try{if(location.hash!=="#"+id)history.replaceState(null,"","#"+id)}catch{/* 変えられない環境 */}
+ dt.querySelector(".fsz").onclick=e=>{const b=e.target.closest("[data-fs]");if(!b)return;pref.fs=+b.dataset.fs;savePref();dt.style.setProperty("--fs",pref.fs);dt.querySelectorAll("[data-fs]").forEach(x=>x.setAttribute("aria-pressed",x===b))};
+ const rl=dt.querySelector(".rel");if(rl)rl.onclick=e=>{const b=e.target.closest("[data-rel]");if(b)openDetail(b.dataset.rel)};
+ markLoaded(dt);
  paintCk(id);paintOwn(id);
  $("dx").onclick=closeDetail;
  const gs=$("dgs");if(gs&&$("gd"))gs.addEventListener("scroll",()=>{const k=Math.round(gs.scrollLeft/gs.clientWidth);$("gd").querySelectorAll("i").forEach((x,j)=>x.classList.toggle("on",j===k))},{passive:true});
@@ -350,23 +388,30 @@ function paintCk(id){
  ul.innerHTML=s.map((x,k)=>`<li><button type="button" class="${c.includes(k)?"on":""}" data-k="${k}" aria-pressed="${c.includes(k)}"><span class="o"></span><span class="t">${esc(x)}</span></button></li>`).join("");
  $("ckn").textContent=`${c.filter(k=>k<s.length).length} / ${s.length} 完了`;
  ul.onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=+b.dataset.k,prev=ckOf(id).slice(),on=prev.includes(k);
-  const nx=on?prev.filter(x=>x!==k):prev.concat(k);const patch={ck:nx};if(!on&&stOf(id)==="todo")patch.st="try";
-  const pst=stOf(id);save(id,patch);toast(on?"チェックを外しました":"チェックしました",()=>save(id,{ck:prev,st:pst}))};
+  const nx=on?prev.filter(x=>x!==k):prev.concat(k);const patch={ck:nx},auto=!on&&pref.autoSt&&stOf(id)==="todo";if(auto)patch.st="try";
+  const pst=stOf(id);buzz(on?4:10);save(id,patch);toast(on?"チェックを外しました":auto?"チェックしました。「試したい」に移しました":"チェックしました",()=>save(id,{ck:prev,st:pst}))};
 }
+function draftOf(id){try{const v=JSON.parse(localStorage.getItem("lensDraft")||"{}")[id];return v==null?null:v}catch{return null}}
+function draftSet(id,v){try{const o=JSON.parse(localStorage.getItem("lensDraft")||"{}");if(v==null)delete o[id];else o[id]=v;localStorage.setItem("lensDraft",JSON.stringify(o))}catch{/* 保存不可 */}}
 function paintOwn(id){
  const o=$("own");if(!o||openId!==id)return;const i=byId(id),st=state[id]||{};
  o.innerHTML=`<h4>状態</h4><div class="fseg" id="seg">${STS.map(s=>`<button type="button" data-k="${s.k}" class="${stOf(id)===s.k?"on":""}" style="--c:${s.c}" aria-pressed="${stOf(id)===s.k}"><span class="d"></span>${s.n}</button>`).join("")}</div>
  <div class="row"><button type="button" class="btn sub" id="favB" aria-pressed="${!!st.fav}">${st.fav?`<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg> お気に入り`:`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg> お気に入りに追加`}</button></div>
- <h4>自分メモ（試した結果・次にやること）</h4><textarea id="memo" placeholder="例：GRANOSのボタンで試す。12/10までに。">${esc(st.memo||"")}</textarea>
+ <h4>自分メモ（試した結果・次にやること）</h4><textarea id="memo" placeholder="例：GRANOSのボタンで試す。12/10までに。">${esc(draftOf(id)??st.memo??"")}</textarea><p class="note" id="drN">${draftOf(id)!=null&&draftOf(id)!==(st.memo||"")?"保存していない下書きがあります":""}</p>
  <div class="row"><button type="button" class="btn" id="saveM">メモを保存</button><button type="button" class="btn sub mic" id="micM" ${dic?"":"hidden"}><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> 声で入力</button>${i.custom?`<button type="button" class="btn sub" id="delB">このメモを削除</button>`:""}</div>
+ <label class="opt"><input type="checkbox" id="autoSt" ${pref.autoSt?"checked":""}> 手順にチェックしたら、自動で「試したい」に移す</label>
  <p class="note">${db?"状態・メモ・チェックはこのページに保存され、どの端末から開いても同じ内容が見られます。":"いまは保存先に接続できないため、この端末のブラウザにだけ保存しています。"}</p>`;
  $("seg").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;const prev=stOf(id);if(prev===b.dataset.k)return;save(id,{st:b.dataset.k});toast(`「${SM[b.dataset.k].n}」にしました`,()=>save(id,{st:prev}))};
  $("favB").onclick=()=>{const p=!!st.fav;save(id,{fav:!p});toast(p?"お気に入りから外しました":"お気に入りに追加しました",()=>save(id,{fav:p}))};
- $("saveM").onclick=()=>{const p=st.memo||"";save(id,{memo:$("memo").value});toast("メモを保存しました",()=>save(id,{memo:p}))};
+ $("saveM").onclick=()=>{const p=st.memo||"";draftSet(id,null);$("drN").textContent="";save(id,{memo:$("memo").value});toast("メモを保存しました",()=>save(id,{memo:p}))};
+ $("memo").oninput=()=>{draftSet(id,$("memo").value);$("drN").textContent="下書きを自動で残しています（保存するまで他の端末には出ません）"};
+ $("autoSt").onchange=e=>{pref.autoSt=e.target.checked;savePref()};
  if($("micM"))$("micM").onclick=e=>mic(e.currentTarget,()=>$("memo").value,t=>{$("memo").value=t});
  if(i.custom)$("delB").onclick=async()=>{if(!confirm("このメモを削除しますか？"))return;if(db){try{await db.doc("items/"+id).delete()}catch{/* 失敗しても続行 */}}extra=extra.filter(x=>x.id!==id);persistLocal();closeDetail();render()};
 }
-function hideDetail(){const dt=$("dt");dt.classList.remove("open","vtm");dt.innerHTML="";openId=null;if(view==="tri"){tq=tq.filter(id=>stOf(id)==="todo");drawTri()}if(view==="todo")renderTodo()}
+function hideDetail(){const dt=$("dt");dt.classList.remove("open","vtm");dt.innerHTML="";openId=null;if(!$("so").classList.contains("open"))bgInert(false);
+ try{if(location.hash)history.replaceState(null,"",location.pathname+location.search)}catch{/* 変えられない環境 */}
+ if(opener&&opener.isConnected)opener.focus({preventScroll:true});opener=null;if(view==="tri"){tq=tq.filter(id=>stOf(id)==="todo");drawTri()}if(view==="todo")renderTodo()}
 function closeDetail(){
  const id=openId,g=$("dt").querySelector(".fg");
  const tgt=[...document.querySelectorAll(`[data-id="${CSS.escape(id||"")}"] img.ph`)].find(m=>{const r=m.getBoundingClientRect();return r.width&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth&&!m.closest(".dt")});
@@ -377,71 +422,105 @@ function closeDetail(){
 
 /* ---------- 検索 ---------- */
 const SUG=["Claude","動画","建築","UI","スキル","屋根","デザイン","ツール"];
-function openSearch(){const s=$("so");s.classList.add("open");$("sug").innerHTML=SUG.map(t=>`<button type="button" class="chip" data-q="${t}">${t}</button>`).join("");runSearch();setTimeout(()=>$("q").focus(),30)}
-function closeSearch(){$("so").classList.remove("open");if(!openId)if(dic&&micT)dic.stop().catch(()=>{})}
+function openSearch(){if(!openId)opener=document.activeElement;bgInert(true);const s=$("so");s.classList.add("open");$("sug").innerHTML=SUG.map(t=>`<button type="button" class="chip" data-q="${t}">${t}</button>`).join("");runSearch();setTimeout(()=>$("q").focus(),30)}
+function closeSearch(){$("so").classList.remove("open");if(!openId){bgInert(false);if(opener&&opener.isConnected)opener.focus({preventScroll:true});opener=null}if(!openId)if(dic&&micT)dic.stop().catch(()=>{})}
 function runSearch(){
  const q=$("q").value.trim().toLowerCase();
  const r=q?all().filter(i=>[i.t,i.a,i.sum,i.use,i.tags.join(" "),state[i.id]?.memo||"",(d=>d?[d.what,...(d.points||[]),...(d.use||[]),...(d.steps||[])].join(" "):"")(dp(i))].join(" ").toLowerCase().includes(q)).sort(byNew):[];
  $("sHint").textContent=q?`${r.length}件`:"キーワードを入れるか、下から選んでください（⌘K でいつでも検索）";
- $("sres").innerHTML=r.map(i=>`<button type="button" class="srow" data-id="${esc(i.id)}"><span class="thm">${ph(i)}</span><span><b>${esc(i.t)}</b><small>${esc(nm(i))} · @${esc(i.a)} · ${SM[stOf(i.id)].n}</small></span></button>`).join("");
+ const hl=t=>{const e=esc(t);if(!q)return e;const qe=esc(q).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");return e.replace(new RegExp(qe,"gi"),m=>`<mark>${m}</mark>`)};
+ const snip=i=>{if(!q||i.t.toLowerCase().includes(q))return "";const d=dp(i),src=[i.sum,state[i.id]?.memo,d&&d.what,...(d?.points||[]),...(d?.steps||[]),...(d?.use||[])].filter(Boolean).find(x=>x.toLowerCase().includes(q));if(!src)return "";const k=src.toLowerCase().indexOf(q),a=Math.max(0,k-18);return `<em>${a?"…":""}${hl(src.slice(a,k+q.length+26))}…</em>`};
+ $("sres").innerHTML=r.map(i=>`<button type="button" class="srow" data-id="${esc(i.id)}"><span class="thm">${ph(i)}</span><span><b>${hl(i.t)}</b>${snip(i)}<small>${esc(nm(i))} · @${hl(i.a)} · ${SM[stOf(i.id)].n}</small></span></button>`).join("");
  markLoaded($("sres"));
 }
 $("q").oninput=runSearch;$("soX").onclick=closeSearch;
 $("sug").onclick=e=>{const b=e.target.closest("[data-q]");if(b){$("q").value=b.dataset.q;runSearch()}};
-$("sres").onclick=e=>{const b=e.target.closest(".srow");if(b)openDetail(b.dataset.id)};
+$("sres").onclick=e=>{const b=e.target.closest(".srow");if(b){opener=b;openDetail(b.dataset.id)}};
 $("so").addEventListener("click",e=>{if(e.target===$("so")||e.target.classList.contains("sbox"))closeSearch()});
 
 /* ---------- 仕分け ---------- */
 function startTri(){tq=all().filter(i=>stOf(i.id)==="todo").sort(byNew).map(i=>i.id);tUndo=[];drawTri()}
-function scHtml(i){return `${ph(i,true)}<span class="badge glass">${md(i.rec)} · ${esc(i.sns)}</span><span class="band glass"><span class="m">${esc(nm(i))} · @${esc(i.a)}</span><h3>${esc(i.t)}</h3><p>${esc(what(i))}</p></span><span class="stamp r">試したい</span><span class="stamp l">見送り</span>`}
+function scHtml(i){return `${ph(i,true)}<span class="badge glass">${md(i.rec)} · ${esc(i.sns)}</span><span class="band glass"><span class="m">${esc(nm(i))} · @${esc(i.a)}</span><h3>${esc(i.t)}</h3><p>${esc(what(i))}</p><span class="hints">${[steps(i).length?`手順${steps(i).length}つ`:"",isClaude(i)?"Claudeで使える":"",i.v===2?"内容確認済み":"要確認"].filter(Boolean).map(x=>`<i>${x}</i>`).join("")}</span></span><span class="stamp r">試したい</span><span class="stamp l">見送り</span>`}
 function drawTri(){
  const deck=$("deck");$("tcnt").textContent=tq.length?`未着手 残り ${tq.length}件`:"";
  if(!tq.length){deck.innerHTML=`<div class="tdone"><b>仕分け完了</b><span style="color:var(--mute)">未着手のメモはもうありません。</span><span><button type="button" class="btn" onclick="document.querySelector('.tabbar [data-v=todo]').click()">やることを見る</button></span></div>`;return}
  deck.innerHTML=tq.slice(0,2).map((id,k)=>`<div class="sc" data-id="${esc(id)}" style="z-index:${2-k};transform:${k?"scale(.955) translateY(14px)":"none"}">${scHtml(byId(id))}</div>`).join("");
  markLoaded(deck);drag(deck.querySelector(".sc"));
 }
+/* 仕分けの状態：idle（待ち）→ press（押した）→ drag（動かしている）→ fling（飛ばしている）→ idle */
+let tS="idle";const tBuf=[];
+const SLOP=8,IN=100,OUT=78;
 function drag(el){
- let sx=0,sy=0,dx=0,dy=0,t0=0,raf=0,down=false;
+ let sx=0,sy=0,dx=0,dy=0,raf=0,armed=0,hist=[],pid=null;
  const back=el.nextElementSibling,sr=el.querySelector(".stamp.r"),sl=el.querySelector(".stamp.l");
- const paint=()=>{raf=0;el.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/16}deg)`;const p=Math.min(Math.abs(dx)/90,1);sr.style.opacity=dx>0?p:0;sl.style.opacity=dx<0?p:0;el.style.outlineColor=dx>20?"var(--blue)":dx<-20?"var(--red)":"transparent";
+ /* ゴムバンド：上下に引くほど重くなる */
+ const rub=v=>Math.sign(v)*Math.pow(Math.abs(v),.82)*(v>0?.55:1);
+ const paint=()=>{raf=0;const ry=rub(dy);el.style.transform=`translate(${dx}px,${ry}px) rotate(${dx/16}deg)`;
+  /* ヒステリシス：入るのは100px、抜けるのは78px。境目でスタンプがちらつかない */
+  const a=dx>(armed===1?OUT:IN)?1:dx<-(armed===-1?OUT:IN)?-1:0;if(a!==armed){armed=a;if(a)buzz(8)}
+  const p=Math.min(Math.abs(dx)/IN,1);sr.style.opacity=dx>0?(armed===1?1:p*.6):0;sl.style.opacity=dx<0?(armed===-1?1:p*.6):0;
+  el.style.outlineColor=armed===1?"var(--blue)":armed===-1?"var(--red)":"transparent";
   if(back){const q=Math.min(Math.hypot(dx,dy)/120,1);back.style.transform=`scale(${.955+.045*q}) translateY(${14-14*q}px)`}};
- const reset=()=>{el.style.transition="transform .6s cubic-bezier(.34,1.45,.55,1)";if(back)back.style.transition="transform .4s ease";dx=dy=0;paint()};
- el.onpointerdown=e=>{down=true;sx=e.clientX;sy=e.clientY;t0=performance.now();try{el.setPointerCapture(e.pointerId)}catch{/* 失敗しても続行 */}el.style.transition="none";if(back)back.style.transition="none"};
- el.onpointermove=e=>{if(!down)return;dx=e.clientX-sx;dy=e.clientY-sy;if(!raf)raf=requestAnimationFrame(paint)};
- el.onpointerup=el.onpointercancel=()=>{if(!down)return;down=false;const dt=Math.max(1,performance.now()-t0),v=Math.abs(dx)/dt,vy=-dy/dt;
-  if(dx>100||(dx>40&&v>.6))return fling("try",dy,v);
-  if(dx<-100||(dx<-40&&v>.6))return fling("skip",dy,v);
-  if(dy<-110||(dy<-40&&vy>.6)||Math.hypot(dx,dy)<6){reset();return tDetail()}
+ const reset=()=>{el.style.transition="transform .55s cubic-bezier(.34,1.45,.55,1)";if(back)back.style.transition="transform .4s ease";dx=dy=0;armed=0;paint();tS="idle"};
+ /* 速度は直近80msの動きから測る（離す直前の勢いを引き継ぐ） */
+ const vel=()=>{const n=performance.now(),h=hist.filter(x=>n-x.t<80);if(h.length<2)return{vx:0,vy:0};const a=h[0],b=h[h.length-1],d=Math.max(1,b.t-a.t);return{vx:(b.x-a.x)/d,vy:(b.y-a.y)/d}};
+ el.onpointerdown=e=>{if(tS!=="idle"||e.button>0)return;tS="press";pid=e.pointerId;sx=e.clientX;sy=e.clientY;dx=dy=0;hist=[{x:sx,y:sy,t:performance.now()}];
+  try{el.setPointerCapture(e.pointerId)}catch{/* 失敗しても続行 */}el.style.transition="none";if(back)back.style.transition="none"};
+ el.onpointermove=e=>{if(e.pointerId!==pid||(tS!=="press"&&tS!=="drag"))return;const x=e.clientX-sx,y=e.clientY-sy;
+  /* 遊び：8px動くまではタップとみなす */
+  if(tS==="press"){if(Math.hypot(x,y)<SLOP)return;tS="drag"}
+  dx=x;dy=y;hist.push({x:e.clientX,y:e.clientY,t:performance.now()});if(hist.length>12)hist.shift();if(!raf)raf=requestAnimationFrame(paint)};
+ el.onpointerup=e=>{if(e.pointerId!==pid)return;pid=null;
+  if(tS==="press"){reset();return tDetail()}
+  if(tS!=="drag")return;const {vx,vy}=vel();
+  /* 方向の判定：横の勢いが勝てば左右、上への勢いが勝てば「詳しく」 */
+  const flickX=Math.abs(vx)>.55&&Math.abs(vx)>Math.abs(vy),flickUp=vy<-.55&&Math.abs(vy)>Math.abs(vx);
+  if(dx>IN||(dx>36&&flickX&&vx>0))return fling("try",rub(dy),Math.abs(vx));
+  if(dx<-IN||(dx<-36&&flickX&&vx<0))return fling("skip",rub(dy),Math.abs(vx));
+  if(dy<-110||(dy<-36&&flickUp)){reset();return tDetail()}
   reset()};
+ /* 取り消された（通知・ほかの操作に取られた）ときは何も決めずに戻す */
+ el.onpointercancel=e=>{if(e.pointerId!==pid)return;pid=null;if(tS==="press"||tS==="drag")reset()};
+ el.onlostpointercapture=()=>{if(pid!==null&&(tS==="press"||tS==="drag")){pid=null;reset()}};
 }
+function act(k){if(tS==="fling"){if(tBuf.length<3)tBuf.push(k);return}({try:()=>fling("try"),skip:()=>fling("skip"),up:tDetail,later,undo})[k]()}
 function fling(k,dy=0,v=0){
- const el=$("deck").querySelector(".sc[data-id]");if(!el||el.dataset.gone)return;el.dataset.gone=1;
+ const el=$("deck").querySelector(".sc[data-id]");if(!el||el.dataset.gone)return;el.dataset.gone=1;tS="fling";
  const id=el.dataset.id,dir=k==="try"?1:-1,ms=Math.round(Math.max(170,Math.min(330,330-v*120)));
  el.style.transition=`transform ${ms}ms cubic-bezier(.2,.75,.35,1),opacity ${ms}ms`;
  el.style.transform=`translate(${dir*(innerWidth*.9+220)}px,${dy}px) rotate(${dir*28}deg)`;el.style.opacity=".5";
  el.querySelector(dir>0?".stamp.r":".stamp.l").style.opacity=1;
  const back=el.nextElementSibling;if(back){back.style.transition=`transform ${ms}ms ease`;back.style.transform="none"}
- tUndo.push({id,prev:stOf(id)});tq.shift();try{navigator.vibrate&&navigator.vibrate(12)}catch{/* 失敗しても続行 */}
- save(id,{st:k});setTimeout(drawTri,ms);
+ const prev=stOf(id);tUndo.push({id,prev});tq.shift();buzz(12);
+ save(id,{st:k});toast(`「${SM[k].n}」に入れました`,()=>act("undo"));
+ setTimeout(()=>{tS="idle";drawTri();const n=tBuf.shift();if(n)act(n)},ms);
 }
-function later(){if(tq.length<2)return;tq.push(tq.shift());drawTri()}
-function undo(){const u=tUndo.pop();if(!u)return;save(u.id,{st:u.prev});tq.unshift(u.id);drawTri()}
+function later(){if(tq.length<2)return;tq.push(tq.shift());drawTri();toast("最後に回しました")}
+function undo(){if(tS==="fling")return;const u=tUndo.pop();if(!u)return;save(u.id,{st:u.prev});tq=tq.filter(x=>x!==u.id);tq.unshift(u.id);drawTri();toast("1つ戻しました")}
 function tDetail(){const el=$("deck").querySelector(".sc[data-id]");if(el)openDetail(el.dataset.id)}
-$("tOk").onclick=()=>fling("try");$("tNg").onclick=()=>fling("skip");$("tUp").onclick=tDetail;$("tLater").onclick=later;$("tUndo").onclick=undo;
+$("tOk").onclick=()=>act("try");$("tNg").onclick=()=>act("skip");$("tUp").onclick=()=>act("up");$("tLater").onclick=()=>act("later");$("tUndo").onclick=()=>act("undo");
 
 /* ---------- 保存 ---------- */
 function persistLocal(){try{localStorage.setItem("snsState",JSON.stringify(state));localStorage.setItem("snsExtra",JSON.stringify(extra))}catch{/* 失敗しても続行 */}}
+function savePend(){try{localStorage.setItem("snsPending",JSON.stringify(pend))}catch{/* 保存不可 */}}
+async function push(id){if(!db||!state[id])return;const doc=state[id];
+ try{await db.doc("state/"+id).set(doc);if(pend[id]&&pend[id]<=(doc.u||0)){delete pend[id];savePend()}}
+ catch{pend[id]=doc.u||Date.now();savePend()}}
+let flushing=false;
+async function flush(){if(!db||flushing)return;flushing=true;try{for(const id of Object.keys(pend))await push(id)}finally{flushing=false}
+ const n=Object.keys(pend).length;if(n)toast(`${n}件の変更がまだ保存先に届いていません。この端末には残っています`)}
+addEventListener("online",flush);
 async function save(id,patch){
- state[id]=Object.assign({},state[id],patch);persistLocal();render();
+ state[id]=Object.assign({},state[id],patch,{u:Date.now()});pend[id]=state[id].u;savePend();persistLocal();render();
  if(openId===id){paintCk(id);if(!("memo" in patch&&Object.keys(patch).length===1))paintOwn(id)}
- if(db){try{await db.doc("state/"+id).set(state[id])}catch{/* 失敗しても続行 */}}
+ await push(id);
 }
 
 /* ---------- 追加（今まで通りの入力欄） ---------- */
 function openAdd(){
  const next=Math.max(...all().map(i=>+i.no||0))+1,today=(d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`)(new Date());
  const dt=$("dt");openId="__add";
- dt.innerHTML=`<button type="button" class="dx glass" id="dx" aria-label="閉じる">✕</button><div class="db" style="padding-top:80px"><h1>メモを追加</h1>
+ dt.innerHTML=`<button type="button" class="dx glass" id="dx" aria-label="閉じる"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="db" style="padding-top:80px"><h1>メモを追加</h1>
  <form id="af" class="fm"><label for="a_t">テーマ</label><input type="text" id="a_t" required>
  <label for="a_a">投稿者（@なし）</label><input type="text" id="a_a">
  <label for="a_s">SNS</label><select id="a_s"><option>Instagram</option><option>X</option><option>Threads</option><option>TikTok</option><option>YouTube</option><option>その他</option></select>
@@ -451,13 +530,13 @@ function openAdd(){
  <label for="a_u">使いどころ</label><input type="text" id="a_u">
  <div class="row" style="margin-top:22px"><button class="btn" type="submit">追加する</button></div></form></div>`;
  dt.classList.add("open");$("dx").onclick=hideDetail;$("a_t").focus();
- $("af").onsubmit=async e=>{e.preventDefault();
+ $("af").onsubmit=async e=>{e.preventDefault();const sb=e.target.querySelector("[type=submit]");if(sb.disabled)return;sb.disabled=true;sb.textContent="追加しています…";
   const it={id:"c"+Date.now(),no:next,rec:today,post:$("a_p").value,t:$("a_t").value.trim(),a:$("a_a").value.trim().replace(/^@/,""),sns:$("a_s").value,tags:$("a_g").value.split(/[\s\u3000,、#]+/).filter(Boolean),v:0,sum:$("a_m").value.trim(),use:$("a_u").value.trim(),custom:1};
   if(!it.tags.length)it.tags=["未分類"];
   extra.push(it);persistLocal();if(db){try{await db.doc("items/"+it.id).set(it)}catch{/* 失敗しても続行 */}}
   render();openDetail(it.id);toast("メモを追加しました")};
 }
-$("addBtn").onclick=openAdd;
+$("addBtn").onclick=()=>{opener=$("addBtn");bgInert(true);openAdd()};
 
 /* ---------- 声 ---------- */
 function mic(btn,get,set){
@@ -474,7 +553,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){if($("dt").classList.contains("open"))openId==="__add"?hideDetail():closeDetail();else if($("so").classList.contains("open"))closeSearch();return}
  if(((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k")||(e.key==="/"&&!typing)){e.preventDefault();openSearch();return}
  if(view==="tri"&&!$("dt").classList.contains("open")&&!$("so").classList.contains("open")&&!typing){
-  const m={ArrowRight:()=>fling("try"),ArrowLeft:()=>fling("skip"),ArrowUp:tDetail,ArrowDown:later,z:undo,Backspace:undo}[e.key];if(m){e.preventDefault();m()}}
+  const m={ArrowRight:"try",ArrowLeft:"skip",ArrowUp:"up",ArrowDown:"later",z:"undo",Backspace:"undo"}[e.key];if(m){e.preventDefault();act(m)}}
 });
 
 /* ---------- 動き（GSAP・Lenis、React Bits の部品を素のJSに移植） ---------- */
@@ -499,8 +578,9 @@ if(!RM&&window.gsap){try{
   /* 画面が裏に回るなどで止まっても、最後は必ず見える状態にする */
   setTimeout(()=>cs.forEach(c=>{if(!c.classList.contains("in")){G.killTweensOf(c);c.classList.add("in");G.set(c,{clearProps:"transform,opacity"})}}),1600+cs.length*70)};
  /* Flip：絞り込みを変えると、残るカードが新しい位置へすべって移る */
- if(FL)M.flip=fn=>{const s=FL.getState("#wall .cd");fn();const cs=$("wall").querySelectorAll(".cd");
-  FL.from(s,{targets:cs,duration:.62,ease:"power3.inOut",stagger:.012,
+ let flT=null;
+ if(FL)M.flip=fn=>{const s=FL.getState("#wall .cd");if(flT)flT.kill();fn();const cs=$("wall").querySelectorAll(".cd");
+  flT=FL.from(s,{targets:cs,duration:.62,ease:"power3.inOut",stagger:.012,
    onEnter:els=>G.fromTo(els,{opacity:0,scale:.86},{opacity:1,scale:1,duration:.5,delay:.18,ease:"back.out(1.6)",clearProps:"transform,opacity"}),
    onComplete:()=>G.set(cs,{clearProps:"transform"})})};
  /* CountUp：件数が前の数から数え上がる */
@@ -535,7 +615,13 @@ if(!RM&&window.gsap){try{
 else document.documentElement.classList.remove("gs");
 
 /* ---------- 起動 ---------- */
-render();movePill();
+{let v0="home";try{const s=localStorage.getItem("lensV");if(ORDER.includes(s)&&s!=="tri")v0=s}catch{/* 保存不可 */}
+ if(v0!=="home")setView(v0,true);render();movePill();
+ if(v0==="home"&&vs.home)requestAnimationFrame(()=>M.goto(vs.home));
+ const h=decodeURIComponent(location.hash.slice(1));if(h&&byId(h))setTimeout(()=>openDetail(h),300)}
+if("scrollRestoration" in history)history.scrollRestoration="manual";
+/* 戻る・進むやリンクで #メモ番号 が変わったら、その詳細を開く／閉じる */
+addEventListener("hashchange",()=>{const h=decodeURIComponent(location.hash.slice(1));if(h&&byId(h)){if(openId!==h)openDetail(h)}else if(openId&&openId!=="__add")hideDetail()});
 (()=>{const mx=Math.max(0,...D.map(i=>i.no||0)),n=D.filter(isNew).length;try{localStorage.setItem("lensSeenMax",String(mx))}catch{/* 保存不可 */}
  if(n)setTimeout(()=>toast(`新しいメモが${n}件あります`),1700)})();
 (()=>{const sp=$("sp");if(!sp)return;if(document.documentElement.classList.contains("nosp")){sp.remove();return}
@@ -560,8 +646,8 @@ render();movePill();
  d.onState(({state:s})=>{document.querySelectorAll(".mic").forEach(b=>b.classList.toggle("on",s==="listening"&&!!micT&&micT.btn===b));if(s!=="listening")micT=null});
  document.querySelectorAll(".mic").forEach(b=>b.hidden=false)}catch{/* 失敗しても続行 */}})();
 (async()=>{try{
- if(!window.claude||!claude.use)return;const d=await claude.use("db");if(!d)return;db=d;
- d.collection("state").onSnapshot(snap=>{const s={};(snap.docs||snap).forEach(x=>{s[x.id]=x.data?x.data():x});state=Object.assign({},state,s);persistLocal();render();
+ if(!window.claude||!claude.use)return;const d=await claude.use("db");if(!d)return;db=d;setTimeout(flush,1500);
+ d.collection("state").onSnapshot(snap=>{const s={};(snap.docs||snap).forEach(x=>{const v=x.data?x.data():x,id=x.id;const mine=state[id];if(!mine||(v&&(v.u||0)>=(mine.u||0)))s[id]=v});state=Object.assign({},state,s);persistLocal();render();
   if(openId&&openId!=="__add"){paintCk(openId);if(document.activeElement?.id!=="memo")paintOwn(openId)}},()=>{});
  d.collection("items").onSnapshot(snap=>{const a=[];(snap.docs||snap).forEach(x=>a.push(x.data?x.data():x));extra=a.filter(x=>x&&x.t).map(x=>Object.assign({},x,{custom:1}));persistLocal();render()},()=>{});
 }catch{/* 失敗しても続行 */}})();
