@@ -135,10 +135,10 @@ function draw(){
  // dimension lines
  const dl=(x1,y1,x2,y2,v,tx,ty)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d9361c" stroke-width="16" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="140" font-weight="900" fill="#d9361c" stroke="#fff" stroke-width="36" paint-order="stroke">${Math.round(v)}</text>`;
  const my=S.cy,mx=S.cx;
- if(g.left)dl&&(h+=dl(t.x1-g.left.v,my,t.x1,my,g.left.v,t.x1-g.left.v/2,my-50));
- if(g.right)h+=dl(t.x2,my,t.x2+g.right.v,my,g.right.v,t.x2+g.right.v/2,my-50);
- if(g.top)h+=dl(mx,t.y1-g.top.v,mx,t.y1,g.top.v,mx+260,t.y1-g.top.v/2+50);
- if(g.bottom)h+=dl(mx,t.y2,mx,t.y2+g.bottom.v,g.bottom.v,mx+260,t.y2+g.bottom.v/2+50);
+ if(g.left&&g.left.v>=20)dl&&(h+=dl(t.x1-g.left.v,my,t.x1,my,g.left.v,t.x1-g.left.v/2,my-50));
+ if(g.right&&g.right.v>=20)h+=dl(t.x2,my,t.x2+g.right.v,my,g.right.v,t.x2+g.right.v/2,my-50);
+ if(g.top&&g.top.v>=20)h+=dl(mx,t.y1-g.top.v,mx,t.y1,g.top.v,mx+260,t.y1-g.top.v/2+50);
+ if(g.bottom&&g.bottom.v>=20)h+=dl(mx,t.y2,mx,t.y2+g.bottom.v,g.bottom.v,mx+260,t.y2+g.bottom.v/2+50);
  sv.innerHTML=`<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9361c"/></marker></defs>`+h;
  const nm={left:'左',right:'右',top:'上',bottom:'下'};
  document.getElementById('res').innerHTML=['top','right','bottom','left'].map(s=>{const o=g[s],hc=S.shape==='c'||sides.has(s);const[j,txt]=judge(o?o.v:null,hc);
