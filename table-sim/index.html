@@ -48,7 +48,7 @@ small{color:var(--mute)}
 <main>
 <section>
 <div class="paper"><svg id="sv" viewBox="0 0 9296 4978" aria-label="LDK平面図とテーブル配置"></svg></div>
-<p class="hint">赤い寸法=テーブル端から壁・腰壁までのあき。薄い朱色の帯=椅子を引いて座るのに必要な範囲(テーブル端から600mm)。青の一点鎖線=化粧梁(ダクトレール埋込)の位置。図面からの読取りのため誤差 ±30mm 程度あります。</p>
+<p class="hint">赤い寸法=テーブルの中心線上で測った、テーブル端から壁・腰壁までのあき。薄い朱色の帯=椅子を引いて座るのに必要な範囲(テーブル端から600mm)。青の一点鎖線=化粧梁(ダクトレール埋込)の位置。図面からの読取りのため誤差 ±30mm 程度あります。</p>
 </section>
 <aside>
 <div class="box"><h2>テーブルの形とサイズ</h2>
@@ -76,8 +76,11 @@ const K=5.08,X=p=>(p-180)*K,Y=p=>(p-80)*K;
 const R=(n,x1,y1,x2,y2,draw)=>({n,x1:X(x1),y1:Y(y1),x2:X(x2),y2:Y(y2),draw});
 const obs=[
  R('左壁(窓側)',180,80,297,1060),
- R('ヌック框',297,80,920,307),
- R('キッチン裏収納側の壁',920,80,2010,300),
+ R('ヌック框',297,80,880,307),
+ R('洋室側の壁',880,80,925,293),
+ R('WD-6(引戸)',925,80,1075,100),
+ R('キッチン裏収納の壁',1075,80,1105,254),
+ R('キッチン裏収納',1105,80,2010,240),
  R('キッチン腰壁',1264,422,1980,600,1),
  R('TV壁(ふかし)',435,975,1005,1060),
  R('外壁(掃出し窓)',180,997,2010,1060),
@@ -92,13 +95,13 @@ const save=()=>{try{localStorage.setItem('tblsim3',JSON.stringify(S))}catch(e){}
 const sv=document.getElementById('sv'),NS='http://www.w3.org/2000/svg';
 const dims=()=>S.vert&&S.shape==='r'?[S.d,S.w]:[S.w,S.d];
 function rect(){const[rw,rh]=dims();return{x1:S.cx-rw/2,y1:S.cy-rh/2,x2:S.cx+rw/2,y2:S.cy+rh/2}}
-function gaps(t){
- const g={};const ov=(a1,a2,b1,b2)=>a1<b2&&b1<a2;
+function gaps(t0){
+ const t={x1:S.cx-1,x2:S.cx+1,y1:S.cy-1,y2:S.cy+1},T=t0,g={};const ov=(a1,a2,b1,b2)=>a1<b2&&b1<a2;
  const f=(side,test,val)=>{let best=null;for(const o of obs){if(!test(o))continue;const v=val(o);if(v>-5&&(best===null||v<best.v))best={v,n:o.n}}g[side]=best};
- f('left',o=>ov(o.y1,o.y2,t.y1,t.y2)&&o.x2<=t.x1+5,o=>t.x1-o.x2);
- f('right',o=>ov(o.y1,o.y2,t.y1,t.y2)&&o.x1>=t.x2-5,o=>o.x1-t.x2);
- f('top',o=>ov(o.x1,o.x2,t.x1,t.x2)&&o.y2<=t.y1+5,o=>t.y1-o.y2);
- f('bottom',o=>ov(o.x1,o.x2,t.x1,t.x2)&&o.y1>=t.y2-5,o=>o.y1-t.y2);
+ f('left',o=>ov(o.y1,o.y2,t.y1,t.y2)&&o.x2<=T.x1+5,o=>T.x1-o.x2);
+ f('right',o=>ov(o.y1,o.y2,t.y1,t.y2)&&o.x1>=T.x2-5,o=>o.x1-T.x2);
+ f('top',o=>ov(o.x1,o.x2,t.x1,t.x2)&&o.y2<=T.y1+5,o=>T.y1-o.y2);
+ f('bottom',o=>ov(o.x1,o.x2,t.x1,t.x2)&&o.y1>=T.y2-5,o=>o.y1-T.y2);
  return g}
 function chairs(){
  const t=rect(),out=[],cw=440,cd=460,tuck=120;
@@ -150,7 +153,7 @@ document.getElementById('seats').addEventListener('click',e=>{const b=e.target.c
 for(const id of['w','d'])document.getElementById(id).addEventListener('change',e=>{const v=Math.max(600,Math.min(3000,+e.target.value||0));S[id]=v;if(S.shape==='c'){S.w=S.d=v}draw()});
 document.getElementById('rot').onclick=()=>{S.vert=!S.vert;draw()};
 document.getElementById('snap').onclick=()=>{S.cx=beamX;if(S.shape==='r')S.vert=true;draw()};
-document.getElementById('edge').onclick=()=>{const k=obs[3],[rw]=dims();S.cx=k.x1-rw/2;draw()};
+document.getElementById('edge').onclick=()=>{const k=obs.find(o=>o.n==='キッチン腰壁'),[rw]=dims();S.cx=k.x1-rw/2;draw()};
 document.getElementById('reset').onclick=()=>{S={...init};draw()};
 let drag=null;
 const pt=e=>{const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())};
