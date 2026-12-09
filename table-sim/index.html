@@ -57,7 +57,7 @@ small{color:var(--mute)}
 </div>
 <div class="box"><h2>椅子・向き</h2>
 <div class="chips" id="seats"></div>
-<div class="row"><button class="btn" id="rot">90°回転</button><button class="btn" id="snap">ダクトレール梁の下に合わせる</button><button class="btn" id="reset">初期位置</button></div>
+<div class="row"><button class="btn" id="rot">90°回転</button><button class="btn" id="snap">ダクトレール梁の下に合わせる</button><button class="btn" id="edge">腰壁のエッジに付ける</button><button class="btn" id="reset">初期位置</button></div>
 </div>
 <div class="box"><h2>まわりのあき寸法</h2>
 <div class="res" id="res"></div>
@@ -110,7 +110,7 @@ function chairs(){
   else{out.push({x:S.cx+off,y:t.y1-cd/2+tuck,a:180,side:'top'});out.push({x:S.cx+off,y:t.y2+cd/2-tuck,a:0,side:'bottom'})}}
  if(S.seats===5){S.vert?out.push({x:S.cx,y:t.y2+cd/2-tuck,a:0,side:'bottom'}):out.push({x:t.x2+cd/2-tuck,y:S.cy,a:-90,side:'right'})}
  return out}
-function judge(v,hasChair){if(v==null)return['na','—'];if(hasChair){if(v>=1000)return['ok','後ろを通れる'];if(v>=750)return['mid','座れる・通行は窮屈'];if(v>=600)return['mid','ぎりぎり'];return['ng','椅子が引けない']}
+function judge(v,hasChair){if(v==null)return['na','—'];if(v<20)return['na','ぴったり付けている'];if(hasChair){if(v>=1000)return['ok','後ろを通れる'];if(v>=750)return['mid','座れる・通行は窮屈'];if(v>=600)return['mid','ぎりぎり'];return['ng','椅子が引けない']}
  if(v>=800)return['ok','ゆったり通れる'];if(v>=600)return['mid','通れる'];return['ng','狭い']}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function draw(){
@@ -150,6 +150,7 @@ document.getElementById('seats').addEventListener('click',e=>{const b=e.target.c
 for(const id of['w','d'])document.getElementById(id).addEventListener('change',e=>{const v=Math.max(600,Math.min(3000,+e.target.value||0));S[id]=v;if(S.shape==='c'){S.w=S.d=v}draw()});
 document.getElementById('rot').onclick=()=>{S.vert=!S.vert;draw()};
 document.getElementById('snap').onclick=()=>{S.cx=beamX;if(S.shape==='r')S.vert=true;draw()};
+document.getElementById('edge').onclick=()=>{const k=obs[3],[rw]=dims();S.cx=k.x1-rw/2;draw()};
 document.getElementById('reset').onclick=()=>{S={...init};draw()};
 let drag=null;
 const pt=e=>{const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())};
