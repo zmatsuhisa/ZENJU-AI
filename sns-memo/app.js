@@ -347,6 +347,25 @@ let opener=null;
 const BG=()=>document.querySelectorAll("header.hd,#hero,#wallSec,#triV,#todoV,#tabbar");
 const bgInert=on=>BG().forEach(e=>{e.inert=on});
 function related(i){const tg=new Set(i.tags);return all().filter(x=>x.id!==i.id).map(x=>({x,s:x.tags.filter(t=>tg.has(t)).length+(isClaude(x)&&isClaude(i)?.5:0)})).filter(o=>o.s>=1).sort((a,b)=>b.s-a.s||byNew(a.x,b.x)).slice(0,4).map(o=>o.x)}
+/* 活用：使い道ごとに、そのまま貼って渡せる仕様（指示文）を作る */
+function usesOf(i){const d=dp(i);return d&&d.use&&d.use.length?d.use:(i.use?[i.use]:[])}
+function specOf(i,k){const d=dp(i),u=usesOf(i)[k]||"",url=d&&d.url||"",cau=(d&&d.caution)||[],pts=(d&&d.points)||[],stp=(d&&d.steps)||[];
+ return ["次の投稿のやり方を、自分の仕事に使いたいです。下の仕様で手伝ってください。","",
+ "【目的】",u,"",
+ "【元にする投稿】",`${i.t}（${i.sns}${i.a?" @"+i.a:""}）${url?"\n"+url:""}`,"",
+ "【投稿の内容】",d?d.what:i.sum,
+ ...(pts.length?["","【押さえる点】",...pts.map(x=>"・"+x)]:[]),
+ ...(stp.length?["","【進め方の元】",...stp.map((x,n)=>`${n+1}. ${x}`)]:[]),
+ ...(cau.length?["","【元の投稿についての注意】",...cau.map(x=>"・"+x)]:[]),
+ "","【条件】",
+ ...((i.v|0)<2?["・この内容は元の投稿とまだ照らし合わせていません。数値・設定・手順は確かめてから使ってください"]:[]),
+ "・わからない点や決めるべき点は、作業を始める前に質問してください",
+ "","【出してほしいもの】","・目的に合わせた具体的な手順","・そのまま使える文面・設定・コード（必要なものだけ）","・試したあとに確認すること"].join("\n")}
+function useHtml(i){const u=usesOf(i);if(!u.length)return "";
+ return `<ul class="pts use">${u.map((x,k)=>`<li><span>${esc(x)}</span><button type="button" class="cpy" data-u="${k}">仕様をコピー</button></li>`).join("")}</ul>
+ <details class="spec"><summary>コピーされる仕様の中身を見る</summary><pre id="specP">${esc(specOf(i,0))}</pre></details>`}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch{/* 下の方法で */}
+ try{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;opacity:0;top:0";document.body.appendChild(a);a.select();const ok=document.execCommand("copy");a.remove();return ok}catch{return false}}
 function openDetail(id,vt){
  const i=byId(id);if(!i)return;if(!openId||openId==="__add")opener=opener||document.activeElement;openId=id;const d=dp(i),a=ims(i),g=figOf(i),dt=$("dt");
  const sl=a.length?a:(!g&&cvOf(i)?[cvOf(i)]:[]);
@@ -366,16 +385,19 @@ function openDetail(id,vt){
   ${d?`<h3>どんな投稿か</h3><p class="lead">${esc(d.what)}</p>
   <h3>要点</h3>${L(d.points)}
   ${d.steps&&d.steps.length?`<h3>手順 <small id="ckn"></small></h3><ul class="ck" id="ck"></ul>`:""}
-  <h3>仕事で使うなら</h3>${L(d.use,"use")}
+  <h3>仕事で使うなら</h3>${useHtml(i)}
   ${d.caution&&d.caution.length?`<h3>注意点</h3>${L(d.caution,"cau")}`:""}
   ${d.url?`<a class="src" href="${esc(d.url)}" target="_blank" rel="noopener">元の投稿を開く ↗</a>`:""}`
-  :`<h3>まとめ</h3><p class="lead">${esc(i.sum)}</p><h3>使いどころ</h3><p class="lead">${esc(i.use)}</p>`}
+  :`<h3>まとめ</h3><p class="lead">${esc(i.sum)}</p><h3>使いどころ</h3>${useHtml(i)}`}
   <section class="own" id="own" data-own></section>
   ${(r=>r.length?`<h3>関連するメモ</h3><div class="rel">${r.map(x=>`<button type="button" class="srow" data-rel="${esc(x.id)}"><span class="thm">${ph(x)}</span><span><b>${esc(x.t)}</b><small>${x.tags.filter(t=>i.tags.includes(t)).map(t=>"#"+esc(t)).join(" ")}</small></span></button>`).join("")}</div>`:"")(related(i))}
  </div>`;
  dt.classList.toggle("vtm",!!vt);dt.classList.add("open");dt.scrollTop=0;dt.style.setProperty("--fs",pref.fs);bgInert(true);
  try{if(location.hash!=="#"+id)history.replaceState(null,"","#"+id)}catch{/* 変えられない環境 */}
  dt.querySelector(".fsz").onclick=e=>{const b=e.target.closest("[data-fs]");if(!b)return;pref.fs=+b.dataset.fs;savePref();dt.style.setProperty("--fs",pref.fs);dt.querySelectorAll("[data-fs]").forEach(x=>x.setAttribute("aria-pressed",x===b))};
+ dt.querySelectorAll(".cpy").forEach(b=>b.onclick=async()=>{const k=+b.dataset.u,t=specOf(i,k);$("specP").textContent=t;
+  const ok=await copyText(t);buzz(8);if(ok){b.textContent="コピーしました";b.classList.add("ok");setTimeout(()=>{b.textContent="仕様をコピー";b.classList.remove("ok")},1800);toast("仕様をコピーしました。Claudeに貼り付けて使えます")}
+  else{dt.querySelector(".spec").open=true;toast("コピーできませんでした。下の仕様を長押しで選んでコピーしてください")}});
  const rl=dt.querySelector(".rel");if(rl)rl.onclick=e=>{const b=e.target.closest("[data-rel]");if(b)openDetail(b.dataset.rel)};
  markLoaded(dt);
  paintCk(id);paintOwn(id);
