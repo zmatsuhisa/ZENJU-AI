@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ダイニングテーブル配置シミュレーション</title>
+<meta name="claude:search" content="住宅の1階平面詳細図(1/60)のLDK部分の上に、ダイニングテーブルと椅子を実寸で置いて動かせる配置シミュレーター。テーブルのサイズ・向き・椅子の数を選び、ドラッグで動かすと、キッチン腰壁や壁までの距離と、椅子を引けるか・後ろを通れるかの判定が表示される。家具配置プランナー、レイアウト検討ツール。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 打合せで使う実務ツール。静かで正確。
+   IDEA: 図面の上に重ねる家具テンプレート定規(トレーシングペーパー)。
+   PICTURE: 1/60 平面図そのもの。テーブルを置いて赤ペンで寸法が入る。
+   COLOUR/TYPE: 紙の白・鉛筆の墨・赤ペンの朱、判定だけ緑/黄/赤。Zen Kaku Gothic New。
+   LAYOUT: 上に小さな題、図面を大きく、右(狭い画面は下)に操作と判定。 */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#16181a);--card:light-dark(#fff,#202326);--ink:light-dark(#1d1f21,#e9e7e3);--mute:light-dark(#62666b,#a3a7ac);--line:light-dark(#dcd8d0,#33373b);--red:#d9361c;--ok:#1f8a4c;--mid:#c08a00;--ng:#c7281a;--sel:light-dark(#1d1f21,#f0eee9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+header{padding:20px max(3vw,14px) 8px;max-width:1500px;margin:auto}
+h1{font-size:clamp(22px,3vw,32px);line-height:1.15;margin:0 0 4px;font-weight:900;text-wrap:balance}
+header p{margin:0;color:var(--mute);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;padding:10px max(3vw,14px) 30px;max-width:1500px;margin:auto}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+.paper{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative;box-shadow:0 1px 0 rgba(0,0,0,.04),0 8px 24px -12px rgba(0,0,0,.25)}
+.paper svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+.hint{font-size:13px;color:var(--mute);margin:8px 2px 0}
+aside{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.box h2{font-size:15px;margin:0 0 10px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.btn{font:inherit;font-size:14px;min-height:40px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--sel);color:var(--bg);border-color:var(--sel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+label{font-size:14px}
+input[type=number]{font:inherit;font-size:16px;width:90px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.res{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:14px}
+.res b{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;color:#fff;white-space:nowrap}
+.ok{background:var(--ok)}.mid{background:var(--mid)}.ng{background:var(--ng)}.na{background:#8a8f94}
+.legend{font-size:13px;color:var(--mute);line-height:1.7}
+.legend i{display:inline-block;width:14px;height:10px;vertical-align:middle;margin-right:4px;border-radius:2px}
+small{color:var(--mute)}
+</style></head><body>
+<header>
+<h1>ダイニングテーブル配置シミュレーション</h1>
+<p>小川様邸 1階平面詳細図(1/60・2026/12/08)LDK部分に実寸で重ねています。テーブルはドラッグ、または矢印キーで移動できます。</p>
+</header>
+<main>
+<section>
+<div class="paper"><svg id="sv" viewBox="0 0 9296 4978" aria-label="LDK平面図とテーブル配置"></svg></div>
+<p class="hint">赤い寸法=テーブル端から壁・腰壁までのあき。薄い朱色の帯=椅子を引いて座るのに必要な範囲(テーブル端から600mm)。青の一点鎖線=化粧梁(ダクトレール埋込)の位置。図面からの読取りのため誤差 ±30mm 程度あります。</p>
+</section>
+<aside>
+<div class="box"><h2>テーブルの形とサイズ</h2>
+<div class="chips" id="sizes"></div>
+<div class="row"><label>幅 <input type="number" id="w" step="50" min="600" max="3000"></label><label>奥行 <input type="number" id="d" step="50" min="600" max="1500"></label><small>mm</small></div>
+</div>
+<div class="box"><h2>椅子・向き</h2>
+<div class="chips" id="seats"></div>
+<div class="row"><button class="btn" id="rot">90°回転</button><button class="btn" id="snap">ダクトレール梁の下に合わせる</button><button class="btn" id="reset">初期位置</button></div>
+</div>
+<div class="box"><h2>まわりのあき寸法</h2>
+<div class="res" id="res"></div>
+<p class="legend" style="margin:10px 0 0">椅子のある側:1000以上で後ろを人が通れる/750〜1000 座る・立つは可/600〜750 ぎりぎり/600未満 椅子が引けない<br>椅子のない側:800以上 ゆったり通れる/600〜800 通れる/600未満 狭い</p>
+</div>
+<div class="box legend">
+<i style="background:#9b5de5"></i>キッチン腰壁 H1050<br>
+<i style="background:#f5d90a"></i>TV壁(ふかし+120・アクセントクロス)<br>
+<i style="background:#d9cbb4"></i>化粧梁(床の障害物ではありません)
+</div>
+</aside>
+</main>
+<script>
+{
+const K=5.08,X=p=>(p-180)*K,Y=p=>(p-80)*K;
+const R=(n,x1,y1,x2,y2,draw)=>({n,x1:X(x1),y1:Y(y1),x2:X(x2),y2:Y(y2),draw});
+const obs=[
+ R('左壁(窓側)',180,80,297,1060),
+ R('ヌック框',297,80,920,307),
+ R('キッチン裏収納側の壁',920,80,2010,300),
+ R('キッチン腰壁',1250,422,1980,600,1),
+ R('TV壁(ふかし)',435,975,1005,1060),
+ R('外壁(掃出し窓)',180,997,2010,1060),
+ R('右側の壁',1980,600,2010,1060)];
+const beamX=X(1090);
+const SIZES=[['1200×750',1200,750,'r'],['1400×800',1400,800,'r'],['1500×850',1500,850,'r'],['1600×900',1600,900,'r'],['1800×900',1800,900,'r'],['2000×950',2000,950,'r'],['丸 φ1000',1000,1000,'c'],['丸 φ1200',1200,1200,'c']];
+const SEATS=[['2人',2],['4人',4],['6人',6],['4人+お誕生日席',5]];
+const init={w:1600,d:900,shape:'r',seats:4,vert:false,cx:3840,cy:2440};
+let S;try{S=JSON.parse(localStorage.getItem('tblsim2'))}catch(e){}
+if(!S||typeof S.cx!=='number')S={...init};
+const save=()=>{try{localStorage.setItem('tblsim2',JSON.stringify(S))}catch(e){}};
+const sv=document.getElementById('sv'),NS='http://www.w3.org/2000/svg';
+const dims=()=>S.vert&&S.shape==='r'?[S.d,S.w]:[S.w,S.d];
+function rect(){const[rw,rh]=dims();return{x1:S.cx-rw/2,y1:S.cy-rh/2,x2:S.cx+rw/2,y2:S.cy+rh/2}}
+function gaps(t){
+ const g={};const ov=(a1,a2,b1,b2)=>a1<b2&&b1<a2;
+ const f=(side,test,val)=>{let best=null;for(const o of obs){if(!test(o))continue;const v=val(o);if(v>-5&&(best===null||v<best.v))best={v,n:o.n}}g[side]=best};
+ f('left',o=>ov(o.y1,o.y2,t.y1,t.y2)&&o.x2<=t.x1+5,o=>t.x1-o.x2);
+ f('right',o=>ov(o.y1,o.y2,t.y1,t.y2)&&o.x1>=t.x2-5,o=>o.x1-t.x2);
+ f('top',o=>ov(o.x1,o.x2,t.x1,t.x2)&&o.y2<=t.y1+5,o=>t.y1-o.y2);
+ f('bottom',o=>ov(o.x1,o.x2,t.x1,t.x2)&&o.y1>=t.y2-5,o=>o.y1-t.y2);
+ return g}
+function chairs(){
+ const t=rect(),out=[],cw=440,cd=460,tuck=120;
+ if(S.shape==='c'){const n=S.seats===5?5:S.seats,r=S.w/2+cd/2-tuck;for(let i=0;i<n;i++){const a=-Math.PI/2+i*2*Math.PI/n;out.push({x:S.cx+r*Math.cos(a),y:S.cy+r*Math.sin(a),a:a*180/Math.PI+90,side:null})}return out}
+ const long=S.vert?'lr':'tb';let per=S.seats===2?1:S.seats===6?3:2;
+ const L=S.w,sp=Math.min(620,(L-100)/per);
+ for(let i=0;i<per;i++){const off=(i-(per-1)/2)*sp;
+  if(S.vert){out.push({x:t.x1-cd/2+tuck,y:S.cy+off,a:90,side:'left'});out.push({x:t.x2+cd/2-tuck,y:S.cy+off,a:-90,side:'right'})}
+  else{out.push({x:S.cx+off,y:t.y1-cd/2+tuck,a:180,side:'top'});out.push({x:S.cx+off,y:t.y2+cd/2-tuck,a:0,side:'bottom'})}}
+ if(S.seats===5){S.vert?out.push({x:S.cx,y:t.y2+cd/2-tuck,a:0,side:'bottom'}):out.push({x:t.x2+cd/2-tuck,y:S.cy,a:-90,side:'right'})}
+ return out}
+function judge(v,hasChair){if(v==null)return['na','—'];if(hasChair){if(v>=1000)return['ok','後ろを通れる'];if(v>=750)return['mid','座れる・通行は窮屈'];if(v>=600)return['mid','ぎりぎり'];return['ng','椅子が引けない']}
+ if(v>=800)return['ok','ゆったり通れる'];if(v>=600)return['mid','通れる'];return['ng','狭い']}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function draw(){
+ const t=rect(),g=gaps(t),ch=chairs(),sides=new Set(ch.map(c=>c.side));
+ if(S.shape==='c'){const[x1,y1,x2,y2]=[t.x1,t.y1,t.x2,t.y2];['left','right','top','bottom'].forEach(s=>sides.add(s))}
+ let h=`<image href="plan.png" x="0" y="0" width="9296" height="4978"/>`;
+ h+=`<line x1="${beamX}" y1="${Y(307)}" x2="${beamX}" y2="${Y(997)}" stroke="#2f6fd6" stroke-width="22" stroke-dasharray="160 60 30 60"/>`;
+ h+=`<text x="${beamX+60}" y="${Y(330)}" font-size="120" fill="#2f6fd6">ダクトレール</text>`;
+ // pull-out zones
+ const Z=600,zc='rgba(217,54,28,.13)';
+ if(S.shape==='c'){h+=`<circle cx="${S.cx}" cy="${S.cy}" r="${S.w/2+Z}" fill="${zc}"/>`}
+ else{if(sides.has('left'))h+=`<rect x="${t.x1-Z}" y="${t.y1}" width="${Z}" height="${t.y2-t.y1}" fill="${zc}"/>`;
+  if(sides.has('right'))h+=`<rect x="${t.x2}" y="${t.y1}" width="${Z}" height="${t.y2-t.y1}" fill="${zc}"/>`;
+  if(sides.has('top'))h+=`<rect x="${t.x1}" y="${t.y1-Z}" width="${t.x2-t.x1}" height="${Z}" fill="${zc}"/>`;
+  if(sides.has('bottom'))h+=`<rect x="${t.x1}" y="${t.y2}" width="${t.x2-t.x1}" height="${Z}" fill="${zc}"/>`}
+ for(const c of ch)h+=`<g transform="translate(${c.x} ${c.y}) rotate(${c.a})"><rect x="-220" y="-230" width="440" height="460" rx="70" fill="#fff" stroke="#1d1f21" stroke-width="18"/><rect x="-200" y="150" width="400" height="70" rx="30" fill="#1d1f21"/></g>`;
+ h+=`<g id="tbl" style="cursor:grab">`+(S.shape==='c'?`<circle cx="${S.cx}" cy="${S.cy}" r="${S.w/2}" fill="#c98e55" fill-opacity=".9" stroke="#5a3415" stroke-width="22"/>`:`<rect x="${t.x1}" y="${t.y1}" width="${t.x2-t.x1}" height="${t.y2-t.y1}" rx="30" fill="#c98e55" fill-opacity=".9" stroke="#5a3415" stroke-width="22"/>`)
+  +`<text x="${S.cx}" y="${S.cy+45}" text-anchor="middle" font-size="130" font-weight="700" fill="#fff">${S.shape==='c'?'φ'+S.w:S.w+'×'+S.d}</text></g>`;
+ // dimension lines
+ const dl=(x1,y1,x2,y2,v,tx,ty)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d9361c" stroke-width="16" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="140" font-weight="900" fill="#d9361c" stroke="#fff" stroke-width="36" paint-order="stroke">${Math.round(v)}</text>`;
+ const my=S.cy,mx=S.cx;
+ if(g.left)dl&&(h+=dl(t.x1-g.left.v,my,t.x1,my,g.left.v,t.x1-g.left.v/2,my-50));
+ if(g.right)h+=dl(t.x2,my,t.x2+g.right.v,my,g.right.v,t.x2+g.right.v/2,my-50);
+ if(g.top)h+=dl(mx,t.y1-g.top.v,mx,t.y1,g.top.v,mx+260,t.y1-g.top.v/2+50);
+ if(g.bottom)h+=dl(mx,t.y2,mx,t.y2+g.bottom.v,g.bottom.v,mx+260,t.y2+g.bottom.v/2+50);
+ sv.innerHTML=`<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d9361c"/></marker></defs>`+h;
+ const nm={left:'左',right:'右',top:'上',bottom:'下'};
+ document.getElementById('res').innerHTML=['top','right','bottom','left'].map(s=>{const o=g[s],hc=S.shape==='c'||sides.has(s);const[j,txt]=judge(o?o.v:null,hc);
+  return `<span>${nm[s]}${hc?'(椅子)':''}</span><span>${o?esc(o.n):'—'}<br><span class="tag ${j}">${txt}</span></span><b>${o?Math.round(o.v)+' mm':'—'}</b>`}).join('');
+ document.querySelectorAll('#sizes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w==S.w&&b.dataset.d==S.d&&b.dataset.s===S.shape));
+ document.querySelectorAll('#seats button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===S.seats));
+ document.getElementById('w').value=S.w;document.getElementById('d').value=S.d;save()}
+document.getElementById('sizes').innerHTML=SIZES.map(s=>`<button data-w="${s[1]}" data-d="${s[2]}" data-s="${s[3]}">${s[0]}</button>`).join('');
+document.getElementById('seats').innerHTML=SEATS.map(s=>`<button data-n="${s[1]}">${s[0]}</button>`).join('');
+document.getElementById('sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.w=+b.dataset.w;S.d=+b.dataset.d;S.shape=b.dataset.s;draw()});
+document.getElementById('seats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.seats=+b.dataset.n;draw()});
+for(const id of['w','d'])document.getElementById(id).addEventListener('change',e=>{const v=Math.max(600,Math.min(3000,+e.target.value||0));S[id]=v;if(S.shape==='c'){S.w=S.d=v}draw()});
+document.getElementById('rot').onclick=()=>{S.vert=!S.vert;draw()};
+document.getElementById('snap').onclick=()=>{S.cx=beamX;if(S.shape==='r')S.vert=true;draw()};
+document.getElementById('reset').onclick=()=>{S={...init};draw()};
+let drag=null;
+const pt=e=>{const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(sv.getScreenCTM().inverse())};
+sv.addEventListener('pointerdown',e=>{if(!e.target.closest('#tbl'))return;const p=pt(e);drag={dx:S.cx-p.x,dy:S.cy-p.y};sv.setPointerCapture(e.pointerId);e.preventDefault()});
+sv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);S.cx=Math.round((p.x+drag.dx)/10)*10;S.cy=Math.round((p.y+drag.dy)/10)*10;draw()});
+sv.addEventListener('pointerup',()=>drag=null);sv.addEventListener('pointercancel',()=>drag=null);
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const st=e.shiftKey?50:10,m={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];if(!m)return;e.preventDefault();S.cx+=m[0];S.cy+=m[1];draw()});
+draw();
+}
+</script>
+</body></html>
