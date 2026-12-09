@@ -78,17 +78,17 @@ const obs=[
  R('左壁(窓側)',180,80,297,1060),
  R('ヌック框',297,80,920,307),
  R('キッチン裏収納側の壁',920,80,2010,300),
- R('キッチン腰壁',1250,422,1980,600,1),
+ R('キッチン腰壁',1264,422,1980,600,1),
  R('TV壁(ふかし)',435,975,1005,1060),
  R('外壁(掃出し窓)',180,997,2010,1060),
  R('右側の壁',1980,600,2010,1060)];
 const beamX=X(1090);
 const SIZES=[['1200×750',1200,750,'r'],['1400×800',1400,800,'r'],['1500×850',1500,850,'r'],['1600×900',1600,900,'r'],['1800×900',1800,900,'r'],['2000×950',2000,950,'r'],['丸 φ1000',1000,1000,'c'],['丸 φ1200',1200,1200,'c']];
 const SEATS=[['2人',2],['4人',4],['6人',6],['4人+お誕生日席',5]];
-const init={w:1600,d:900,shape:'r',seats:4,vert:false,cx:3840,cy:2440};
-let S;try{S=JSON.parse(localStorage.getItem('tblsim2'))}catch(e){}
+const init={w:1800,d:900,shape:'r',seats:4,vert:false,cx:X(1264)-900,cy:Y(422)+450};
+let S;try{S=JSON.parse(localStorage.getItem('tblsim3'))}catch(e){}
 if(!S||typeof S.cx!=='number')S={...init};
-const save=()=>{try{localStorage.setItem('tblsim2',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('tblsim3',JSON.stringify(S))}catch(e){}};
 const sv=document.getElementById('sv'),NS='http://www.w3.org/2000/svg';
 const dims=()=>S.vert&&S.shape==='r'?[S.d,S.w]:[S.w,S.d];
 function rect(){const[rw,rh]=dims();return{x1:S.cx-rw/2,y1:S.cy-rh/2,x2:S.cx+rw/2,y2:S.cy+rh/2}}
