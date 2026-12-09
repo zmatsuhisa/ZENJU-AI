@@ -304,10 +304,10 @@ body:not([data-v=todo]) #todoV{display:none}
 #sp .w{position:relative;padding:.06em .22em .14em;font-weight:800;font-size:clamp(64px,16vw,128px);letter-spacing:-.04em;line-height:1;animation:spF .75s .2s var(--ease) both}
 @keyframes spF{from{filter:blur(16px);opacity:.25;transform:scale(1.08)}to{filter:blur(0);opacity:1;transform:none}}
 #sp i{position:absolute;width:.24em;height:.24em;border:solid #ffcc00;border-width:0;animation:spC .6s var(--sp) both}
-#sp i:nth-child(1){left:0;top:0;border-top-width:5px;border-left-width:5px;--x:-46vw;--y:-42vh}
-#sp i:nth-child(2){right:0;top:0;border-top-width:5px;border-right-width:5px;--x:46vw;--y:-42vh}
-#sp i:nth-child(3){left:0;bottom:0;border-bottom-width:5px;border-left-width:5px;--x:-46vw;--y:42vh}
-#sp i:nth-child(4){right:0;bottom:0;border-bottom-width:5px;border-right-width:5px;--x:46vw;--y:42vh}
+#sp i:nth-of-type(1){left:0;top:0;border-top-width:5px;border-left-width:5px;--x:-46vw;--y:-42vh}
+#sp i:nth-of-type(2){right:0;top:0;border-top-width:5px;border-right-width:5px;--x:46vw;--y:-42vh}
+#sp i:nth-of-type(3){left:0;bottom:0;border-bottom-width:5px;border-left-width:5px;--x:-46vw;--y:42vh}
+#sp i:nth-of-type(4){right:0;bottom:0;border-bottom-width:5px;border-right-width:5px;--x:46vw;--y:42vh}
 @keyframes spC{from{transform:translate(var(--x),var(--y));opacity:0}60%{opacity:1}to{transform:none;opacity:1}}
 #sp.lock .w{animation:spL .3s ease-out}
 @keyframes spL{50%{transform:scale(.97)}}
