@@ -93,6 +93,7 @@ async function pump() {
   pumping = false;
   st.loading = 0; st.loaded = 0;
   updateLoading();
+  saveSoon(); // 取り込んだところで残す（まだ1枚も払っていなくても、続きから開けるように）
   if (failed) toast(`読めない写真が ${failed} 枚ありました（とばしました）`, 4000);
   if (isView('list')) renderList();
 }
@@ -1250,6 +1251,7 @@ function openPinPick(p, from = 'sort') {
   pp.photo = p; pp.from = from;
   const marks = p.marks.map(resolve).filter(Boolean);
   const nums = allNums().get(p.id) || [];
+  $('#pp-photo img').src = p.url;
   $('#pp-chip').innerHTML = `${pinHtml(marks.map((m) => m.color), nums[0], 'chip')}${esc(numbered(marks, nums).join('・'))}`;
   const hasPlan = usePlans().length > 0;
   $('#pinpick').classList.toggle('noplan', !hasPlan);
@@ -1368,10 +1370,13 @@ async function showPlan(plan) {
   $('#pp-tabs').innerHTML = usePlans().length > 1 ? usePlans().map((pl) =>
     `<button type="button" data-plan="${pl.id}" class="${pl.id === plan.id ? 'on' : ''}">${esc(pl.name)}</button>`).join('') : '';
   // スマホの縦長の画面で大きく見えるよう、横長の図面は設定の向きに回して見せる（場所は元の図面の位置で持つ）
-  const rot = rotFor(plan.w, plan.h, S.planRotate);
-  pp.disp = rot ? { rot, w: plan.h, h: plan.w } : { rot: '', w: plan.w, h: plan.h };
-  ppImg.src = rot ? await rotatedUrl(plan, rot) : plan.url;
+  let rot = rotFor(plan.w, plan.h, S.planRotate), src = plan.url;
+  if (rot) {
+    try { src = await rotatedUrl(plan, rot); } catch { rot = ''; } // 回せなかったら、回さずに見せる（白いままにしない）
+  }
   if (pp.plan !== plan) return;
+  pp.disp = rot ? { rot, w: plan.h, h: plan.w } : { rot: '', w: plan.w, h: plan.h };
+  ppImg.src = src;
   ppImg.width = pp.disp.w; ppImg.height = pp.disp.h;
   ppImg.style.width = `${pp.disp.w}px`; ppImg.style.height = `${pp.disp.h}px`; // 縮めずに、図面の大きさのまま置く（拡大・縮小は外側で）
   const r = ppView.getBoundingClientRect();
@@ -1513,7 +1518,12 @@ function vwApply() {
   vw.v = clampView(vw.v, r.width, r.height, vw.w, vw.h);
   vwImg.style.transform = `translate(${vw.v.tx}px, ${vw.v.ty}px) scale(${vw.v.k})`;
 }
-$('#vw-close').addEventListener('click', () => { $('#viewer').hidden = true; setTimeout(() => toSorter(false), 30); });
+$('#vw-close').addEventListener('click', () => {
+  $('#viewer').hidden = true;
+  if ($('#pinpick').hidden) setTimeout(() => toSorter(false), 30); // 図面の画面から開いたときは、その画面に戻るだけ
+});
+// 図面の画面の左上の小さな写真：たたくと、いまの写真を大きく見返せる
+$('#pp-photo').addEventListener('click', () => { if (pp.photo) openViewer(pp.photo); });
 const vwLocal = (e) => { const r = vwView.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 vwView.addEventListener('pointerdown', (e) => {
   vwView.setPointerCapture(e.pointerId);
@@ -1595,7 +1605,10 @@ async function restoreSession() {
   const plans = [];
   for (const pl of m.plans || []) {
     const blob = await getBlob(pl.id);
-    if (blob) plans.push({ ...pl, url: URL.createObjectURL(blob) });
+    if (!blob) continue;
+    const url = URL.createObjectURL(blob);
+    try { await loadImg(url); } catch { URL.revokeObjectURL(url); continue; } // 開けない図面は戻さない
+    plans.push({ ...pl, url });
   }
   if (st.photos.length || st.plans.length) return; // 読み込む間に新しく始めていたら、そちらを優先
   st.photos = photos; st.plans = plans;

@@ -231,6 +231,8 @@
   padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
 .pp-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pp-head b { font-size: 16px; letter-spacing: .06em; }
+.pp-photo { flex: none; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: #ddd; cursor: zoom-in; opacity: .9; }
+.pp-photo img { display: block; width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .pp-chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: var(--pill); background: #fff; box-shadow: var(--shadow); font-weight: 700; font-size: 13px; }
 .pp-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .pp-tabs:empty { display: none; }
@@ -307,6 +309,7 @@ body.sorting .topbar { position: relative; }
 .pinpick { gap: 6px; padding-top: max(8px, env(safe-area-inset-top)); padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
 .pp-head { flex-wrap: nowrap; gap: 8px; min-width: 0; }
 .pp-head b { font-size: 13px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pp-photo { width: 34px; height: 34px; }
 .pp-chip { flex: none; padding: 3px 10px 3px 3px; font-size: 12px; box-shadow: none; }
 .pp-chip .pin { width: 22px; height: 22px; font-size: 11px; }
 .pp-notes { gap: 4px; }

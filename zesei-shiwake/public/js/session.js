@@ -33,8 +33,21 @@ async function idbRun(store, mode, fn) {
   });
 }
 
-export const putBlob = (key, blob) => idbRun('blobs', 'readwrite', (s) => s.put(blob, key));
-export const getBlob = (key) => idbRun('blobs', 'readonly', (s) => s.get(key));
+// iPhone のブラウザでは、残した Blob をそのまま取り出すと絵が開けないことがあるため、中身のバイト列で残す
+export async function putBlob(key, blob) {
+  let v;
+  try { v = { type: blob.type || 'image/jpeg', buf: await blob.arrayBuffer() }; } catch { return null; }
+  return idbRun('blobs', 'readwrite', (s) => s.put(v, key));
+}
+export async function getBlob(key) {
+  const v = await idbRun('blobs', 'readonly', (s) => s.get(key));
+  if (!v) return null;
+  try {
+    if (v.buf) return new Blob([v.buf], { type: v.type || 'image/jpeg' });
+    if (v instanceof Blob) return new Blob([await v.arrayBuffer()], { type: v.type || 'image/jpeg' }); // 前の形で残したもの
+  } catch { /* 読めないものは無かったことにする */ }
+  return null;
+}
 export const delBlob = (key) => idbRun('blobs', 'readwrite', (s) => s.delete(key));
 export const putMeta = (meta) => idbRun('kv', 'readwrite', (s) => s.put(meta, 'meta'));
 export const getMeta = () => idbRun('kv', 'readonly', (s) => s.get('meta'));
