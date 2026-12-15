@@ -8,6 +8,7 @@ import { crossCheck, guessRole, changesToFindings, ROLES } from './core/check.js
 import { escapeHtml as h } from './core/normalize.js';
 import { renderPage, compose } from './overlay.js';
 import { showMarkup } from './markup/view.js';
+import { showMask } from './maskview.js';
 import { loadCv } from './markup/engine.js';
 import { printSheets, saveZip, today } from './sheets.js';
 import './pagematch.js'; // globalThis.PageMatch（ページの対応づけ。単体の「図面差分チェック」と同じ部品）
@@ -85,12 +86,12 @@ function countOf(findings = [], confirmed = {}) {
 }
 
 function route() {
-  // #check / #markup / #result / #history / #run-<記録> / #item-<記録>-<指摘>
+  // #check / #markup / #mask / #result / #history / #run-<記録> / #item-<記録>-<指摘>
   const hash = location.hash || '#check';
   const m = hash.match(/^#(\w+)(?:-(\w+))?(?:-(\w+))?/) || [];
   const page = m[1] === 'check' ? '' : (m[1] || '');
   document.querySelectorAll('.nav a').forEach(a => {
-    const on = a.dataset.nav === ({ '': 'check', run: 'result', result: 'result', item: 'result', history: 'history', markup: 'markup' }[page]);
+    const on = a.dataset.nav === ({ '': 'check', run: 'result', result: 'result', item: 'result', history: 'history', markup: 'markup', mask: 'mask' }[page]);
     a.classList.toggle('active', on);
     on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   });
@@ -99,6 +100,7 @@ function route() {
   if (page === 'item' && m[2] && m[3]) return showItem(m[2], m[3]);
   if (page === 'result') return state.run ? (location.hash = `#run-${state.run.id}`) : showLatest();
   if (page === 'history') return showHistory();
+  if (page === 'mask') return showMask({ app, pdfjs, PDF_OPTS, phead, h, toast, bindDrop });
   if (page === 'markup') return showMarkup({ app, pdfjs, PDF_OPTS, cvSrc: CV_SRC, phead, h, toast, bindDrop });
   return showCheck();
 }
