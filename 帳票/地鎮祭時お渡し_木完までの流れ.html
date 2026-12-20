@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>木完までの流れ</title>
+<style>
+@page { size: A4; margin: 12mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: "IPAGothic","IPAゴシック","Meiryo","Yu Gothic",sans-serif; color:#111; margin:0; font-size:10.5pt; }
+h1 { text-align:center; font-weight:normal; font-size:17pt; margin:2mm 0 4mm; letter-spacing:.05em; }
+h1 .name { display:inline-block; width:60mm; border-bottom:1px solid #111; }
+.head { font-weight:bold; font-size:13pt; margin:0 0 2mm 4mm; }
+.head small { font-weight:normal; font-size:8.5pt; margin-left:4mm; }
+.flow { margin-left:6mm; }
+.row { display:flex; align-items:flex-start; }
+.box { width:44mm; height:11mm; border:2px solid #111; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:10.5pt; white-space:pre; flex:none; }
+.label { width:44mm; height:10mm; display:flex; align-items:center; justify-content:center; font-weight:bold; flex:none; }
+.desc { padding-left:3mm; line-height:1.45; }
+.desc .t { font-weight:bold; font-size:12pt; margin-top:1.6mm; }
+.desc .t::before { content:"… "; font-weight:normal; }
+.red { color:#e00; font-size:9pt; font-weight:bold; }
+.memo { display:inline-block; background:#fff2cc; font-size:9pt; padding:.5mm 2mm; margin-top:.8mm; min-width:85mm; }
+.sub { font-size:9pt; }
+.arrow { width:44mm; height:13mm; position:relative; }
+.arrow::before { content:""; position:absolute; left:50%; top:0; bottom:2.2mm; border-left:2px solid #111; }
+.arrow::after { content:""; position:absolute; left:calc(50% - 1.6mm); bottom:0; border-left:1.8mm solid transparent; border-right:1.8mm solid transparent; border-top:2.6mm solid #111; margin-left:.1mm; }
+.arrow.long { height:19mm; }
+.period { display:flex; align-items:center; }
+.period .sub { padding-left:3mm; }
+.next { border:1.5px dashed #888; border-radius:2mm; padding:1.5mm 3mm; font-size:9pt; margin:3mm 0 0 6mm; color:#333; }
+.contact-h { font-weight:bold; font-size:12pt; margin:4mm 0 1.5mm 4mm; }
+.contact { border:2px solid #111; padding:2.5mm 6mm 3mm; }
+.contact u { display:block; margin:3mm 0 2.5mm; font-size:10.5pt; }
+.items { display:grid; grid-template-columns:1fr 1fr; gap:3.5mm 6mm; padding-left:2mm; }
+.items div { white-space:pre; }
+.dot { padding-left:5mm; height:8mm; }
+ol.notes { margin:1mm 0 0; padding-left:7mm; font-size:9pt; line-height:1.9; list-style:none; }
+</style></head>
+<body>
+<h1><span class="name">&nbsp;</span>様　木完（大工工事完了）までの流れ</h1>
+<div class="head">工程について<small>※日程はおおよその目安です。天候・進捗により前後致します。</small></div>
+
+<div class="flow">
+  <div class="row"><div class="box">月　　日（　　）</div>
+    <div class="desc"><div class="t">地鎮祭</div><div class="sub">工事の安全を祈願します。本日この流れ表をお渡しします。</div></div></div>
+  <div class="period"><div class="arrow long"></div><div class="sub">地盤改良・基礎工事期間（遣り方、配筋検査など）</div></div>
+
+  <div class="row"><div class="box">月　　日頃</div>
+    <div class="desc"><div class="t">上　棟</div>
+      <div class="red">ご融資先の銀行さんへ上棟日をお伝えください。（第2回 融資実行の目安）</div></div></div>
+  <div class="period"><div class="arrow long"></div><div class="sub">屋根・外壁下地・サッシ取付・電気配線工事</div></div>
+
+  <div class="row"><div class="box">月　　日頃</div>
+    <div class="desc"><div class="t">コンセント・照明・スイッチ 現場打合せ</div>
+      <div class="memo">お持物：製本図面、家具・家電の配置やサイズの分かるもの(有れば)</div></div></div>
+  <div class="period"><div class="arrow long"></div><div class="sub">断熱・大工工事期間（床・壁・天井の下地、造作など）</div></div>
+
+  <div class="row"><div class="box">月　　日頃</div>
+    <div class="desc"><div class="t">木完（大工工事完了）</div>
+      <div class="sub">「お引渡し迄の流れ」をお渡しし、以降の日程をご案内します。</div></div></div>
+  <div class="arrow"></div>
+
+  <div class="row"><div class="box">月　　日頃</div>
+    <div class="desc"><div class="t">各種打合せ（最終清算打合せ）</div>
+      <div class="red">※最終清算書をお渡しします。</div>
+      <div class="memo">お持物：ご印鑑、製本図面</div></div></div>
+</div>
+
+<div class="next">この後は「お引渡し迄の流れ」（木完時にお渡し）にて、クリーニング・検査・お施主様最終確認・お引渡しの日程をご案内します。</div>
+
+<div class="contact-h">ご連絡事項</div>
+<div class="contact">
+  <u>ご準備・ご検討いただくもの</u>
+  <div class="items">
+    <div>1 □ 『　　　　　　　　』　　月　　日まで</div><div>4 □ 『　　　　　　　　』　　月　　日まで</div>
+    <div>2 □ 『　　　　　　　　』　　月　　日まで</div><div>5 □ 『　　　　　　　　』　　月　　日まで</div>
+    <div>3 □ 『　　　　　　　　』　　月　　日まで</div><div>6 □ 『　　　　　　　　』　　月　　日まで</div>
+  </div>
+  <u>ご質問事項</u>
+  <div class="dot">・</div>
+  <div class="dot">・</div>
+  <u>ご連絡事項</u>
+  <ol class="notes">
+    <li>⑴　工事期間中に現場をご覧になる場合は、安全のため事前に担当者へご連絡ください。</li>
+    <li>⑵　仕様・間取り等の変更をご希望の場合は、工程に影響しますのでお早めにご相談ください。</li>
+    <li>⑶　融資実行のタイミングは銀行により異なります。詳しくは別紙「銀行融資の流れ」をご確認ください。</li>
+  </ol>
+</div>
+</body></html>
