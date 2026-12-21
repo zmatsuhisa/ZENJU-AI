@@ -74,5 +74,41 @@
   "page": "https://commons.wikimedia.org/wiki/File:Seminyak,_Bali.jpg",
   "artist": "Flickr user: tboothhk",
   "license": "CC BY 2.0"
+ },
+ "tirta": {
+  "title": "File:Bali_-_bathing_(Melukat)_at_Pura_Tirta_Empul_(2025)_-_img_07.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bali_-_bathing_(Melukat)_at_Pura_Tirta_Empul_(2025)_-_img_07.jpg",
+  "artist": "Chainwit.",
+  "license": "CC BY 4.0"
+ },
+ "palace": {
+  "title": "File:Ubud_Palace_(2022).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ubud_Palace_(2022).jpg",
+  "artist": "Chainwit.",
+  "license": "CC BY-SA 4.0"
+ },
+ "legong": {
+  "title": "File:17_Years_of_Sekar_Jepun_2014-11-01_03.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:17_Years_of_Sekar_Jepun_2014-11-01_03.jpg",
+  "artist": "Crisco 1492",
+  "license": "CC BY-SA 4.0"
+ },
+ "dps": {
+  "title": "File:Ngurah_Rai_Internasional_Airport_Welcome_Sign.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ngurah_Rai_Internasional_Airport_Welcome_Sign.jpg",
+  "artist": "Softwarestatistik",
+  "license": "CC BY-SA 4.0"
+ },
+ "centrair": {
+  "title": "File:Chubu_International_Airport_Aerial_photograph.2010.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chubu_International_Airport_Aerial_photograph.2010.jpg",
+  "artist": "国土地理院",
+  "license": "Attribution"
+ },
+ "market": {
+  "title": "File:Ubud_(49818456887).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Ubud_(49818456887).jpg",
+  "artist": "Jorge Franganillo",
+  "license": "CC BY 2.0"
  }
 }
