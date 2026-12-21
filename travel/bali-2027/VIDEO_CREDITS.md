@@ -16,3 +16,8 @@ Wikimedia Commons（各ライセンスは build/credits.json）
 - NumPy（BGMのガムラン風音源を合成） https://github.com/numpy/numpy
 
 BGMは build/gamelan.py で合成したオリジナル音源です。
+
+## v2 で追加したオープンソース
+- Pillow（地図アニメーション・3分割画面の描画） https://github.com/python-pillow/Pillow
+- Playwright（地図背景の書き出し） https://github.com/microsoft/playwright
+- Natural Earth（地図の海岸線） https://github.com/nvkelso/natural-earth-vector

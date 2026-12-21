@@ -19,7 +19,7 @@ const REF = [
   ['ボルネオ島', 114.2, 0.5], ['インドネシア', 113.0, -3.0], ['ジャワ島', 110.5, -7.3], ['中国', 113, 28], ['インドシナ', 104, 15],
 ];
 
-function svgMap({ stops, legs = [], w = 700, h = 420, res = '10m', minSpan = 0.18, pad = 0.18, color = '#0b7a75', refs = true, bbox }) {
+function svgMap({ stops, legs = [], w = 700, h = 420, res = '10m', minSpan = 0.18, pad = 0.18, color = '#0b7a75', refs = true, bbox, bare = false }) {
   let [x0, y0, x1, y1] = bbox || [
     Math.min(...stops.map(s => s.lon)), Math.min(...stops.map(s => s.lat)),
     Math.max(...stops.map(s => s.lon)), Math.max(...stops.map(s => s.lat))];
@@ -69,6 +69,10 @@ function svgMap({ stops, legs = [], w = 700, h = 420, res = '10m', minSpan = 0.1
   const refSvg = refs ? REF.filter(r => inView(r[1], r[2], 0.08) && !stops.some(s => Math.hypot(P(s.lon, s.lat)[0] - P(r[1], r[2])[0], P(s.lon, s.lat)[1] - P(r[1], r[2])[1]) < 60))
     .map(r => { const [px, py] = P(r[1], r[2]); return `<text x="${px}" y="${py}" class="ref">${esc(r[0])}</text>`; }).join('') : '';
   // ピン（ラベル位置は左右を自動で切り替え、重なりを少し避ける）
+  if (bare) {
+    const svg = `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="wv" width="24" height="12" patternUnits="userSpaceOnUse"><path d="M0 8q6-6 12 0t12 0" fill="none" stroke="#ffffff55" stroke-width="1"/></pattern></defs><rect width="${w}" height="${h}" fill="#7fd0d6"/><rect width="${w}" height="${h}" fill="url(#wv)"/><path d="${d}" fill="#fbf3dc" stroke="#5fae9e" stroke-width="2" fill-rule="evenodd"/>${refSvg}</svg>`;
+    return { svg, pts: stops.map(s => P(s.lon, s.lat)) };
+  }
   const placed = [];
   const pins = stops.map(s => P(s.lon, s.lat));
   const pinSvg = stops.map((s, si) => {
