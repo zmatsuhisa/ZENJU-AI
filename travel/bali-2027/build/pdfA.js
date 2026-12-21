@@ -53,7 +53,7 @@ const dayX = [
   { // 4日目
     map: { stops: [st('ubv', 1, { home: true }), st('cook', 2), st('market', 3), st('spa', 4)], legs: [leg('ubv', 'cook', 'car'), leg('cook', 'market', 'walk'), leg('market', 'spa', 'walk'), leg('spa', 'ubv', 'car')], minSpan: 0.035 },
     moves: [['ヴィラ → 料理教室', '送迎 約15分'], ['料理教室 → ウブド市場', '徒歩 約10分'], ['市場 → スパ', '徒歩 約10分'], ['スパ → ヴィラ', '車 約15分']],
-    pics: [['market', 'ウブドの町'], ['ubud', 'モンキーフォレストの猿'], ['palace', 'ウブド王宮']],
+    pics: [['cooking', '料理教室で作るバリ料理'], ['market', 'ウブドの町'], ['bebek', 'ベベッ（アヒル）料理']],
   },
   { // 5日目
     map: { stops: [st('ubv', 1, { home: true }), st('dps', 2)], legs: [leg('ubv', 'dps', 'car')] },

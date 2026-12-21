@@ -110,5 +110,23 @@
   "page": "https://commons.wikimedia.org/wiki/File:Ubud_(49818456887).jpg",
   "artist": "Jorge Franganillo",
   "license": "CC BY 2.0"
+ },
+ "bebek": {
+  "title": "File:Bebek_Betutu.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bebek_Betutu.jpg",
+  "artist": "The man from Gianyar",
+  "license": "CC BY-SA 4.0"
+ },
+ "potato": {
+  "title": "File:Seminyak,_Bali.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Seminyak,_Bali.jpg",
+  "artist": "Flickr user: tboothhk",
+  "license": "CC BY 2.0"
+ },
+ "cooking": {
+  "title": "File:Bali_cuisine.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Bali_cuisine.jpg",
+  "artist": "Everett Harper from San Francisco, USA",
+  "license": "CC BY-SA 2.0"
  }
 }
