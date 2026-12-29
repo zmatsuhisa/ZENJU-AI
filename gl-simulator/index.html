@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>深基礎・高基礎シミュレーター</title>
+<meta name="claude:search" content="設計GL・造成GL・駐車勾配・既存地盤の高さを動かすと、住宅の深基礎と高基礎がどこにどれだけ必要かを3Dの断面模型で示すツール。スライダーと場面ボタンで条件を変え、寸法入り断面図、残土と費用の目安、配置図のチェック表を確かめる。薄い灰色の地に白いカード、オレンジの差し色、土の断面と白い建築模型。GL計画、外構計画、基礎計画の学習教材。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 見た目はグランOS基本CSS（gran-os-base.css、値は変えない）。このページだけの部品は app.css -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Poppins:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="gran-os-base.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#sim">
+    <!-- 基礎の断面（立上り・底盤・土間）を印にしたもの -->
+    <svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8"></rect><path d="M10 6h5v7h9v4h-9v4h4v4H6v-4h4z"></path></svg>
+    <span class="jp">深基礎・高基礎</span>
+  </a>
+  <nav class="nav" id="nav" aria-label="ページ内の項目">
+    <a href="#zumen">断面図</a><a href="#teigi">深基礎と高基礎</a><a href="#kimekata">設計GLの決め方</a><a href="#ukekata">段差の受け方</a><a href="#hiyou">費用</a><a href="#bamen">必要な場面</a><a href="#mame">豆知識</a><a href="#check">チェック表</a><a href="#nita">似た工法</a><a href="#konkyo">根拠</a>
+  </nav>
+</header>
+
+<main class="app">
+<div class="phead">
+  <div>
+    <div class="kicker">Ground level</div>
+    <div class="title"><span class="big" aria-hidden="true">Foundation</span><h1>深基礎・高基礎シミュレーター</h1></div>
+  </div>
+  <p class="sub">道路の高さと駐車勾配から設計GLを決め、残った高低差を基礎でどう受けるかを確かめる、設計士向けの検討ツールです。</p>
+</div>
+
+<section class="sim" id="sim" aria-label="シミュレーター">
+  <div class="card stage-card">
+    <div class="stage" id="stage">
+      <canvas id="cv" tabindex="0" role="img" aria-label="敷地と建物の3D断面模型。ドラッグか矢印キーで回転、＋と−で拡大縮小します。"></canvas>
+      <svg id="leaders" aria-hidden="true"></svg>
+      <div id="labels"></div>
+      <p class="nogl" id="nogl" hidden>この環境では3Dを表示できません。下の断面図で同じ内容を確かめられます。</p>
+      <p class="wait" id="wait">3D模型を組み立てています…</p>
+      <div class="glass dock" id="dock">
+        <div class="tabs" role="group" aria-label="視点" id="views">
+          <button type="button" data-view="main" aria-pressed="true">全体</button>
+          <button type="button" data-view="section" aria-pressed="false">断面</button>
+          <button type="button" data-view="park" aria-pressed="false">駐車場側</button>
+          <button type="button" data-view="back" aria-pressed="false">裏側</button>
+          <button type="button" data-view="top" aria-pressed="false">真上</button>
+        </div>
+        <div class="shows" role="group" aria-label="表示の切り替え" id="shows">
+          <button type="button" class="ib" id="ghost" aria-pressed="false">土を透かす</button>
+          <button type="button" class="ib" id="house" aria-pressed="false">壁を外す</button>
+        </div>
+        <div class="zoom" role="group" aria-label="拡大と縮小">
+          <button type="button" class="ib" id="zin" aria-label="拡大">＋</button>
+          <button type="button" class="ib" id="zout" aria-label="縮小">−</button>
+        </div>
+      </div>
+      <button type="button" class="btn-primary tour" id="tour">決め方を5手順で見る</button>
+      <aside class="card tip" id="tip" aria-live="polite" hidden>
+        <button type="button" class="x" id="tipx" aria-label="閉じる">×</button>
+        <p class="live" id="tiplive"></p>
+        <h2 id="tiph"></h2>
+        <p id="tipb"></p>
+        <div class="steer" id="tipnav"><button type="button" class="btn" id="prev">前へ</button><span class="num" id="tipn"></span><button type="button" class="btn-primary" id="next">次へ</button></div>
+      </aside>
+    </div>
+  </div>
+
+  <form class="card panel" id="panel" onsubmit="return false">
+    <fieldset class="chips" id="cases"><legend>場面を選ぶ</legend></fieldset>
+
+    <fieldset><legend>道路と駐車場</legend>
+      <label class="switch" for="drive"><input type="checkbox" id="drive" checked><span>車を乗り入れる</span></label>
+      <div class="rng"><label for="D" id="Dl">駐車の奥行き</label><span><input type="number" id="D-n" min="2" max="12" step="0.1" aria-label="駐車の奥行き（m）">m</span><input type="range" id="D" min="2" max="12" step="0.1"></div>
+      <div class="rng" id="slopeRow"><label for="slope">駐車勾配</label><span><input type="number" id="slope-n" min="0" max="12" step="0.5" aria-label="駐車勾配（%）">%</span><input type="range" id="slope" min="0" max="12" step="0.5"></div>
+    </fieldset>
+
+    <fieldset><legend>いまの地面（道路±0から）</legend>
+      <div class="rng"><label for="E">既存地盤</label><span><input type="number" id="E-n" min="-800" max="2000" step="10" aria-label="既存地盤の高さ（mm）">mm</span><input type="range" id="E" min="-800" max="2000" step="10"></div>
+      <div class="rng"><label for="N">裏・隣地の地盤</label><span><input type="number" id="N-n" min="-1500" max="2500" step="10" aria-label="裏・隣地の地盤の高さ（mm）">mm</span><input type="range" id="N" min="-1500" max="2500" step="10"></div>
+    </fieldset>
+
+    <fieldset><legend>設計GL</legend>
+      <div class="pick" role="radiogroup" aria-label="設計GLの決め方">
+        <label><input type="radio" name="mode" id="mode-park" value="park"><span>駐車場に合わせる</span></label>
+        <label><input type="radio" name="mode" id="mode-exist" value="exist"><span>既存に合わせる</span></label>
+        <label><input type="radio" name="mode" id="mode-manual" value="manual"><span>自分で決める</span></label>
+      </div>
+      <div class="rng gl"><label for="gl">設計GL</label><span><input type="number" id="gl-n" min="-800" max="2500" step="10" aria-label="設計GLの高さ（mm）">mm</span><input type="range" id="gl" min="-800" max="2500" step="10"></div>
+    </fieldset>
+
+    <fieldset><legend>高低差の受け方</legend>
+      <div class="pick" role="radiogroup" aria-label="高低差の受け方">
+        <label><input type="radio" name="solve" id="solve-std" value="std"><span>標準のまま</span></label>
+        <label><input type="radio" name="solve" id="solve-found" value="found"><span>深・高基礎</span></label>
+        <label><input type="radio" name="solve" id="solve-wall" value="wall"><span>土留めで離す</span></label>
+      </div>
+    </fieldset>
+
+    <details><summary>細かい条件</summary>
+      <div class="rng"><label for="margin">設計GL − 造成GL</label><span><input type="number" id="margin-n" min="0" max="200" step="10" aria-label="設計GLと造成GLの差（mm）">mm</span><input type="range" id="margin" min="0" max="200" step="10"></div>
+      <div class="rng"><label for="curb">道路境界の段差</label><span><input type="number" id="curb-n" min="0" max="100" step="5" aria-label="道路境界の段差（mm）">mm</span><input type="range" id="curb" min="0" max="100" step="5"></div>
+      <div class="rng"><label for="raise">全周の立上りを上げる</label><span><input type="number" id="raise-n" min="0" max="1200" step="50" aria-label="全周の立上りを上げる高さ（mm）">mm</span><input type="range" id="raise" min="0" max="1200" step="50"></div>
+    </details>
+    <div class="acts"><button type="button" class="btn" id="undo">1つ戻す</button><button type="button" class="btn" id="reset">最初の状態</button></div>
+  </form>
+
+  <div class="result" id="result">
+    <div class="summary" id="facts" role="list" aria-label="計算の結果"></div>
+    <div class="card why"><p id="why" aria-live="polite"></p><button type="button" class="btn" id="copy">結果をコピー</button></div>
+  </div>
+</section>
+
+<section class="sec" id="zumen">
+  <h2>断面図で寸法を確かめる</h2>
+  <p class="lead">上の3Dと同じ条件です。赤い線が設計GL、破線が既存地盤、斜線がすき取る土です。</p>
+  <div class="card draw"><div class="scroll" id="drawing" tabindex="0" role="region" aria-label="寸法入り断面図（横にスクロールできます）"></div></div>
+  <div class="card block"><h3>この条件の注意点</h3><ul class="advice" id="advice"></ul></div>
+</section>
+
+<section class="sec" id="teigi">
+  <h2>深基礎は下へ、高基礎は上へ伸ばす</h2>
+  <p class="lead">基礎には守る寸法が2つあります。木部を地面から離す「立上り」と、底を地面に埋める「根入れ」です。まわりの地面が設計GLとずれても、この2つを守るために基礎を伸ばします。</p>
+  <div class="three" id="defs"></div>
+  <p class="lead real">実物の写真は、<a href="https://note.com/croudshin3/n/n757ed5d02fd2" target="_blank" rel="noopener">一級建築士もえじさんの解説記事</a>で見られます。深基礎の住宅と高基礎の住宅が、断面図つきで載っています。</p>
+  <dl class="card points">
+    <div><dt>高低差は消えない</dt><dd>基礎を伸ばしても地面の段差は残ります。段差を「なくす」のではなく、基礎が土留めを兼ねて「受け続ける」のが深基礎・高基礎です。</dd></div>
+    <div><dt>見た目では区別できない</dt><dd>駐車場から見ると、深基礎も背の高い基礎に見えます。設計GLより下へ伸びたか、上へ伸びたかで呼び分けます。会社によって呼び方が揺れるので、図面には底と天端（上の面）の高さを書きます。</dd></div>
+    <div><dt>必要なのは、段差に面した長さだけ</dt><dd>全周に入れるものではありません。駐車場やアプローチが建物に接する長さを短くすれば、深基礎も短くなります。配置で費用が変わります。</dd></div>
+    <div><dt>高低差のほかにも、深くする理由がある</dt><dd>古い擁壁やがけに重さをかけたくないとき、締まった地盤まで届かせたいとき、寒冷地で凍る深さより下げたいときも、同じように底を下げます。</dd></div>
+  </dl>
+</section>
+
+<section class="sec" id="kimekata">
+  <h2>設計GLは、道路の高さから積み上げる</h2>
+  <ol class="steps" id="steps"></ol>
+  <div class="card quick">
+    <div><h3>奥行き × 勾配の早見表</h3><p>大きい数字が設計GL、小さい数字が駐車場の奥の造成GLです（道路±0からのmm、道路境界の段差なし）。数字を押すと、その条件を3Dに入れます。</p></div>
+    <table id="quick"><thead><tr><th scope="col">奥行き</th></tr></thead><tbody></tbody></table>
+  </div>
+</section>
+
+<section class="sec" id="ukekata">
+  <h2 id="ukeh">残った段差は、4つの方法で受けられる</h2>
+  <p class="lead" id="ukelead"></p>
+  <div class="plist"><table class="ways" id="ways"><thead><tr><th scope="col">方法</th><th scope="col">この条件で必要なこと</th><th scope="col">配置への影響</th><th scope="col">注意点</th><th scope="col">3D</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="sec" id="hiyou">
+  <h2>設計GLを下げると土の費用、上げると段差の費用が増える</h2>
+  <p class="lead">深基礎・高基礎で受ける場合の比較です。グラフを押すと、その設計GLを3Dに入れます。</p>
+  <div class="side">
+    <figure class="card block">
+      <div class="keys"><span><i class="k total"></i>合計</span><span><i class="k hold"></i>段差を受ける（深・高基礎と土留め）</span><span><i class="k soilc"></i>土を動かす（残土・客土）</span></div>
+      <div class="plot"><div id="chart"></div><div class="ctip" id="ctip" hidden></div></div>
+      <details><summary>数値で見る</summary><div class="scroll"><table id="ctable"><thead><tr><th scope="col">設計GL</th><th scope="col">段差を受ける</th><th scope="col">土を動かす</th><th scope="col">合計</th></tr></thead><tbody></tbody></table></div></details>
+    </figure>
+    <form class="card block unit" onsubmit="return false">
+      <h3>単価は仮置きです</h3>
+      <p>大小を比べるための数字で、見積もりではありません。自社の単価に直して使ってください。</p>
+      <label for="uOut">残土処分<span><input type="number" id="uOut" min="0" step="500">円/m³</span></label>
+      <label for="uIn">客土<span><input type="number" id="uIn" min="0" step="500">円/m³</span></label>
+      <label for="uFound">深基礎・高基礎の追加分<span><input type="number" id="uFound" min="0" step="5000">円/m²</span></label>
+      <label for="uWall">土留め・擁壁<span><input type="number" id="uWall" min="0" step="1000">円/m²</span></label>
+    </form>
+  </div>
+</section>
+
+<section class="sec" id="bamen">
+  <h2>どんな敷地で必要になるか</h2>
+  <p class="lead">車が道路から入る以上、駐車場の高さは道路に縛られます。敷地の高さとずれた分が、建物のまわりに段差として出てきます。</p>
+  <ul class="cases" id="caselist"></ul>
+</section>
+
+<section class="sec" id="mame">
+  <h2>配置を描く前に知っておくこと</h2>
+  <div class="tips" id="tips"></div>
+</section>
+
+<section class="sec" id="check">
+  <h2>配置図に書くこと</h2>
+  <p class="lead">高さの書き漏れは、着工後の手戻りになります。測量図がそろった時点で上から確かめます。「申請」の印は、確認申請の図書に書くことが<a href="#src-kisoku">施行規則第1条の3</a>で決まっている項目です。</p>
+  <div class="card block">
+    <ul class="checks" id="checks"></ul>
+    <div class="acts"><button type="button" class="btn" id="ckcopy">チェック表をコピー</button><button type="button" class="btn" id="ckclear">チェックを外す</button><span class="num" id="ckn"></span></div>
+  </div>
+</section>
+
+<section class="sec" id="nita">
+  <h2>似た工法と、似た困りごと</h2>
+  <div class="pair" id="alikes">
+    <div class="card block"><h3>高低差に関わる工法</h3><dl id="alike"></dl></div>
+    <div class="card block"><h3>同じ原因で起きること</h3><dl id="events"></dl></div>
+  </div>
+</section>
+
+<section class="sec" id="konkyo">
+  <h2>根拠と前提</h2>
+  <div class="card block">
+    <h3>モデルの前提</h3>
+    <ul class="notes">
+      <li>間口11.0m、建物9.1m × 7.28mの敷地を例にしています。駐車は幅2.7mを2台、玄関アプローチは幅1.8mです。</li>
+      <li>標準基礎は、天端が設計GL＋400mm、根入れが造成GLから250mmのべた基礎です。1階床は設計GL＋550mm、玄関ポーチは＋320mmとしています。</li>
+      <li>標準基礎のままで根入れ120mmを割ると深基礎、地上300mmを割ると高基礎と判定します。伸ばす長さは根入れ250mm、地上400mmに戻る寸法です。</li>
+      <li>土量は、駐車場の舗装250mmと基礎の根切りを含む概算です。締固め後の体積は地山の0.9倍、4tダンプ1台は地山2.2m³で数えています。</li>
+      <li>両隣の地面は既存地盤と同じ高さと仮定し、差が100mmを超える部分に土留めを見込んでいます。</li>
+      <li>土圧、地耐力、凍結深度、配筋は計算していません。実施設計では地盤調査と構造設計者の確認が必要です。がけ・盛土の規定は自治体ごとに異なります。</li>
+    </ul>
+  </div>
+  <div class="card block"><h3>参照した資料</h3><p class="asof">法令は2026年12月時点の条文で確認しました。告示と自治体の取扱いは、使う前に最新版を確かめてください。</p><ol class="refs" id="sources"></ol></div>
+</section>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="vendor/three.min.js"></script>
+<script src="model.js"></script>
+<script src="scene.js"></script>
+<script src="drawings.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
