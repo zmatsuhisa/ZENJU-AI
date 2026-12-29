@@ -139,8 +139,9 @@ function findStairs(pool, G, mm) {
     const S = st[o].filter((s) => s.b - s.a >= 550 && s.b - s.a <= 1250);
     for (const g of families(S, o, { min: 180, max: 300, tol: 6, count: 4 })) {
       const M = [...g.members].sort((p, q) => p.c - q.c);
-      const md = (k) => M.map((s) => s[k]).sort((p, q) => p - q)[M.length >> 1];
-      const a = md('a'), b = md('b'), same = M.filter((s) => Math.abs(s.a - a) < 40 && Math.abs(s.b - b) < 40);
+      // 段の両はし：2本以上がそろう、いちばん外の位置。字の下で切れた線や、床のふちまで伸びた線も仲間に入れる
+      const far = (k, d) => M.map((s) => s[k]).sort((p, q) => d * (p - q)).find((v) => M.filter((s) => Math.abs(s[k] - v) < 25).length > 1);
+      const a = far('a', 1), b = far('b', -1), same = M.filter((s) => a < b && s.a > a - 160 && s.b < b + 160 && Math.min(s.b, b) - Math.max(s.a, a) > 0.7 * (b - a));
       if (same.length < 4 || same.length < M.length * 0.7) continue;
       const c0 = same[0].c, c1 = same[same.length - 1].c, x = (a + b) / 2, y = (c0 + c1) / 2;
       if (!G.at(G.inB, o === 'h' ? x : y, o === 'h' ? y : x)) continue;
@@ -148,7 +149,41 @@ function findStairs(pool, G, mm) {
       for (const s of same) for (const i of s.src) if (src[i].n === 2) src[i].drop = 'step';
     }
   }
+  for (const t of out) t.fan = findWinders(t, src, G);
   return out;
+}
+
+/** 折り返し階段：同じ向きの段が、すきまをあけて隣りあう組 [番号, 番号] */
+export function turnPairs(S) {
+  const out = [], used = new Set();
+  for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
+    const t = S[i], u = S[j]; if (t.o !== u.o || used.has(i) || used.has(j)) continue;
+    const gap = Math.max(t.a, u.a) - Math.min(t.b, u.b), over = Math.min(t.c1, u.c1) - Math.max(t.c0, u.c0);
+    if (gap > -60 && gap < 700 && over > 0.5 * Math.min(t.c1 - t.c0, u.c1 - u.c0)) { out.push([i, j]); used.add(i); used.add(j); }
+  }
+  return out;
+}
+
+/** 曲がり階段：階段の角のそばから、外がわへ扇のように広がる線 */
+function findWinders(t, src, G) {
+  for (const [c, d] of [[t.c0, -1], [t.c1, 1]]) for (const v of [t.a, t.b]) {
+    const L = [];
+    for (const l of src) {
+      if (l.drop || l.n !== 2) continue;
+      let p = l.p; const cv = (i) => (t.o === 'h' ? [p[i + 1], p[i]] : [p[i], p[i + 1]]), off = (i) => { const [x, y] = cv(i); return Math.hypot(x - c, y - v); };
+      if (off(0) > off(2)) p = [p[2], p[3], p[0], p[1]];
+      const w = p[2] - p[0], h = p[3] - p[1], len = Math.hypot(w, h);
+      if (off(0) > 200 || len < 450 || len > 1500 || (cv(2)[0] - c) * d < 100) continue;
+      L.push({ l, p, w, h, len, slant: Math.min(Math.abs(w), Math.abs(h)) > 0.12 * len });
+    }
+    if (L.filter((q) => q.slant).length < 2) continue;
+    return L.map((q) => {
+      q.l.drop = 'step';
+      for (let s = 10; s <= 170; s += 10) if (G.at(G.wall, q.p[2] + q.w / q.len * s, q.p[3] + q.h / q.len * s)) return [q.p[0], q.p[1], q.p[2] + q.w / q.len * s, q.p[3] + q.h / q.len * s]; // 手すりの手前で止まる線は、壁までのばす
+      return q.p;
+    });
+  }
+  return [];
 }
 
 // ---------------------------------------------------------------- 設備（浴槽・便器・流し・コンロ）
@@ -321,6 +356,9 @@ function zones(G, gaps, keep, texts, st, doors, clusters, stairs) {
   for (const s of keep) if ((!s.fam || s.fam.type === 'step') && s.b - s.a >= 240 && !inStairs(s)) cellLine(s.o, s.c, s.a - 45, s.b + 45, 3);
   for (const t of stairs) for (const c of [t.c0, t.c1]) cellLine(t.o, c, t.a - 40, t.b + 40, 3);
   for (const t of stairs) for (const e of [t.a, t.b]) cellLine(t.o === 'h' ? 'v' : 'h', e, t.c0 - 15, t.c1 + 15, 3);
+  // 折り返し階段の、上下の段のすきまを閉じる（曲がり角がわだけは、あけておく）
+  const turns = turnPairs(stairs).map(([i, j]) => { const t = stairs[i], u = stairs[j], f = [...t.fan, ...u.fan][0]; return { t, u, side: f ? ((t.o === 'h' ? f[3] : f[2]) < (t.c0 + t.c1) / 2 ? -1 : 1) : 0 }; });
+  for (const { t, u, side } of turns) for (const d of [-1, 1]) if (d !== side) cellLine(t.o, d < 0 ? Math.max(t.c0, u.c0) : Math.min(t.c1, u.c1), Math.min(t.b, u.b) - 40, Math.max(t.a, u.a) + 40, 3);
   const { label, comps } = components(W, H, (i) => !bar[i]);
   const inn = new Int32Array(comps.length + 1);
   for (let i = 0; i < W * H; i++) if (label[i] && G.inB[i]) inn[label[i]]++;
@@ -423,7 +461,15 @@ function zones(G, gaps, keep, texts, st, doors, clusters, stairs) {
   for (const t of stairs) {
     const id = idAt(t.o === 'h' ? (t.a + t.b) / 2 : (t.c0 + t.c1) / 2, t.o === 'h' ? (t.c0 + t.c1) / 2 : (t.a + t.b) / 2), q = id && Z[id - 1];
     if (!q || q.edge || q.area > 6 || q.labels.some((l) => l.kind !== 'stairs')) continue;
-    if (!q.labels.length) { const L = labels.find((l) => l.kind === 'stairs' && Math.hypot(l.x - (q.x0 + q.x1) / 2, l.y - (q.y0 + q.y1) / 2) < 2600); if (L) { Z[L.zone - 1].labels = Z[L.zone - 1].labels.filter((l) => l !== L); q.labels.push(L); L.zone = q.id; } }
+    // 曲がり角の所も階段。「階段」の字がそこにあれば、そのままにする
+    const near = t.fan.map((f) => idAt((f[0] + f[2]) / 2, (f[1] + f[3]) / 2)), k = turns.find((q) => q.t === t || q.u === t);
+    if (k && !k.side) { // 平らな踊り場：段の先にあって、階段と同じ幅の区画
+      const lo = Math.min(k.t.a, k.u.a) - 300, hi = Math.max(k.t.b, k.u.b) + 300, v = (lo + hi) / 2, h = t.o === 'h';
+      for (const c of [Math.min(k.t.c0, k.u.c0) - 300, Math.max(k.t.c1, k.u.c1) + 300]) { const n = h ? idAt(v, c) : idAt(c, v), r = n && Z[n - 1]; if (r && (h ? r.x0 : r.y0) > lo && (h ? r.x1 : r.y1) < hi) near.push(n); }
+    }
+    const T = [...new Set(near)].map((v) => v && Z[v - 1]).filter((v) => v && !v.edge && v.area < 4 && v.labels.every((l) => l.kind === 'stairs'));
+    for (const v of T) v.kind = 'stairs';
+    if (!q.labels.length && !T.some((v) => v.labels.length)) { const L = labels.find((l) => l.kind === 'stairs' && Z[l.zone - 1].kind !== 'stairs' && Math.hypot(l.x - (q.x0 + q.x1) / 2, l.y - (q.y0 + q.y1) / 2) < 2600); if (L) { Z[L.zone - 1].labels = Z[L.zone - 1].labels.filter((l) => l !== L); q.labels.push(L); L.zone = q.id; } }
     q.kind = 'stairs';
   }
   const nb = new Map();

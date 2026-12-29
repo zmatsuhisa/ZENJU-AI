@@ -3,6 +3,7 @@ import { close } from './grid.js';
 import { trace, simplify, square, ringArea, boxOf } from './shape.js';
 import { OUTDOOR, DEFAULT_FLOOR } from './dict.js';
 import { hit } from './strokes.js';
+import { turnPairs } from './plan.js';
 
 export const LIVE = new Set(['ldk', 'ld', 'living', 'dining', 'kitchen']);
 export const WET = new Set(['wc', 'bath', 'utility', 'sanitary']);
@@ -63,7 +64,7 @@ export function buildModel(m) {
   return {
     ok: true, scale: m.scale, res, W, H, box: { ...m.box }, wallT: m.thick, walls, rooms, openings, lines, fixtures, counters,
     doors: m.doors.map((d) => ({ ...d, ext: outAt((d.hx + d.cx) / 2 + 260 * (d.o === 'v' ? 1 : 0), (d.hy + d.cy) / 2 + 260 * (d.o === 'h' ? 1 : 0)) || outAt((d.hx + d.cx) / 2 - 260 * (d.o === 'v' ? 1 : 0), (d.hy + d.cy) / 2 - 260 * (d.o === 'h' ? 1 : 0)) })),
-    stairs: m.stairs.map((t) => ({ ...t })), floorNo: floorNo(m.texts), fill, wall: m.wall, inB: m.inB, texts: m.texts,
+    stairs: linkStairs(m.stairs, m.texts, floorNo(m.texts) > 1), floorNo: floorNo(m.texts), fill, wall: m.wall, inB: m.inB, texts: m.texts,
   };
 }
 
@@ -71,6 +72,31 @@ const mid = (s, d) => (s.o === 'h' ? [(s.a + s.b) / 2, s.c + d] : [s.c + d, (s.a
 const rectOf = (s) => (s.o === 'h' ? { x0: s.a, x1: s.b, y0: s.c, y1: s.c } : { x0: s.c, x1: s.c, y0: s.a, y1: s.b });
 
 /** 「2階平面図」などの字から階を読む */
+/** 階段に矢印の向き（up）をつける。折り返し階段は、となりどうしをつなぐ（next：続き、prev：手前） */
+export function linkStairs(list, texts, down) {
+  const S = list.map((t) => ({ ...t, ...stairWay(t, texts, down) }));
+  for (const [i, j] of turnPairs(S)) {
+    // 「UP」「DN」の字に近いほうが始まり。字がなければ段の番号で決める
+    const t = S[i], u = S[j], first = t.far !== u.far ? t.far < u.far : down ? t.no >= u.no : t.no <= u.no, [p, q] = first ? [t, u] : [u, t];
+    p.next = first ? j : i; q.prev = first ? i : j; q.up = -p.up;
+  }
+  return S;
+}
+
+/**
+ * 階段の矢印の向き。up … 1：c0 から c1 へ、-1：その逆。「UP」「DN」の字がある側から矢印を出す（far：字までの遠さ）。
+ * 字がなければ段の番号（no：平均）で決める。上がる階段は小さい番号から、下りる階段（down）は大きい番号から
+ */
+export function stairWay(t, texts, down) {
+  const P = texts.map((q) => ({ n: q.n, c: t.o === 'h' ? q.cy : q.cx, v: t.o === 'h' ? q.cx : q.cy })).filter((q) => q.v > t.a - 500 && q.v < t.b + 500 && q.c > t.c0 - 1500 && q.c < t.c1 + 1500);
+  const far = (q) => Math.min(Math.abs(q.c - t.c0), Math.abs(q.c - t.c1)), w = P.filter((q) => /^(UP|DN|DOWN|[上下][るルがり]*)$/i.test(q.n)).sort((p, q) => far(p) - far(q))[0], m = (t.c0 + t.c1) / 2;
+  const N = P.filter((q) => /^\d{1,2}$/.test(q.n) && q.v > t.a - 60 && q.v < t.b + 60 && q.c > t.c0 - 250 && q.c < t.c1 + 250), no = N.length ? N.reduce((s, q) => s + +q.n, 0) / N.length : 0;
+  if (w && Math.abs(w.c - m) > (t.c1 - t.c0) * 0.15) return { up: w.c > m ? -1 : 1, far: Math.hypot(far(w), Math.max(0, t.a - w.v, w.v - t.b)), no };
+  if (N.length < 3) return { up: 1, far: Infinity, no };
+  const b = N.reduce((s, q) => s + q.c, 0) / N.length, r = N.reduce((s, q) => s + (q.n - no) * (q.c - b), 0);
+  return { up: r > 0 === !down ? 1 : -1, far: Infinity, no };
+}
+
 function floorNo(texts) {
   for (const t of texts) { const q = t.n.match(/([1-3])(?:階|F)(?:平面|PLAN)/i); if (q) return +q[1]; }
   return 1;

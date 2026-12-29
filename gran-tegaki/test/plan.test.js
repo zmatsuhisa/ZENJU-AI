@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { decorate } from '../public/js/furnish.js';
+import { linkStairs } from '../public/js/model.js';
 import { inRings } from '../public/js/shape.js';
 import { run } from '../public/js/worker.js';
 import { samplePlan, sheets } from './helper.js';
@@ -63,6 +64,28 @@ test('建物から離れた目隠し壁も壁として読む（字の入った�
   const s = sheets[0], mm = 50 * 25.4 / 72, B = D.box, wall = (y, x0 = 2000, x1 = 6000) => ({ p: [x0, y, x1, y, x1, y + 170, x0, y + 170, x0, y].map((v, i) => (v + (i % 2 ? B.y1 : B.x0)) / mm), lw: 0.72, c: [0, 0, 0], closed: true, i: 90000 + y });
   const box = (sh) => run({ kind: 'plan', sh, scale: 0 }).D, one = box({ ...s, lines: [...s.lines, wall(1500)] }); assert.ok(Math.abs(one.box.y1 - B.y1 - 1670) < 25); assert.equal(one.rooms.filter((r) => r.label).length, 13, '部屋は変わらない');
   const y = (B.y1 + 1500 + 160) / mm, t = { s: '練習用平面図', x: (B.x0 + 3000) / mm, y, w: 60, h: 8, a: 0 }; assert.equal(box({ ...s, lines: [...s.lines, wall(1500)], texts: [...s.texts, t] }).box.y1, B.y1); assert.equal(box({ ...s, lines: [...s.lines, wall(3400)] }).box.y1, B.y1);
+});
+
+test('折り返し階段：上下の段と曲がり角を、ひと続きの階段として読む', () => {
+  // 子供室の左がわに、3本の線の曲がり角がある折り返し階段を描き足す（上の段 y 3195〜4395、下の段 y 4565〜5770。字の下で線が切れている所も作る）
+  const s = sheets[0], mm = 50 * 25.4 / 72, X = 4790, line = (...p) => ({ p: p.map((v) => v / mm), lw: 0.12, c: [0, 0, 0], closed: false, i: 90000 }), text = (q, x, y) => ({ s: q, x: x / mm, y: y / mm, w: 12, h: 8, a: 0 });
+  const steps = [0, 1, 2, 3, 4].map((i) => X + i * 227.5), flights = [...steps.map((x) => line(x, 3195, x, 4395)), ...steps.map((x, i) => line(x, i > 2 ? 4655 : 4565, x, i ? 5770 : 5670))], fan = [line(X - 60, 4430, 4400, 3195), line(X - 90, 4480, 4070, 4480), line(X - 60, 4530, 4400, 5770)];
+  const T = s.texts.filter((t) => { const x = t.x * mm, y = t.y * mm; return !(x > 3990 && x < 6690 && y > 3190 && y < 5775); }), read = (L, y) => run({ kind: 'plan', sh: { ...s, lines: [...s.lines, ...L], texts: [...T, text('子供室', 5950, 5000), text('階段', 4150, 4300), text('UP', 5800, y)] }, scale: 0 }).D;
+  for (const [L, n] of [[[...flights, ...fan], 3], [flights, 0]]) for (const y of [3800, 5170]) { // 曲がり角の段があるものと、平らな踊り場のもの
+    const Q = read(L, y), i = Q.stairs.findIndex((t) => t.next !== undefined), a = Q.stairs[i], b = Q.stairs[a.next]; assert.equal(Q.stairs.length, 2);
+    assert.ok(y > a.a && y < a.b, '「UP」の字のある段から始まる'); assert.deepEqual([a.up, b.up, b.prev, a.n, b.n, a.fan.length + b.fan.length], [-1, 1, i, 5, 5, n]);
+    assert.equal(Q.rooms.find((r) => r.label && r.label.ja === '階段').kind, 'stairs'); assert.equal(Q.rooms.filter((r) => r.label).length, 14); const m2 = Q.rooms.filter((r) => r.kind === 'stairs').reduce((q, r) => q + r.area, 0); assert.ok(Math.abs(m2 - 1.71 * 2.585) < 0.4, `階段の広さ ${m2}㎡`);
+    const up = decorate(Q, { lang: 'ja', furniture: true, road: 'auto' }).labels.filter((l) => l.s === 'UP'); assert.equal(up.length, 1); assert.ok(up[0].x > 5700 && Math.abs(up[0].y - y) < 400, '「UP」は、上がりはじめの外がわに書く');
+  }
+});
+
+test('階段の矢印の向き：「UP」「DN」の字、なければ段の番号で決める', () => {
+  const t = { o: 'v', c0: 1000, c1: 1910, a: 0, b: 800 }, u = { ...t, a: 900, b: 1700 }, w = (n, cx, cy = 400) => ({ n, cx, cy }), nos = (a, d, y) => [0, 1, 2, 3].map((i) => w(String(a + i * d), 1110 + i * 227, y));
+  const way = (T, down) => linkStairs([t], T, down)[0].up; assert.equal(way([w('UP', 900)]), 1); assert.equal(way([w('UP', 2000)]), -1); assert.equal(way([w('DN', 2000)], true), -1); assert.equal(way([]), 1);
+  assert.equal(way(nos(1, 1)), 1); assert.equal(way(nos(4, -1)), -1); assert.equal(way(nos(1, 1), true), -1); assert.equal(way(nos(4, -1), true), 1);
+  // 折り返し：上がる階段は小さい番号の段から、下りる階段は大きい番号の段から始まる
+  const T = [...nos(11, 1, 400), ...nos(4, -1, 1300)], pair = (down) => linkStairs([t, u], T, down).map((q) => [q.up, q.next, q.prev]); assert.deepEqual(pair(true), [[-1, 1, undefined], [1, undefined, 0]]); assert.deepEqual(pair(false), [[1, undefined, 1], [-1, 0, undefined]]);
+  assert.ok(linkStairs([t, { ...u, a: 3000, b: 3800 }], T, true).every((q) => q.next === undefined && q.prev === undefined), '離れた階段はつながない');
 });
 
 test('平面図でない紙・部屋名のない紙は、読めないと返す', () => {

@@ -269,9 +269,21 @@ function placeLabels(D, g, objs, lang, site) {
     }
     return false;
   };
+  /** 階段の「UP」「DN」：矢印の出る側のすぐ外に書く。空いていなければ、1段目の上に書く */
+  const step = (r, t, s) => {
+    const h = 200, w = width(s, h) + 40, m = (t.a + t.b) / 2, e = t.up === -1 ? 1 : -1, from = t.up === -1 ? t.c1 : t.c0, half = t.o === 'h' ? h / 2 : w / 2, at = (c, v) => (t.o === 'h' ? [v, c] : [c, v]);
+    const free = ([x, y]) => { for (let j = Math.floor((y - h / 2) / C); j <= (y + h / 2) / C; j++) for (let i = Math.floor((x - w / 2) / C); i <= (x + w / 2) / C; i++) { const k = j * g.w + i; if (g.wall[k] || occ[k]) return false; } return true; };
+    const p = [0, -0.25, 0.25].map((q) => at(from + e * (half + 90), m + q * (t.b - t.a))).find(free), [x, y] = p || at(from - e * (half + 40), t.a + (t.b - t.a) * 0.22);
+    cover(x - w / 2, y - h / 2, x + w / 2, y + h / 2); out.push({ s, x, y, h, room: r.id, halo: !p });
+  };
   for (const r of [...D.rooms].sort((a, b) => a.area - b.area)) {
     if (!r.label && !['deck', 'terrace'].includes(r.kind)) continue;
-    if (r.kind === 'stairs') { const t = D.stairs.find((q) => { const v = (q.a + q.b) / 2, c = (q.c0 + q.c1) / 2, x = q.o === 'h' ? v : c, y = q.o === 'h' ? c : v; return x > r.box.x0 - 200 && x < r.box.x1 + 200 && y > r.box.y0 - 200 && y < r.box.y1 + 200; }), v = t && (t.a + t.b) / 2; place(r, D.floorNo === 1 ? 'UP' : 'DN', t ? (t.o === 'h' ? v : t.c0) : (r.box.x0 + r.box.x1) / 2, t ? (t.o === 'h' ? t.c0 : v) : (r.box.y0 + r.box.y1) / 2); continue; }
+    if (r.kind === 'stairs') {
+      // いちばん近い段をさがす（「階段」の字が踊り場にあることもある）。折り返しなら、始まりの段に書く
+      const gap = (q) => { const [x0, x1, y0, y1] = q.o === 'h' ? [q.a, q.b, q.c0, q.c1] : [q.c0, q.c1, q.a, q.b]; return Math.hypot(Math.max(0, x0 - r.box.x1, r.box.x0 - x1), Math.max(0, y0 - r.box.y1, r.box.y0 - y1)); };
+      let t = [...D.stairs].sort((p, q) => gap(p) - gap(q))[0]; if (t && gap(t) > 400) t = null; if (t && t.prev !== undefined) t = D.stairs[t.prev];
+      const s = D.floorNo === 1 ? 'UP' : 'DN'; if (t) step(r, t, s); else place(r, s, (r.box.x0 + r.box.x1) / 2, (r.box.y0 + r.box.y1) / 2); continue;
+    }
     const cx = r.label ? r.label.x : (r.box.x0 + r.box.x1) / 2, cy = r.label ? r.label.y : (r.box.y0 + r.box.y1) / 2;
     if (lang === 'en') {
       if (LIVING.has(r.kind)) {

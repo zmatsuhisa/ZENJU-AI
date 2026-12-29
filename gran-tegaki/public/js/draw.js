@@ -117,8 +117,17 @@ function hangers(h, st, r, o) {
 function drawStairs(h, st, t, D) {
   const at = (c, v) => (t.o === 'h' ? [v, c] : [c, v]);
   h.ink(st.ink, () => { for (const c of t.cs) h.line([...at(c, t.a), ...at(c, t.b)], { over: 12, w: st.pen * 0.85 }); });
-  const m = (t.a + t.b) / 2, a = t.up === -1 ? t.c1 : t.c0, b = t.up === -1 ? t.c0 : t.c1, s = Math.sign(b - a) || 1;
-  h.ink(st.ink, () => { h.line([...at(a - s * 60, m), ...at(b - s * 40, m)], { w: st.pen * 0.75 }); for (const k of [-1, 1]) h.line([...at(b - s * 40, m), ...at(b - s * 190, m + k * 80)], { w: st.pen * 0.75 }); h.circle(...at(a - s * 60, m), 28, { w: st.pen * 0.7 }); });
+  h.ink(st.ink, () => { for (const f of t.fan || []) h.line(f, { over: 12, w: st.pen * 0.85 }); });
+  if (t.prev !== undefined) return; // 折り返しの続き：矢印は、始まりの側でまとめて描く
+  const u = D.stairs[t.next], m = (t.a + t.b) / 2, a = t.up === -1 ? t.c1 : t.c0, b = t.up === -1 ? t.c0 : t.c1, s = Math.sign(b - a) || 1, w = { w: st.pen * 0.75 };
+  const P = [[a - s * 60, m]];
+  let e = [b - s * 40, m], d = s;
+  if (u) { // 曲がり角のまん中を通って、となりの段へ折り返す
+    const far = [...(t.fan || []), ...(u.fan || [])].map((f) => ((t.o === 'h' ? f[3] : f[2]) - b) * s), c = b + s * Math.min(450, (far.length ? Math.max(...far) : t.b - t.a) / 2), n = (u.a + u.b) / 2;
+    P.push([c, m], [c, n]); e = [s > 0 ? u.c0 + 40 : u.c1 - 40, n]; d = -s;
+  }
+  P.push(e);
+  h.ink(st.ink, () => { for (let i = 1; i < P.length; i++) h.line([...at(...P[i - 1]), ...at(...P[i])], w); for (const k of [-1, 1]) h.line([...at(...e), ...at(e[0] - d * 150, e[1] + k * 80)], w); h.circle(...at(...P[0]), 28, { w: st.pen * 0.7 }); });
 }
 
 // ---------------------------------------------------------------- 壁
