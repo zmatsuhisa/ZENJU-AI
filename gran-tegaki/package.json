@@ -1,0 +1,15 @@
+{
+  "name": "gran-tegaki",
+  "version": "0.1.0",
+  "private": true,
+  "description": "グランOS 手書き図面：意匠図のPDFを、手書き・マーカー着色風の図面に変える",
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test test/*.test.js",
+    "postinstall": "node server/copy-vendor.js"
+  },
+  "dependencies": {
+    "pdfjs-dist": "4.10.38"
+  }
+}
