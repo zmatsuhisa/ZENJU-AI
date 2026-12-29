@@ -17,10 +17,10 @@
   const COLORS = {
     top: 0x4a3222, soil: 0x8a5f3f, gravelly: 0xa88a68, fill: 0xcf9f5f, cut: 0xf6d9a8,
     asphalt: 0x4c4f52, gutter: 0xbdbbb5, slab: 0xe2e0da, stone: 0x97938b,
-    concrete: 0xcfcdc6, deep: 0x1f63d6, high: 0xf2a200, ng: 0xe0262b, block: 0xaaa79f,
+    concrete: 0xcfcdc6, deep: 0x446beb, high: 0xf7890a, ng: 0xc8372d, block: 0xaaa79f,
     wall: 0xffffff, poche: 0x3a3632, floor: 0xead9bd, door: 0x8a5a33, glass: 0x9fd0e6,
     lawn: 0x8db255, leaf: 0x5f8f3a, tile: 0xd2c3ad, car: 0xf7f7f5, tyre: 0x2a2a2a,
-    person: 0x3a3632, gl: 0xe0262b, line: 0x2a2018
+    person: 0x3a3632, gl: 0xc8372d, line: 0x2a2018
   };
 
   function createScene(canvas) {
@@ -491,13 +491,13 @@
     }
 
     /* ---- カメラ ---- */
-    /* m: 画面のどこまで使うか（中心からの割合）。上はタイトルとラベルの分をあける */
+    /* m: 画面のどこまで使うか（中心からの割合）。上はラベルと手順ボタンの分をあける */
     const VIEWS = {
-      main: { az: 56, el: 21, narrow: { az: 40, el: 27 }, m: { x: 0.94, t: 0.66, b: 0.8 } },
-      section: { az: 88, el: 4, m: { x: 0.96, t: 0.7, b: 0.7 } },
-      park: { az: 20, el: 13, m: { x: 0.92, t: 0.78, b: 0.78 } },
-      back: { az: 124, el: 21, m: { x: 0.92, t: 0.74, b: 0.8 } },
-      top: { az: 90, el: 88.5, narrow: { az: 90, el: 88.5 }, m: { x: 0.94, t: 0.8, b: 0.8 } }
+      main: { az: 56, el: 21, narrow: { az: 40, el: 27 }, m: { x: 0.94, t: 0.8 } },
+      section: { az: 88, el: 4, m: { x: 0.96, t: 0.74 } },
+      park: { az: 20, el: 13, m: { x: 0.92, t: 0.8 } },
+      back: { az: 124, el: 21, m: { x: 0.92, t: 0.78 } },
+      top: { az: 90, el: 88.5, narrow: { az: 90, el: 88.5 }, m: { x: 0.94, t: 0.8 } }
     };
     const cam = { az: 56, el: 21, d: 24, t: new THREE.Vector3(4.5, 0.3, -7) };
     let size = { w: 1, h: 1 }, current = null, viewName = 'main', zoom = 1;
@@ -542,12 +542,10 @@
     }
 
     function viewState(v) {
-      const foot = Math.max(0.5, 1 - 2 * 80 / size.h);     // 下端の視点ボタンの分をあける
-      const titled = size.w > 640 && size.h > 520;          // 題字を模型に重ねる幅のとき
+      const foot = Math.max(0.5, 1 - 2 * 76 / size.h);     // 下端の視点ボタンの分をあける
       if (typeof v === 'string') {
         const q = VIEWS[v], a = size.w / size.h < 1.2 && q.narrow ? q.narrow : q;
-        const m = Object.assign({}, q.m, { b: foot }, titled ? null : { t: 0.82 });
-        return Object.assign({ az: a.az, el: a.el }, frame(extents(v), a.az, a.el, m));
+        return Object.assign({ az: a.az, el: a.el }, frame(extents(v), a.az, a.el, Object.assign({ b: foot }, q.m)));
       }
       /* 手順ガイド用: 断面のうち見せたい範囲（v.z, v.y）に寄る。card は右側の説明カードが占める割合 */
       return Object.assign({ az: v.az, el: v.el },
@@ -596,8 +594,7 @@
       project(pos) {
         const v = new THREE.Vector3(pos[0], pos[1], pos[2]).project(camera);
         return { x: (v.x + 1) / 2 * size.w, y: (1 - v.y) / 2 * size.h, z: v.z };
-      },
-      setDark(d) { hemi.intensity = d ? 0.5 : 0.72; sun.intensity = d ? 0.62 : 0.78; }
+      }
     };
     return api;
   }

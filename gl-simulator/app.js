@@ -62,7 +62,6 @@
   }
   function setView(v) {
     view = typeof v === 'string' ? v : null;
-    $('sim').classList.toggle('near', view !== 'main');
     for (const b of $('views').children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
   }
 
@@ -117,7 +116,7 @@
   function placeLabels() {
     const W = stage.clientWidth, H = stage.clientHeight, o = stage.getBoundingClientRect();
     const keep = [];
-    for (const e of [document.querySelector('.sim header'), $('tour'), ...document.querySelectorAll('.views > div'), $('tip')]) {
+    for (const e of [$('tour'), $('dock'), $('shows'), $('tip')]) {
       const q = e.getBoundingClientRect();
       if (q.width && q.bottom > o.top && q.top < o.bottom) keep.push({ x: q.left - o.left, y: q.top - o.top, w: q.width, h: q.height });
     }
@@ -208,24 +207,28 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const vol = e => (e.out >= 0.5 ? ['残土', e.out] : e.inn >= 0.5 ? ['客土', e.inn] : ['土の出入り', 0]);
 
-  function sideFact(s, gap, h) {
+  /* 建物の一つの面の受け方。len はその面の長さ */
+  function sideFact(s, gap, h, len) {
     const p = r.p;
-    if (s.kind === 'std') return p.raise ? ['high', `高基礎 ${mm(p.raise)}`, '全周'] : ['', '標準基礎', s.level === 'care' && Math.max(s.drop, s.rise) > 60 ? '余裕わずか' : ''];
-    if (p.solve === 'std') return ['ng', `${mm(s.ext)}不足`, s.kind === 'deep' ? '根入れ' : '立上り'];
-    if (p.solve === 'wall') return ['', `土留め ${mm(h)}`, `あき ${gap.toFixed(2)}m`];
-    return [s.kind, `${NAME[s.kind]} ${mm(s.ext)}`, 'mm'];
+    if (s.kind === 'std') return p.raise ? { c: 'high', t: '高基礎', v: mm(p.raise), u: 'mm', l: '全周を同じ高さで上げる' } : { t: '標準基礎', l: s.level === 'care' && Math.max(s.drop, s.rise) > 60 ? '余裕はわずか' : '段差なし' };
+    if (p.solve === 'std') return { c: 'ng', t: '不足', v: mm(s.ext), u: 'mm', l: s.kind === 'deep' ? '根入れが足りない' : '立上りが足りない' };
+    if (p.solve === 'wall') return { t: '土留め', v: mm(h), u: 'mm', l: `建物とのあき ${gap.toFixed(2)}m` };
+    return { c: s.kind, t: NAME[s.kind], v: mm(s.ext), u: 'mm', l: `長さ ${n1(len)}m` };
   }
   function facts() {
     const [vn, vv] = vol(r.earth), e = r.entry;
-    const row = (k, [c, v, u]) => `<div><dt>${k}</dt><dd>${c ? `<i class="${c}"></i>` : ''}${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
+    /* c: 上の帯と印の色、t: 数字の前の言葉、v: 数字、u: 単位、l: 補足 */
+    const card = (k, { c, t, v, u, l }) => `<div class="card stat ${c || ''}" role="listitem"><span class="k">${k}</span><span class="n">${/^(deep|high|ng)$/.test(c || '') ? `<i class="${c}"></i>` : ''}${t ? `<b>${t}</b>` : ''}${v || ''}${u ? `<span class="u">${u}</span>` : ''}</span><span class="l">${l || '　'}</span></div>`;
+    const p = r.p, open = p.solve === 'std' && (r.front.kind !== 'std' || r.back.kind !== 'std');
     $('facts').innerHTML = [
-      row('設計GL', ['', lv(r.gl), 'mm']),
-      row(r.p.drive ? '駐車場側' : '道路側', !r.p.drive && r.ring > 50 ? ['', `土留め ${mm(r.ring)}`, '道路ぎわ'] : sideFact(r.front, r.gapF, r.front.drop)),
-      row('裏側', sideFact(r.back, r.gapB, Math.abs(r.p.N - r.ring))),
-      row(vn, ['', `${vv.toFixed(0)}m³`, vv ? `4tダンプ ${r.earth.trucks}台` : '']),
-      row('玄関まで', ['', `${e.n + e.road}段`, e.road ? `道路ぎわ${e.road}＋玄関${e.n}` : e.n > 1 ? `階段の長さ ${n1(e.run)}m` : '']),
-      row('地盤面', ['', lv(r.avg.level), 'mm']),
-      row('段差と土の費用', r.p.solve === 'std' && (r.front.kind !== 'std' || r.back.kind !== 'std') ? ['', '—', '受け方が未定'] : ['', `約${man(r.cost.total)}万円`, '仮単価'])
+      card('設計GL', { c: 'gl', v: lv(r.gl), u: 'mm', l: `造成GL ${lv(r.ring)}` }),
+      p.drive ? card('駐車場の奥', { v: lv(r.parkEnd), u: 'mm', l: `${n1(p.D)}m × ${n1(p.slope)}%` }) : card('道路ぎわ', r.ring > 50 ? { t: '土留め', v: mm(r.ring), u: 'mm', l: '車を乗り入れない面' } : { v: lv(r.ring), u: 'mm', l: '造成GLと道路の差' }),
+      card(p.drive ? '駐車場側' : '建物の前面', sideFact(r.front, r.gapF, r.front.drop, LF)),
+      card('裏側', sideFact(r.back, r.gapB, Math.abs(p.N - r.ring), LB)),
+      card(vn, { v: vv.toFixed(0), u: 'm³', l: vv ? `4tダンプ ${r.earth.trucks}台分` : '' }),
+      card('玄関まで', { v: e.n + e.road, u: '段', l: e.road ? `道路ぎわ${e.road}段と玄関${e.n}段` : e.n > 1 ? `階段の長さ ${n1(e.run)}m` : '' }),
+      card('地盤面', { v: lv(r.avg.level), u: 'mm', l: '高さ制限はここから測る' }),
+      card('段差と土の費用', open ? { v: '—', l: '受け方が未定' } : { t: '約', v: man(r.cost.total), u: '万円', l: '仮の単価で計算' })
     ].join('');
     $('why').textContent = why();
   }
@@ -288,14 +291,14 @@
     a.sort((x, y) => x[0] - y[0]);
     if (!a.length) put(2, 'このまま標準の納まりで進められます。', '配置図のチェック表で、書き込む高さに漏れがないかを確かめます。');
     const L = [['need', '要対応'], ['care', '要確認'], ['ok', '問題なし']];
-    $('advice').innerHTML = a.slice(0, 7).map(([l, t, d]) => `<li class="${L[l][0]}"><em>${L[l][1]}</em><span><b>${t}</b> ${d}</span></li>`).join('');
+    $('advice').innerHTML = a.slice(0, 7).map(([l, t, d]) => `<li class="${L[l][0]}"><em>${L[l][1]}</em><b>${t}</b><p>${d}</p></li>`).join('');
   }
 
   /* ---- 受け方の比較 ---- */
   function ways() {
     const g = o => M.compute(Object.assign({}, input, o));
     const found = g({ solve: 'found' }), wall = g({ solve: 'wall' }), f = found.front, b = found.back;
-    const won = q => `<br>段差と土で約${man(q.cost.total)}万円（仮単価）`;
+    const won = q => `段差と土で約${man(q.cost.total)}万円（仮の単価）`;
     const rows = [];
     const add = (name, big, sub, plan, note, act) => rows.push({ name, big, sub, plan, note, act });
     const front = f.kind === 'deep', main = front ? f : b;
@@ -329,7 +332,7 @@
     }
     $('ukeh').textContent = head; $('ukelead').textContent = lead;
     $('ways').hidden = !rows.length;
-    $('ways').tBodies[0].innerHTML = rows.map((o, i) => `<tr><td>${o.name}</td><td><b>${o.big}</b>${o.sub.replace('<br>', '')}</td><td data-l="配置への影響">${o.plan}</td><td data-l="注意点">${o.note}</td><td>${o.act ? `<button type="button" id="way-${i}">3Dで見る</button>` : '<span class="no">—</span>'}</td></tr>`).join('');
+    $('ways').tBodies[0].innerHTML = rows.map((o, i) => `<tr class="row"><td>${o.name}</td><td><b>${o.big}</b>${o.sub}</td><td data-l="配置への影響"><span>${o.plan}</span></td><td data-l="注意点"><span>${o.note}</span></td><td>${o.act ? `<button type="button" class="btn btn-sm" id="way-${i}">3Dで見る</button>` : '<span class="no">—</span>'}</td></tr>`).join('');
     rows.forEach((o, i) => { if (o.act) $('way-' + i).addEventListener('click', () => { apply(o.act); toStage(); }); });
   }
 
@@ -367,7 +370,7 @@
   function sync() {
     for (const k of KEYS) {
       const v = k === 'gl' ? r.gl : input[k], a = $(k), b = $(k + '-n');
-      a.value = v;
+      a.value = v; a.style.setProperty('--p', `${(a.value - a.min) / (a.max - a.min) * 100}%`);
       if (document.activeElement !== b) b.value = v;
       a.setAttribute('aria-valuetext', k === 'D' ? `${v}m` : k === 'slope' ? `${v}%` : `${lv(v)}mm`);
     }
@@ -448,7 +451,7 @@
   }
   function memo() {
     const p = r.p, e = r.entry, [vn, vv] = vol(r.earth);
-    const side = (s, gap, h, len) => { const q = sideFact(s, gap, h); return s.kind === 'std' || p.solve !== 'found' ? q.slice(1).filter(Boolean).join(' ') : `${q[1]}mm（長さ${n1(len)}m）`; };
+    const side = (s, gap, h, len) => { const q = sideFact(s, gap, h, len); return `${q.t}${q.v ? ` ${q.v}mm` : ''}${s.kind === 'std' && !p.raise ? '' : `（${q.l}）`}`; };
     return [
       '【設計GLの検討メモ】高さは道路±0からのmm。概算・検討用',
       p.drive ? `駐車: 奥行き${n1(p.D)}m × 勾配${n1(p.slope)}% → 駐車場の奥 ${lv(r.parkEnd)}` : `車の乗り入れなし（道路から建物まで${n1(p.D)}m）`,
@@ -459,7 +462,7 @@
       `${vn}: ${vv.toFixed(0)}m³${vv ? `（4tダンプ${r.earth.trucks}台）` : ''}`,
       `玄関まで: ${e.n + e.road}段`,
       `地盤面: ${lv(r.avg.level)}（設計GLとの差 ${lv(r.avg.diff)}）`,
-      p.solve === 'std' && (r.front.kind !== 'std' || r.back.kind !== 'std') ? '段差と土の費用: 受け方が未定' : `段差と土の費用: 約${man(r.cost.total)}万円（仮単価）`
+      p.solve === 'std' && (r.front.kind !== 'std' || r.back.kind !== 'std') ? '段差と土の費用: 受け方が未定' : `段差と土の費用: 約${man(r.cost.total)}万円（仮の単価）`
     ].join('\n');
   }
 
@@ -478,26 +481,26 @@
       ['high', '高基礎', 'たかぎそ', 'まわりの地面が高い側で、天端を上げた基礎です。地上400mmを保ったまま上へ伸ばし、土の湿気と土圧から木部を守ります。',
         { L: -100, R: 620, highR: 620, shift: -14, dims: [[193, S.top + 620, S.top, '上へ 620', true, 'chigh'], [222, S.top + 620, 620, '地上 400', false]] }]
     ];
-    $('defs').innerHTML = defs.map(([c, t, y, b, m]) => `<div>${D.mini(Object.assign({ label: t + 'の断面' }, m))}<h3><i class="${c}"></i>${t}${y ? `<small>${y}</small>` : ''}</h3><p>${b}</p></div>`).join('');
+    $('defs').innerHTML = defs.map(([c, t, y, b, m]) => `<div class="card">${D.mini(Object.assign({ label: t + 'の断面' }, m))}<h3><i class="${c}"></i>${t}${y ? `<small>${y}</small>` : ''}</h3><p>${b}</p></div>`).join('');
 
-    $('steps').innerHTML = C.STEPS.map((s, i) => `<li><h3>${s.t}</h3><p>${s.b}</p><strong id="live-${i}"></strong><button type="button" id="step-${i}">3Dで見る</button></li>`).join('');
+    $('steps').innerHTML = C.STEPS.map((s, i) => `<li class="card"><h3>${s.t}</h3><p>${s.b}</p><strong id="live-${i}"></strong><button type="button" class="btn btn-sm" id="step-${i}">3Dで見る</button></li>`).join('');
     C.STEPS.forEach((s, i) => $('step-' + i).addEventListener('click', () => { goStep(i); toStage(); }));
     buildQuick();
 
-    $('caselist').innerHTML = C.CASES.map(c => `<li>${D.mini(Object.assign({ label: c.name + 'の断面' }, c.mini))}<h3>${c.name}</h3><p class="need"><i class="${c.kind}"></i>${c.need}</p><p>${c.why}</p>${c.input ? `<button type="button" id="see-${c.id}" data-c="${c.id}">3Dで見る</button>` : ''}</li>`).join('');
+    $('caselist').innerHTML = C.CASES.map(c => `<li class="card">${D.mini(Object.assign({ label: c.name + 'の断面' }, c.mini))}<h3>${c.name}</h3><p class="need"><i class="${c.kind}"></i>${c.need}</p><p>${c.why}</p>${c.input ? `<button type="button" class="btn btn-sm" id="see-${c.id}" data-c="${c.id}">3Dで見る</button>` : ''}</li>`).join('');
     $('caselist').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pickCase(b.dataset.c); toStage(); } });
 
     const groups = [...new Set(C.TIPS.map(t => t.g))];
-    $('tips').innerHTML = groups.map(g => `<section><h3>${g}</h3><ul>${C.TIPS.filter(t => t.g === g).map(t => `<li id="tip-${t.id}"><h4>${t.t}</h4><p>${t.b}${t.src.length ? `<sup>${cite(t.src)}</sup>` : ''}</p></li>`).join('')}</ul></section>`).join('');
+    $('tips').innerHTML = groups.map(g => `<section class="card section"><div class="section-h"><h3 class="t">${g}</h3></div><ul class="items">${C.TIPS.filter(t => t.g === g).map(t => `<li id="tip-${t.id}"><h4>${t.t}</h4><p>${t.b}${t.src.length ? `<sup>${cite(t.src)}</sup>` : ''}</p></li>`).join('')}</ul></section>`).join('');
     $('alike').innerHTML = C.ALIKE.map(([t, b]) => `<dt>${t}</dt><dd>${b}</dd>`).join('');
     $('events').innerHTML = C.EVENTS.map(([t, b]) => `<dt>${t}</dt><dd>${b}</dd>`).join('');
     $('sources').innerHTML = C.SOURCES.map(([k, t, u, b]) => `<li id="src-${k}"><a href="${esc(u)}" target="_blank" rel="noopener">${t}</a><small>${b}</small></li>`).join('');
     if (C.PHOTOS && C.PHOTOS.length) {
       const box = document.createElement('div');
       box.className = 'photos';
-      box.innerHTML = C.PHOTOS.map(p => `<figure><img src="photos/${p.file}" alt="${esc(p.alt)}" loading="lazy" width="${p.w}" height="${p.h}"><figcaption><b>${p.t}</b>${p.b}<small>写真: ${esc(p.by)}、<a href="${esc(p.url)}" target="_blank" rel="noopener">Wikimedia Commons</a>、<a href="${esc(p.licUrl)}" target="_blank" rel="noopener">${esc(p.lic)}</a>${p.edit ? `、${p.edit}` : ''}</small></figcaption></figure>`).join('');
-      document.querySelector('.alike').before(box);
-      document.querySelector('.toc a[href="#nita"]').textContent = '写真と似た工法';
+      box.innerHTML = C.PHOTOS.map(p => `<figure class="card"><img src="photos/${p.file}" alt="${esc(p.alt)}" loading="lazy" width="${p.w}" height="${p.h}"><figcaption><b>${p.t}</b>${p.b}<small>写真: ${esc(p.by)}、<a href="${esc(p.url)}" target="_blank" rel="noopener">Wikimedia Commons</a>、<a href="${esc(p.licUrl)}" target="_blank" rel="noopener">${esc(p.lic)}</a>${p.edit ? `、${p.edit}` : ''}</small></figcaption></figure>`).join('');
+      $('alikes').before(box);
+      document.querySelector('.nav a[href="#nita"]').textContent = '写真と似た工法';
     }
     buildChecks();
   }
@@ -602,26 +605,31 @@
       scene = window.GLScene.create(canvas);
     } catch (e) {
       scene = null; $('nogl').hidden = false;
-      for (const s of ['.views', '#tour', '#cv']) document.querySelector(s).hidden = true;
+      for (const s of ['dock', 'tour', 'cv']) $(s).hidden = true;
       $('wait').hidden = true;
       return;
     }
     const size = () => { const w = stage.clientWidth, h = stage.clientHeight; if (w && h) { scene.resize(w, h); draw3d(); } };
-    const dark = () => {
-      const t = document.documentElement.dataset.theme;
-      scene.setDark(t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
-      draw3d();
-    };
     scene.show({ ghost, house: !bare });
     scene.resize(stage.clientWidth || 1, stage.clientHeight || 1);
     scene.update(r);
     scene.setView(view || 'main');
-    dark();
+    draw3d();
     new ResizeObserver(size).observe(stage);
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', dark);
-    new MutationObserver(dark).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { for (const e of pool.values()) e.text = ''; draw3d(); });
     $('wait').hidden = true;
+  }
+
+  /* 上部バー：いま読んでいる項目に下線を付ける */
+  function spy() {
+    const links = [...document.querySelectorAll('#nav a')];
+    const mark = id => links.forEach(a => {
+      const on = a.hash === '#' + id;
+      a.classList.toggle('active', on);
+      if (on) { a.setAttribute('aria-current', 'true'); $('nav').scrollLeft = a.offsetLeft - $('nav').offsetLeft - 60; } else a.removeAttribute('aria-current');
+    });
+    const seen = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) mark(e.target.id); }, { rootMargin: '-25% 0px -70% 0px' });
+    for (const s of [$('sim'), ...links.map(a => document.querySelector(a.hash))]) seen.observe(s);
   }
 
   function start(saved) {
@@ -630,7 +638,7 @@
     build(); bind(); sync(); text();
     let w = 0;
     new ResizeObserver(() => { const n = $('drawing').clientWidth; if (n !== w) { w = n; D.section($('drawing'), r); chart(); } }).observe($('drawing'));
-    start3d();
+    start3d(); spy();
   }
 
   const hot = window.claude && window.claude.hot;

@@ -20,6 +20,8 @@
 | `scene.js` | 3D断面模型(three.js) |
 | `drawings.js` | 寸法入り断面図、小断面、費用グラフ(SVG) |
 | `app.js` | 画面の組み立てと操作 |
+| `gran-os-base.css` | グランOS 基本CSS v2.1。値は変えない(日照3Dの `public/gran-os-base.css` と同じもの) |
+| `app.css` | このアプリだけの部品と、色の意味(赤=設計GL、青=深基礎、オレンジ=高基礎、茶=土) |
 | `vendor/three.min.js` | three.js r147(MIT License) |
 | `test/model.test.js` | 計算のテスト |
 

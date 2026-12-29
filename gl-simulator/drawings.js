@@ -132,7 +132,9 @@
     if (!r.gapB) vd(xr + 18, p.N, r.top + r.highB, mm(r.top + r.highB - p.N), '');
     if (r.front.kind === 'deep' && r.gapF) vd(X(p.D) - 14, park, ring, mm(r.front.drop), '', true);
     if (r.gapB && Math.abs(p.N - ring) > 60) vd(X(B + r.gapB + T) + 14, ring, p.N, mm(Math.abs(p.N - ring)), '');
-    o.push(text(X(z1) - 6, Y(p.N) - 7, `裏の地盤 ${lv(p.N)}`, 't halo', 'end'));
+    /* 幅が狭いと立上りの寸法に重なるので、そのときは地面の下に書く */
+    const tN = !r.gapB && X(z1) - xr < 178 && (Y(p.N) - Y(r.top + r.highB)) / 2 < 28;
+    o.push(text(X(z1) - 6, Y(p.N) + (tN ? 18 : -7), `裏の地盤 ${lv(p.N)}`, 't halo', 'end'));
     if (p.solve === 'std') {
       if (r.front.kind === 'deep') o.push(text(xf + 30, Y((r.bottom + park - S.embed) / 2) + 5, `根入れが${mm(S.embed - r.front.embed)}不足`, 'tng halo'));
       if (r.back.kind === 'high') o.push(text(X(B - T) - 10, Y((r.top + p.N + S.top) / 2) + 5, `立上りが${mm(r.back.rise)}不足`, 'tng halo', 'end'));
