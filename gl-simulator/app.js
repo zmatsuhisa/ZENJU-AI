@@ -476,9 +476,9 @@
     const defs = [
       ['std', '標準基礎', '', 'まわりの地面が、設計GLより100mmほど低いときの基礎です。地上に400mm以上、地中に根入れ250mm前後をとります。',
         { L: -100, R: -100, glx: 240, dims: [[100, S.top, -100, '地上 500', true], [100, -100, -350, '根入れ 250', true]] }],
-      ['deep', '深基礎', 'ふかぎそ', 'まわりの地面が低い側で、底を下げた基礎です。根入れ250mmを保ったまま下へ伸ばし、床下の土が低い側へ流れ出さないように押さえます。',
+      ['deep', '深基礎', 'ふかぎそ', '通常より底を深く下げた基礎です。まわりの地面が低い側で使い、根入れ250mmを保ったまま下へ伸ばします。床下の土が低い側へ流れ出すのも押さえます。',
         { L: -620, R: -100, deepL: 520, glx: 240, dims: [[158, -350, -870, '下へ 520', false, 'cdeep'], [100, S.top, -620, '地上 1,020', true], [100, -620, -870, '根入れ 250', true]] }],
-      ['high', '高基礎', 'たかぎそ', 'まわりの地面が高い側で、天端を上げた基礎です。地上400mmを保ったまま上へ伸ばし、土の湿気と土圧から木部を守ります。',
+      ['high', '高基礎', 'たかぎそ', '通常より立上りを高くした基礎です。まわりの地面が高い側で使い、地上400mmを保ったまま上へ伸ばします。土の湿気と土圧から木部を守ります。',
         { L: -100, R: 620, highR: 620, shift: -14, dims: [[193, S.top + 620, S.top, '上へ 620', true, 'chigh'], [222, S.top + 620, 620, '地上 400', false]] }]
     ];
     $('defs').innerHTML = defs.map(([c, t, y, b, m]) => `<div class="card">${D.mini(Object.assign({ label: t + 'の断面' }, m))}<h3><i class="${c}"></i>${t}${y ? `<small>${y}</small>` : ''}</h3><p>${b}</p></div>`).join('');
@@ -492,16 +492,12 @@
 
     const groups = [...new Set(C.TIPS.map(t => t.g))];
     $('tips').innerHTML = groups.map(g => `<section class="card section"><div class="section-h"><h3 class="t">${g}</h3></div><ul class="items">${C.TIPS.filter(t => t.g === g).map(t => `<li id="tip-${t.id}"><h4>${t.t}</h4><p>${t.b}${t.src.length ? `<sup>${cite(t.src)}</sup>` : ''}</p></li>`).join('')}</ul></section>`).join('');
-    $('alike').innerHTML = C.ALIKE.map(([t, b]) => `<dt>${t}</dt><dd>${b}</dd>`).join('');
-    $('events').innerHTML = C.EVENTS.map(([t, b]) => `<dt>${t}</dt><dd>${b}</dd>`).join('');
+    const out = (url, text, label) => `<a href="${esc(url)}" target="_blank" rel="noopener"${label ? ` aria-label="${label}"` : ''}>${text}</a>`;
+    const pic = (t, p) => `<figure>${out(p.url, `<img src="photos/${p.file}" width="${p.w}" height="${p.h}" alt="${esc(p.alt)}" loading="lazy">`, `${t}の写真を大きく見る`)}<figcaption>写真: ${esc(p.by)}<br>${out(p.url, 'Wikimedia Commons')}、${out(p.licUrl, p.lic)}</figcaption></figure>`;
+    const list = rows => rows.map(([t, b, o = {}]) => `<dt>${t}</dt><dd${o.photo ? ' class="pic"' : ''}><span>${b}${o.src ? `<sup>${cite(o.src)}</sup>` : ''}${o.see ? out(o.see, '写真を見る', `${t}の写真を見る（Wikimedia Commons）`) : ''}</span>${o.photo ? pic(t, o.photo) : ''}</dd>`).join('');
+    $('alike').innerHTML = list(C.ALIKE);
+    $('events').innerHTML = list(C.EVENTS);
     $('sources').innerHTML = C.SOURCES.map(([k, t, u, b]) => `<li id="src-${k}"><a href="${esc(u)}" target="_blank" rel="noopener">${t}</a><small>${b}</small></li>`).join('');
-    if (C.PHOTOS && C.PHOTOS.length) {
-      const box = document.createElement('div');
-      box.className = 'photos';
-      box.innerHTML = C.PHOTOS.map(p => `<figure class="card"><img src="photos/${p.file}" alt="${esc(p.alt)}" loading="lazy" width="${p.w}" height="${p.h}"><figcaption><b>${p.t}</b>${p.b}<small>写真: ${esc(p.by)}、<a href="${esc(p.url)}" target="_blank" rel="noopener">Wikimedia Commons</a>、<a href="${esc(p.licUrl)}" target="_blank" rel="noopener">${esc(p.lic)}</a>${p.edit ? `、${p.edit}` : ''}</small></figcaption></figure>`).join('');
-      $('alikes').before(box);
-      document.querySelector('.nav a[href="#nita"]').textContent = '写真と似た工法';
-    }
     buildChecks();
   }
 
@@ -509,7 +505,7 @@
     const KEY = 'gl-sim-checks';
     let on = [];
     try { on = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { on = []; }
-    $('checks').innerHTML = C.CHECKS.map((c, i) => `<li><label for="ck-${i}"><input type="checkbox" id="ck-${i}"${on.includes(i) ? ' checked' : ''}><span>${c}</span></label></li>`).join('');
+    $('checks').innerHTML = C.CHECKS.map(([c, law], i) => `<li><label for="ck-${i}"><input type="checkbox" id="ck-${i}"${on.includes(i) ? ' checked' : ''}><span>${c}</span>${law ? '<i>申請</i>' : ''}</label></li>`).join('');
     const boxes = [...$('checks').querySelectorAll('input')];
     const count = () => {
       on = boxes.map((b, i) => (b.checked ? i : -1)).filter(i => i >= 0);
@@ -518,7 +514,7 @@
     };
     $('checks').addEventListener('change', count);
     $('ckclear').addEventListener('click', () => { boxes.forEach(b => { b.checked = false; }); count(); });
-    $('ckcopy').addEventListener('click', () => copy('【配置図 高さのチェック】\n' + C.CHECKS.map((c, i) => `${boxes[i].checked ? '■' : '□'} ${c}`).join('\n'), 'チェック表をコピーしました'));
+    $('ckcopy').addEventListener('click', () => copy('【配置図 高さのチェック】\n' + C.CHECKS.map(([c, law], i) => `${boxes[i].checked ? '■' : '□'} ${c}${law ? '［申請］' : ''}`).join('\n'), 'チェック表をコピーしました'));
     count();
   }
 
