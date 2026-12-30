@@ -9,8 +9,8 @@ function tilesFor(ctx, create) { let t = TILES.get(ctx); if (!t && create) { t =
 
 /** 立面のまわりに置くもの（木・生垣・車・人）を決める。{t,x,w,h,…} x は中心、足もとは地盤の線 */
 export function decorateElev(V, { trees = true, cars = true, people = true, seed = 5 } = {}) {
-  const b = V.box, W = b.x1 - b.x0, H = V.gl - b.y0, objs = [], r = (i) => 0.5 + 0.5 * noise(seed * 13.7 + i * 7.31), step = V.faces.filter((f) => f.kind === 'step').map((f) => f.box);
-  const door = V.wins.find((w) => w.door) || (V.faces.find((f) => f.kind === 'recess') || {}).box, big = V.wins.filter((w) => !w.door && w.y1 > V.gl - 900).sort((p, q) => (q.x1 - q.x0) - (p.x1 - p.x0))[0];
+  const b = V.box, H = V.gl - b.y0, objs = [], r = (i) => 0.5 + 0.5 * noise(seed * 13.7 + i * 7.31), step = V.faces.filter((f) => f.kind === 'step').map((f) => f.box);
+  const door = V.wins.find((w) => w.door) || (V.faces.find((f) => f.kind === 'recess') || {}).box;
   let id = 0; const put = (o) => objs.push({ id: 'e' + (id++), ...o });
   const tall = Math.min(5200, Math.max(3600, H * 0.82));
   if (trees) {
@@ -25,7 +25,6 @@ export function decorateElev(V, { trees = true, cars = true, people = true, seed
   }
   if (people) put({ t: 'people', x: b.x1 + (cars ? 3300 : 2700), h: 1680, n: 3 });
   if (cars) put({ t: 'ecar', x: b.x0 - 3300, w: 1700, h: 1480 });
-  void W; void big;
   return objs;
 }
 
@@ -36,18 +35,18 @@ export function elevBox(V, m = {}) {
 
 export const ELEV_TITLE = { 東: 'EAST', 西: 'WEST', 南: 'SOUTH', 北: 'NORTH' };
 
-/** 立面1つを描く。opt:{ objs, seed, create, title, tone:{外壁1:'dark',…} } */
+/** 立面1つを描く。opt:{ objs, seed, create, title, tone:{外壁1:'dark',…}, cut:{l,t,r,b} 切り取って絵が切れている側 } */
 export function drawElev(ctx, V, st, box, k, opt = {}) {
   const S = ELEV[st.id], h = new Hand(ctx, { x0: box.x0, y0: box.y0, k, tiles: tilesFor(ctx, opt.create) }, opt.seed || 21), b = V.box, objs = opt.objs || [];
   h.wob = st.wob * 0.8; h.pen = st.pen; if (opt.at) { h.ox -= opt.at.x; h.oy -= opt.at.y; }
   if (!opt.over) h.fill([[box.x0 - 99, box.y0 - 99, box.x1 + 99, box.y0 - 99, box.x1 + 99, box.y1 + 99, box.x0 - 99, box.y1 + 99]], st.paper, { rough: 0 });
   if (st.grid && !opt.over) gridDots(h, st, box, b, V.gl);
-  const out = outline(V);
-  S.sky(h, st, box, b, V, out);
-  if (S.far) S.far(h, st, box, b, V);
+  const out = outline(V), c = opt.cut || {}, B = { x0: box.x0 - (c.l ? 2600 : 0), x1: box.x1 + (c.r ? 2600 : 0), y0: box.y0 - (c.t ? 1200 : 0), y1: box.y1 }; // 切れ目のある側は、空と地面を外まで続けて描く
+  S.sky(h, st, B, b, V, out);
+  if (S.far) S.far(h, st, B, b, V);
   const put = (t, f) => { for (const o of objs) if (t(o)) f(h.seed('o' + o.id), st, S, o, V.gl); };
   put((o) => o.t === 'etree' && o.c !== 2, treeE);
-  S.ground(h.seed('ground'), st, box, b, V);
+  S.ground(h.seed('ground'), st, B, b, V);
 
   // 面（紙の色で下を消してから塗る）
   for (const p of out) h.fill([p], st.paper, { rough: 0 });
@@ -68,7 +67,7 @@ export function drawElev(ctx, V, st, box, k, opt = {}) {
   put((o) => o.t === 'etree' && o.c === 2, treeE);
   put((o) => o.t === 'ecar', carE);
   put((o) => o.t === 'people', people);
-  if (S.front) S.front(h.seed('front'), st, box, b, V);
+  if (S.front) S.front(h.seed('front'), st, B, b, V);
   if (opt.title) title(h.seed('title'), st, opt.title, box, V);
   return h;
 }
@@ -268,7 +267,7 @@ function people(h, st, S, o, gl) {
     const body = q([[-0.5, 0.83], [0.5, 0.83], [0.95, 0.66], [0.9, 0.46], [0.62, 0.45], [0.66, 0.02], [0.2, 0], [0.06, 0.36], [-0.1, 0.36], [-0.3, 0], [-0.74, 0.02], [-0.6, 0.45], [-0.95, 0.44], [-0.98, 0.66]]);
     h.ink(S.person || st.dark, () => { h.area([body], { rough: 7 }); h.blob(x, Y(0.925), H * 0.068, { bump: 0.05, n: 14 }); if (a) h.line([x + a[0] * w, Y(0.62), x + a[1] * w, Y(0.44)], { w: H * 0.045, tip: 0.8 }); }, S.personA ?? 0.92);
   };
-  const H = o.h; fig(o.x - 560, H * 1.02, [0.8, 1.7]); fig(o.x, H * 0.95, [0.8, 2.1]); if (o.n > 2) fig(o.x + 560, H * 0.6);
+  const H = o.h, g = H / 3; fig(o.x - g, H * 1.02, [0.8, 1.7]); fig(o.x, H * 0.95, [0.8, 2.1]); if (o.n > 2) fig(o.x + g, H * 0.6);
 }
 
 function title(h, st, s, box, V) {
@@ -277,4 +276,4 @@ function title(h, st, s, box, V) {
   h.text(s, X, y, H, { font: ja ? st.font.ja : st.font.en, col: st.ink, align: 'left', rot: -1 });
   h.ink(st.ink, () => { h.line([X - 160, y + H * 0.66, X + w + 160, y + H * 0.6], { w: st.pen * 0.9 }); h.line([X - 60, y + H * 0.8, X + w * 0.7, y + H * 0.76], { w: st.pen * 0.5 }); });
 }
-export { boxOf, spans, inRings };
+export { boxOf, spans, inRings, tilesFor, gridDots, face, win, door, treeE, hedgeE, people, title };

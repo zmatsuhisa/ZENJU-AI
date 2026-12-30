@@ -35,7 +35,7 @@
         <div class="kicker">TEGAKI</div>
         <div class="title"><span class="big">SKETCH</span><h1>意匠図を手書きの絵に</h1></div>
       </div>
-      <p class="sub">平面図・立面図のPDFから、壁・部屋・窓・外壁を読み取って、手書きとマーカー着色の絵に描き直します。図面はこの端末の中だけで読み、外へは送りません。</p>
+      <p class="sub">平面図・立面図のPDFを読み取って、手書きとマーカー着色の絵に描き直します。外観は、斜めから見た絵にもできます。図面はこの端末の中だけで読み、外へは送りません。</p>
     </div>
 
     <div class="work">
@@ -63,12 +63,14 @@
             <button class="btn btn-sm" id="z-fit" type="button">全体</button>
           </span>
         </div>
+        <div class="out" id="out" hidden></div>
         <div class="stage" id="stage" tabindex="0" role="application" aria-label="できあがりの絵。部屋・家具・外壁をさわると直せます">
           <div class="busy" id="busy"><i></i><span id="busy-text">見本の図面を読んでいます…</span></div>
         </div>
         <div class="edit" id="edit" hidden></div>
         <div class="under">
           <div class="row">
+            <span class="cut-go" id="cut-go"></span>
             <button class="btn" id="add" type="button" aria-expanded="false">家具や木を足す</button>
             <button class="btn" id="undo" type="button" disabled>元に戻す</button>
             <div class="palette" id="palette" hidden></div>
@@ -106,13 +108,32 @@
         <ul>
           <li><b>読み取れる：</b>CADから書き出したPDFの平面図・平面詳細図・立面図。壁と部屋名、窓・ドア・引き戸、水まわりの器具、造り付けの棚、外壁と屋根の材料を見分けます。</li>
           <li><b>線だけ手書き：</b>配置図・詳細図など、ほかの図面は、線と字をそのまま手書きの線でなぞります。表題欄は外れます。</li>
+          <li><b>斜めから見た外観：</b>各階の平面図と、となり合う2方向以上の立面図を合わせて、家の形を組み立てて描きます。4方向そろっているのがいちばん正確です。図面が足りないときや、形が合わないときは、正面から見た絵になります。軒の厚みや細かい出っ張りは、図面と少し違うことがあります。</li>
+          <li><b>立面図の切り取り：</b>「立面図を切り取る」を押すと、元の図面の上で、どの面のどこからどこまでを描くかを選べます。立面図が見つからないときも、自分で囲めば描けます。</li>
           <li><b>読み取れない：</b>紙をスキャンしたPDFや写真（線が画像になっているもの）。</li>
           <li><b>飾り：</b>家具・木・車・人・道路は自動で置いたもので、図面には描かれていません。動かす・消す・足すで直してください。</li>
-          <li><b>斜めから見た絵（パース）</b>は、図面からは作れません。立面図を正面から見た絵にします。</li>
         </ul>
       </div>
     </details>
   </main>
+
+  <!-- 立面図のどこを切り取るかを選ぶ画面 -->
+  <dialog class="cut" id="cut" aria-labelledby="cut-title">
+    <div class="cut-h">
+      <b id="cut-title">立面図の切り取る所</b>
+      <button class="btn btn-sm" id="cut-fit" type="button">全体</button>
+      <button class="ib" id="cut-x" type="button" aria-label="やめて閉じる"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </div>
+    <div class="stage cut-stage" id="cut-stage" tabindex="0" role="application" aria-label="元の図面。枠をさわって選び、角や辺を引いて範囲を変えます">
+      <div class="busy" id="cut-busy" hidden><i></i><span>図面を出しています…</span></div>
+    </div>
+    <div class="cut-b">
+      <p class="cut-tip" id="cut-tip" role="status"></p>
+      <div class="chips" id="cut-list" role="group" aria-label="切り取る枠"></div>
+      <div class="chips" id="cut-tool" hidden></div>
+      <div class="cut-ok"><button class="btn" id="cut-no" type="button">やめる</button><button class="btn-primary" id="cut-ok" type="button">この範囲で描く</button></div>
+    </div>
+  </dialog>
 
   <div class="toast" id="toast" role="status" hidden></div>
   <script type="module" src="js/app.js"></script>

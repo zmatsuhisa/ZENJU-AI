@@ -39,8 +39,8 @@ export class Viewer {
   isFit() { return this.z <= this.fitZ * 1.02; }
   fit() { this.measure(); this.z = this.fitZ; this.x = (this.vw - this.w * this.z) / 2; this.y = (this.vh - this.h * this.z) / 2; this.apply(); }
   zoom(f, cx = this.vw / 2, cy = this.vh / 2) { const z = clamp(this.z * f, this.fitZ, this.fitZ * 9), q = z / this.z; this.x = cx - (cx - this.x) * q; this.y = cy - (cy - this.y) * q; this.z = z; this.apply(); }
-  /** 選んだものなどを画面の中ほどに出す */
-  center(mx, my) { this.x = this.vw / 2 - mx * this.k * this.z; this.y = this.vh / 2 - my * this.k * this.z; this.apply(); }
+  /** 四角 r（紙の mm）が、まわりに少しゆとりをもって入る大きさで見せる */
+  zoomTo(r, m = 0.76) { this.measure(); this.z = clamp(Math.min(this.vw * m / (r.x1 - r.x0), this.vh * m / (r.y1 - r.y0)) / this.k, this.fitZ, this.fitZ * 9); this.x = this.vw / 2 - (r.x0 + r.x1) / 2 * this.k * this.z; this.y = this.vh / 2 - (r.y0 + r.y1) / 2 * this.k * this.z; this.apply(); }
 
   apply() {
     const W = this.w * this.z, H = this.h * this.z, m = 40;

@@ -2,7 +2,7 @@
 import { MM, readScale, pickWalls, notWall, findGaps, loneWalls } from './walls.js';
 import { components, dilate, close } from './grid.js';
 import { toStrokes, arcOf, families, tagBoxes, bboxOf, hit, inside } from './strokes.js';
-import { norm, roomName, floorOf, DEFAULT_FLOOR, OUTDOOR } from './dict.js';
+import { norm, roomName, floorOf, OUTDOOR } from './dict.js';
 
 const RES = 10; // 1ます = 10mm
 

@@ -17,11 +17,15 @@ export const noise = (t) => { const i = Math.floor(t), f = t - i, u = f * f * (3
 export class Hand {
   constructor(ctx, view, seed = 7) {
     this.c = ctx; this.k = view.k; this.ox = view.x0; this.oy = view.y0; this.r = rng(seed);
-    this.wob = 1; this.pen = 22; this.tiles = view.tiles || {};
+    this.wob = 1; this.pen = 22; this.tiles = view.tiles || {}; this.map = null; this.ws = 1; // map：斜めの面に描くときの写し方、ws：遠くの線を細くする割合
   }
   seed(name) { this.r = rng(hash(name)); return this; }
   X(v) { return (v - this.ox) * this.k; }
   Y(v) { return (v - this.oy) * this.k; }
+  /** 位置 → 画素。map があれば、面の上の位置を絵の上の位置に写してから */
+  at(x, y) { if (this.map) [x, y] = this.map(x, y); return [(x - this.ox) * this.k, (y - this.oy) * this.k]; }
+  /** 斜めの面の上に描く。map(x,y) → 絵の上の [x,y]、ws は線の太さの割合 */
+  onto(map, ws, fn) { const m = this.map, w = this.ws; this.map = map; this.ws = ws; fn(this); this.map = m; this.ws = w; }
   rand(a, b) { return a + (b - a) * this.r(); }
   pick(a) { return a[Math.floor(this.r() * a.length) % a.length]; }
 
@@ -35,6 +39,7 @@ export class Hand {
   line(p, { w = this.pen, over = 0, wob = this.wob, tip = 0.45, dry = 0 } = {}) {
     const n = p.length / 2;
     if (n < 2) return;
+    if (this.map) { const q = []; for (let i = 0; i < p.length; i += 2) { const v = this.map(p[i], p[i + 1]); q.push(v[0], v[1]); } p = q; w *= this.ws; } // 線の太さと揺れは、絵の上でそろえる
     // 端をはみ出させる
     if (over) {
       p = p.slice();
@@ -97,7 +102,7 @@ export class Hand {
         const m = Math.max(1, Math.ceil(L / Math.max(70, 9 / this.k))), nx = -dy / L, ny = dx / L;
         for (let q = 0; q < m; q++) {
           const u = q / m, off = rough * (noise(t + (s + L * u) / 230) + 0.5 * noise(t + 500 + (s + L * u) / 60));
-          const x = this.X(p[i] + dx * u + nx * off), y = this.Y(p[i + 1] + dy * u + ny * off);
+          const [x, y] = this.at(p[i] + dx * u + nx * off, p[i + 1] + dy * u + ny * off);
           if (first) { c.moveTo(x, y); first = false; } else c.lineTo(x, y);
         }
         s += L;
@@ -118,9 +123,9 @@ export class Hand {
     for (let i = 0; i <= m; i++) { const s = L * i / m, o = 5 * noise(t + s / 400), v = 1 + 0.07 * noise(t + 200 + s / 300); A.push([x0 + ux * s + nx * v - uy * o, y0 + uy * s + ny * v + ux * o]); B.push([x0 + ux * s - nx * v - uy * o, y0 + uy * s - ny * v + ux * o]); }
     const j = () => this.rand(-0.16, 0.16) * w;
     A[0][0] += ux * j(); A[0][1] += uy * j(); A[m][0] += ux * j(); A[m][1] += uy * j();
-    c.moveTo(this.X(A[0][0]), this.Y(A[0][1]));
-    for (let i = 1; i <= m; i++) c.lineTo(this.X(A[i][0]), this.Y(A[i][1]));
-    for (let i = m; i >= 0; i--) c.lineTo(this.X(B[i][0]), this.Y(B[i][1]));
+    c.moveTo(...this.at(A[0][0], A[0][1]));
+    for (let i = 1; i <= m; i++) c.lineTo(...this.at(A[i][0], A[i][1]));
+    for (let i = m; i >= 0; i--) c.lineTo(...this.at(B[i][0], B[i][1]));
     c.closePath();
   }
 
@@ -164,7 +169,7 @@ export class Hand {
   }
   blob(x, y, r, { flat = 1, bump = 0.22, n = 18, a0 = 0 } = {}) {
     const t = this.r() * 1800, c = this.c, p = [];
-    for (let i = 0; i < n; i++) { const g = i / n * Math.PI * 2, q = r * (1 + bump * noise(t + 3 + Math.cos(g) * 1.6) + bump * 0.7 * noise(t + 60 + Math.sin(g) * 2.2)), u = Math.cos(g) * q, v = Math.sin(g) * q * flat; p.push([this.X(x + u * Math.cos(a0) - v * Math.sin(a0)), this.Y(y + u * Math.sin(a0) + v * Math.cos(a0))]); }
+    for (let i = 0; i < n; i++) { const g = i / n * Math.PI * 2, q = r * (1 + bump * noise(t + 3 + Math.cos(g) * 1.6) + bump * 0.7 * noise(t + 60 + Math.sin(g) * 2.2)), u = Math.cos(g) * q, v = Math.sin(g) * q * flat; p.push(this.at(x + u * Math.cos(a0) - v * Math.sin(a0), y + u * Math.sin(a0) + v * Math.cos(a0))); }
     const mid = (i) => [(p[i % n][0] + p[(i + 1) % n][0]) / 2, (p[i % n][1] + p[(i + 1) % n][1]) / 2];
     c.moveTo(...mid(0));
     for (let i = 1; i <= n; i++) c.quadraticCurveTo(p[i % n][0], p[i % n][1], ...mid(i));
@@ -175,7 +180,7 @@ export class Hand {
     const b = boxOf(rings), A = (b.x1 - b.x0) * (b.y1 - b.y0) / 1e6, k = n ?? Math.ceil(A * 6);
     for (let i = 0; i < k; i++) { const x = this.rand(b.x0, b.x1), y = this.rand(b.y0, b.y1); if (spans(rings, 'h', y).some(([p, q]) => x > p + 30 && x < q - 30)) this.dot(x, y, this.rand(...r)); }
   }
-  dot(x, y, r) { const c = this.c, u = this.X(x), v = this.Y(y), q = r * this.k; c.moveTo(u + q, v); c.arc(u, v, q, 0, 6.2832); }
+  dot(x, y, r) { const c = this.c, [u, v] = this.at(x, y), q = r * this.k * this.ws; c.moveTo(u + q, v); c.arc(u, v, q, 0, 6.2832); }
 
   /** 紙の目（色えんぴつ・水彩のかすれ）を、塗った所に白く重ねる */
   grain(rings, kind = 'pencil', a = 0.5) {
@@ -185,12 +190,12 @@ export class Hand {
   }
   /** やわらかく白く抜く（塗り残し） */
   light(x, y, r, a = 0.6) {
-    const c = this.c, u = this.X(x), v = this.Y(y), q = r * this.k, g = c.createRadialGradient(u, v, 0, u, v, q);
+    const c = this.c, [u, v] = this.at(x, y), q = r * this.k * this.ws, g = c.createRadialGradient(u, v, 0, u, v, q);
     g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.55, `rgba(255,255,255,${a * 0.6})`); g.addColorStop(1, 'rgba(255,255,255,0)');
     c.save(); c.fillStyle = g; c.fillRect(u - q, v - q, q * 2, q * 2); c.restore();
   }
   text(s, x, y, h, { font = 'sans-serif', col = '#333', a = 1, rot = 0, align = 'center', weight = '', halo = null } = {}) {
-    const c = this.c; c.save(); c.globalAlpha *= a; c.fillStyle = col; c.font = `${weight} ${h * this.k}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'; c.translate(this.X(x), this.Y(y)); c.rotate(rot * Math.PI / 180); if (halo) { c.strokeStyle = halo; c.lineWidth = h * this.k * 0.34; c.lineJoin = 'round'; c.strokeText(s, 0, 0); } c.fillText(s, 0, 0); c.restore();
+    const c = this.c; c.save(); c.globalAlpha *= a; c.fillStyle = col; c.font = `${weight} ${h * this.k}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'; c.translate(...this.at(x, y)); c.rotate(rot * Math.PI / 180); if (halo) { c.strokeStyle = halo; c.lineWidth = h * this.k * 0.34; c.lineJoin = 'round'; c.strokeText(s, 0, 0); } c.fillText(s, 0, 0); c.restore();
   }
 }
 

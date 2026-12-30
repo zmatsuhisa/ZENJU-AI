@@ -3,7 +3,7 @@ import { MM, readScale } from './walls.js';
 import { drawLine, components, dilate, erode } from './grid.js';
 import { toStrokes, bboxOf } from './strokes.js';
 import { norm } from './dict.js';
-import { trace, simplify, square, ringArea, boxOf } from './shape.js';
+import { trace, simplify, square, ringArea } from './shape.js';
 
 const RES = 10;
 
@@ -55,8 +55,9 @@ export function findViews(sh) {
   return out;
 }
 
+/** opt.frame：読む範囲を枠で指定する {x0,y0,x1,y1,dir}（紙の pt）。枠をまたぐ線は、枠のところで切る */
 export function analyzeElevations(sh, opt = {}) {
-  const views = findViews(sh);
+  const views = opt.frame ? [{ title: '', dir: '', ...opt.frame, tx: (opt.frame.x0 + opt.frame.x1) / 2, clip: true }] : findViews(sh);
   if (!views.length) return { ok: false, reason: 'noview' };
   const scale = opt.scale || titleScale(sh) || readScale(sh.texts) || 100, mm = MM * scale;
   const mats = readMaterials(sh.texts);
@@ -95,7 +96,10 @@ function readView(sh, v, mm, mats) {
   const local = (p) => p.map((q, i) => (i % 2 ? q * mm - Y0 : q * mm - X0));
   const big = (b) => b.x1 - b.x0 > sh.w * 0.82 || b.y1 - b.y0 > sh.h * 0.6;
   const lines = [];
-  for (const l of sh.lines) { const b = bboxOf(l.p); if (big(b) || b.x0 < v.x0 || b.x1 > v.x1 || b.y0 < v.y0 || b.y1 > v.y1) continue; if (Math.max(l.c[0], l.c[1], l.c[2]) > 140) continue; const p = local(l.p); lines.push({ p, lw: l.lw, closed: l.closed, box: bboxOf(p), i: l.i }); }
+  for (const l of sh.lines) {
+    const b = bboxOf(l.p), over = b.x0 < v.x0 || b.x1 > v.x1 || b.y0 < v.y0 || b.y1 > v.y1; if ((over && !v.clip) || (!over && big(b)) || Math.max(l.c[0], l.c[1], l.c[2]) > 140) continue;
+    for (const q of over ? clipLine(l.p, v) : [l.p]) { const p = local(q); lines.push({ p, lw: l.lw, closed: l.closed && !over, box: bboxOf(p), i: l.i }); }
+  }
   const texts = sh.texts.filter((t) => t.x > v.x0 - 5 && t.x < v.x1 + 5 && t.y > v.y0 && t.y < v.y1 + 2).map((t) => ({ s: t.s, n: norm(t.s), a: t.a, x0: t.x * mm - X0, x1: (t.x + t.w) * mm - X0, y0: (t.y - t.h) * mm - Y0, y1: t.y * mm - Y0, h: t.h * mm }));
   const E = { ...v, W, H, res, X0, Y0, texts, mm, lines };
   const tips = dropNotes(E); dropMarks(E);
@@ -109,6 +113,18 @@ function readView(sh, v, mm, mats) {
   E.fills = sh.fills.map((f) => ({ c: f.c, p: local(f.p) })).map((f) => ({ ...f, box: bboxOf(f.p) })).filter((f) => f.box.x1 > 0 && f.box.y1 > 0 && f.box.x0 < W * res && f.box.y0 < H * res && (f.box.x1 - f.box.x0) * (f.box.y1 - f.box.y0) > 30000);
   classify(E, mats);
   return E;
+}
+
+/** 折れ線を枠の中だけに切る */
+function clipLine(p, r) {
+  const out = []; let cur = null;
+  for (let i = 0; i + 3 < p.length; i += 2) {
+    const [x0, y0, x1, y1] = [p[i], p[i + 1], p[i + 2], p[i + 3]], dx = x1 - x0, dy = y1 - y0; let a = 0, b = 1, ok = true;
+    for (const [d, q] of [[-dx, x0 - r.x0], [dx, r.x1 - x0], [-dy, y0 - r.y0], [dy, r.y1 - y0]]) { if (Math.abs(d) < 1e-9) { if (q < 0) ok = false; } else if (d < 0) a = Math.max(a, q / d); else b = Math.min(b, q / d); }
+    if (!ok || a >= b) { cur = null; continue; }
+    if (!cur || a > 0) out.push(cur = [x0 + dx * a, y0 + dy * a]); cur.push(x0 + dx * b, y0 + dy * b); if (b < 1) cur = null;
+  }
+  return out;
 }
 
 /** 小さな三角の記号（屋根の勾配・断面位置の矢印）と、矢印の柄を外す */
@@ -498,7 +514,7 @@ export function elevModel(E, mats) {
 
   // 窓のわきの壁の色（窓の下じき）
   const W2 = wins.map((w) => ({ x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, door: w.door, hinge: w.hinge, panes: w.panes.map((p) => ({ ...p })), deep: faces.some((f) => f.kind === 'recess' && w.x0 < f.box.x1 + 200 && w.x1 > f.box.x0 - 200 && w.y0 < f.box.y1 && w.y1 > f.box.y0) }));
-  return { title: E.title, dir: E.dir, at: [E.X0, E.Y0], box: E.box, gl, faces, wins: W2, shade, lines: penLines(E, K, keys), roofEdge: null };
+  return { title: E.title, dir: E.dir, at: [E.X0, E.Y0], region: { x0: E.x0, x1: E.x1, y0: E.y0, y1: E.y1 }, box: E.box, gl, faces, wins: W2, shade, lines: penLines(E, K, keys), roofEdge: null };
 }
 
 /** けらば（斜めの屋根の端）の下は影を細くする */
