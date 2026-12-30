@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>手書き図面｜グランOS</title>
+  <!-- グランOS の骨組み。見た目は gran-os-base.css（値を変えない）、このアプリだけの部品は app.css -->
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <meta name="theme-color" content="#F6AB00">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=Poppins:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="gran-os-base.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#">
+      <svg class="mark" viewBox="0 0 192 192" aria-hidden="true"><g fill="#F6AB00">
+        <rect x="0" y="0" width="192" height="44" rx="6"></rect>
+        <rect x="0" y="0" width="44" height="192" rx="6"></rect>
+        <rect x="70" y="74" width="122" height="44" rx="6"></rect>
+        <rect x="70" y="148" width="122" height="44" rx="6"></rect>
+        <rect x="70" y="74" width="46" height="118"></rect>
+      </g></svg>
+      <span><span class="en">GRANHOUSE</span><span class="jp">手書き図面</span></span>
+    </a>
+    <div class="sync"><span><i class="dot" id="sync-dot"></i><span id="sync-text">準備中</span></span></div>
+  </header>
+
+  <main class="app" id="app">
+    <div class="phead">
+      <div>
+        <div class="kicker">TEGAKI</div>
+        <div class="title"><span class="big">SKETCH</span><h1>意匠図を手書きの絵に</h1></div>
+      </div>
+      <p class="sub">平面図・立面図のPDFを読み取って、手書きとマーカー着色の絵に描き直します。外観は、斜めから見た絵にもできます。図面はこの端末の中だけで読み、外へは送りません。</p>
+    </div>
+
+    <div class="work">
+      <!-- 1 図面を選ぶ -->
+      <section class="card section" id="step-file">
+        <div class="section-h"><span class="step-no">1</span><span class="t">図面を選ぶ</span></div>
+        <div class="pad">
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+            <span class="drop-main">意匠図のPDFを選ぶ</span>
+            <span class="drop-sub">平面図と立面図のページは自動で見つけます</span>
+          </label>
+          <p class="filemsg" id="filemsg" role="status" hidden></p>
+          <div id="pages"></div>
+        </div>
+      </section>
+
+      <!-- できあがり -->
+      <section class="card section" id="step-view">
+        <div class="section-h">
+          <span class="t">できあがり</span>
+          <span class="tools" id="zoom-tools">
+            <button class="ib" id="z-out" type="button" aria-label="小さく見る"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+            <button class="ib" id="z-in" type="button" aria-label="大きく見る"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>
+            <button class="btn btn-sm" id="z-fit" type="button">全体</button>
+          </span>
+        </div>
+        <div class="out" id="out" hidden></div>
+        <div class="stage" id="stage" tabindex="0" role="application" aria-label="できあがりの絵。部屋・家具・外壁をさわると直せます">
+          <div class="busy" id="busy"><i></i><span id="busy-text">見本の図面を読んでいます…</span></div>
+        </div>
+        <div class="edit" id="edit" hidden></div>
+        <div class="under">
+          <div class="row">
+            <span class="cut-go" id="cut-go"></span>
+            <button class="btn" id="add" type="button" aria-expanded="false">家具や木を足す</button>
+            <button class="btn" id="undo" type="button" disabled>元に戻す</button>
+            <div class="palette" id="palette" hidden></div>
+            <div class="seg cmp" id="cmp" role="group" aria-label="元の図面と見比べる">
+              <button type="button" data-v="0" class="on" aria-pressed="true">手書き</button>
+              <button type="button" data-v="1" aria-pressed="false">重ねる</button>
+              <button type="button" data-v="2" aria-pressed="false">元の図</button>
+            </div>
+            <div class="actions">
+              <button class="btn-primary" id="save-png" type="button">画像で保存</button>
+              <button class="btn" id="save-pdf" type="button">PDFで保存（A3）</button>
+            </div>
+          </div>
+          <p class="tip">部屋・家具・木・外壁をさわると、名前や色を直せます。家具と木は、選んでから引くと動きます。</p>
+          <div class="saved" id="saved" hidden></div>
+        </div>
+      </section>
+
+      <!-- 2 描き方 -->
+      <section class="card section" id="step-style">
+        <div class="section-h"><span class="step-no">2</span><span class="t">描き方を選ぶ</span></div>
+        <div class="pad"><div class="styles" id="styles" role="radiogroup" aria-label="描き方"></div></div>
+      </section>
+
+      <!-- 3 のせるもの -->
+      <section class="card section" id="step-opt">
+        <div class="section-h"><span class="step-no">3</span><span class="t">のせるもの・紙の向き</span></div>
+        <div class="pad" id="opts"></div>
+      </section>
+    </div>
+
+    <details class="card about">
+      <summary>読み取れる図面と、読み取れない図面</summary>
+      <div class="pad">
+        <ul>
+          <li><b>読み取れる：</b>CADから書き出したPDFの平面図・平面詳細図・立面図。壁と部屋名、窓・ドア・引き戸、水まわりの器具、造り付けの棚、外壁と屋根の材料を見分けます。</li>
+          <li><b>線だけ手書き：</b>配置図・詳細図など、ほかの図面は、線と字をそのまま手書きの線でなぞります。表題欄は外れます。</li>
+          <li><b>斜めから見た外観：</b>各階の平面図と、となり合う2方向以上の立面図を合わせて、家の形を組み立てて描きます。4方向そろっているのがいちばん正確です。図面が足りないときや、形が合わないときは、正面から見た絵になります。軒の厚みや細かい出っ張りは、図面と少し違うことがあります。</li>
+          <li><b>立面図の切り取り：</b>「立面図を切り取る」を押すと、元の図面の上で、どの面のどこからどこまでを描くかを選べます。立面図が見つからないときも、自分で囲めば描けます。</li>
+          <li><b>読み取れない：</b>紙をスキャンしたPDFや写真（線が画像になっているもの）。</li>
+          <li><b>飾り：</b>家具・木・車・人・道路は自動で置いたもので、図面には描かれていません。動かす・消す・足すで直してください。</li>
+        </ul>
+      </div>
+    </details>
+  </main>
+
+  <!-- 立面図のどこを切り取るかを選ぶ画面 -->
+  <dialog class="cut" id="cut" aria-labelledby="cut-title">
+    <div class="cut-h">
+      <b id="cut-title">立面図の切り取る所</b>
+      <button class="btn btn-sm" id="cut-fit" type="button">全体</button>
+      <button class="ib" id="cut-x" type="button" aria-label="やめて閉じる"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
+    </div>
+    <div class="stage cut-stage" id="cut-stage" tabindex="0" role="application" aria-label="元の図面。枠をさわって選び、角や辺を引いて範囲を変えます">
+      <div class="busy" id="cut-busy" hidden><i></i><span>図面を出しています…</span></div>
+    </div>
+    <div class="cut-b">
+      <p class="cut-tip" id="cut-tip" role="status"></p>
+      <div class="chips" id="cut-list" role="group" aria-label="切り取る枠"></div>
+      <div class="chips" id="cut-tool" hidden></div>
+      <div class="cut-ok"><button class="btn" id="cut-no" type="button">やめる</button><button class="btn-primary" id="cut-ok" type="button">この範囲で描く</button></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
