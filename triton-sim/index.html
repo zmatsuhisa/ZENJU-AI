@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>トライトン 3Dシミュレーター</title>
+<meta name="claude:search" content="三菱トライトンを3Dで回し、改良前と改良後、7つの色、タイヤや荷台カバーなどのカスタムを切り替えて見比べるページ。車庫に入るか、荷物が積めるかも確かめられる。購入の見積もり、ローン、年間の維持費、受注停止中の買い方、似たクルマの比較付き。非公式の検討用。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>トライトン 3Dシミュレーター</h1>
+  <p>三菱自動車とは無関係の、個人の検討用ページです。</p>
+  <nav aria-label="ページ内の移動"><a href="#route">買い方</a><a href="#est">見積もり</a><a href="#cost">維持費</a><a href="#photos">写真</a><a href="#similar">似たクルマ</a></nav>
+</header>
+
+<main>
+<section class="sim" id="sim" aria-label="3Dシミュレーター">
+  <div class="stage" id="stage">
+    <canvas id="cv" tabindex="0" role="img" aria-label="トライトンの3Dモデル。左右のドラッグか矢印キーで回せます"></canvas>
+    <div class="loading" id="loading"><span>車体を組み立てています</span></div>
+
+    <div class="modes">
+      <div class="seg big" role="radiogroup" aria-label="改良前と改良後">
+        <label><input type="radio" name="mode" value="before"><span>改良前</span></label>
+        <label><input type="radio" name="mode" value="cmp"><span>見比べ</span></label>
+        <label><input type="radio" name="mode" value="after"><span>改良後</span></label>
+      </div>
+      <div class="seg small" id="cmpseg" role="radiogroup" aria-label="何を見比べるか" hidden>
+        <label><input type="radio" name="cmp" value="year"><span>改良前と後</span></label>
+        <label><input type="radio" name="cmp" value="color"><span>色ちがい</span></label>
+        <label><input type="radio" name="cmp" value="custom"><span>カスタム前と後</span></label>
+      </div>
+    </div>
+
+    <div class="cap capl" id="capL"></div>
+    <div class="cap capr" id="capR"></div>
+    <div class="wipe" id="wipe" role="slider" tabindex="0" aria-label="見比べの境目" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden><i></i><b aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 6 3 12l6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
+    <div id="labels" class="labels" aria-hidden="true"></div>
+
+    <div class="under">
+      <div class="views" role="group" aria-label="見る向き" id="views"></div>
+      <div class="acts" role="group" aria-label="動かす" id="acts"></div>
+    </div>
+    <p class="toast" id="toast" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="panel" id="panel">
+    <div class="tabs" role="tablist" aria-label="変える所" id="tabs"></div>
+    <div class="tabp" id="tabp" role="tabpanel" tabindex="-1"></div>
+  </div>
+</section>
+
+<section class="sec" id="diff" aria-labelledby="h-diff">
+  <h2 id="h-diff">改良でどこが変わったか</h2>
+  <p class="lead">2026年2月19日から売られているのが改良後です。<span id="same"></span></p>
+  <div class="tblwrap"><table class="diff stack" id="difft"></table></div>
+</section>
+
+<section class="sec" id="route" aria-labelledby="h-route">
+  <h2 id="h-route">いま買うなら、3つの道</h2>
+  <p class="lead">新車の注文は2026年6月中旬ごろから止まっていると、複数の記事が伝えています。再開は2027年の春という話と夏という話があり、公式ページは「詳しくは販売店へお問合せください」とだけ案内しています。</p>
+  <div class="routes" id="routes"></div>
+  <p class="verdict">おすすめは、販売店に在庫と再開の見込みを聞きながら、未使用車も並行して探すこと。改良後だと確かめられた1台なら、待たずに乗れます。急がないなら、待つのも悪くありません。</p>
+</section>
+
+<section class="sec est" id="est" aria-labelledby="h-est">
+  <h2 id="h-est">購入の見積もり</h2>
+  <p class="lead">上の3Dで選んだ仕様がそのまま入ります。枠の中の数字は書き換えられます。</p>
+  <div class="cols">
+    <div class="form" id="estform"></div>
+    <div class="bill" id="bill" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="sec" id="cost" aria-labelledby="h-cost">
+  <h2 id="h-cost">持っているだけで、いくらかかるか</h2>
+  <p class="lead">1ナンバー登録の自家用として計算します。</p>
+  <div class="cols">
+    <div class="form" id="costform"></div>
+    <div class="bill plain" id="costbill" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="sec" id="dealer" aria-labelledby="h-dealer">
+  <h2 id="h-dealer">販売店に送る文</h2>
+  <p class="lead">選んだ仕様から作った問い合わせ文です。自由に直してからコピーしてください。</p>
+  <textarea id="mail" rows="15" aria-label="販売店への問い合わせ文" spellcheck="false"></textarea>
+  <div class="row"><button class="btn" id="copy" type="button">文をコピー</button><button class="btn ghost" id="remake" type="button">今の仕様で作り直す</button><span id="copied" role="status" aria-live="polite"></span></div>
+</section>
+
+<section class="sec" id="check" aria-labelledby="h-check">
+  <h2 id="h-check">契約の前に確かめること</h2>
+  <ul class="checks" id="checks"></ul>
+</section>
+
+<section class="sec" id="photos" aria-labelledby="h-photos">
+  <h2 id="h-photos">実車の写真</h2>
+  <p class="lead">どれも改良前のGSRです。前から見た顔は改良後も同じです。</p>
+  <div class="galnav"><button class="btn ghost mini" type="button" data-gal="-1">前の写真</button><button class="btn ghost mini" type="button" data-gal="1">次の写真</button></div>
+  <div class="gal" id="gal" role="region" aria-label="実車の写真"></div>
+</section>
+
+<section class="sec" id="similar" aria-labelledby="h-sim">
+  <h2 id="h-sim">似たクルマと、似たできごと</h2>
+  <div class="gal three" id="rivals"></div>
+  <div class="tblwrap"><table class="stack rivals" id="rivalt"></table></div>
+  <div class="events" id="events"></div>
+</section>
+
+<section class="sec src" id="src" aria-labelledby="h-src">
+  <h2 id="h-src">出典と、この3Dについて</h2>
+  <p>3Dは、メーカーが公開している外観図の寸法をもとに作った近似モデルです。細かな形、色味、用品の形は実物と違います。追加パーツの見た目は例で、取り付けの可否や車検は販売店か運輸支局で確認してください。</p>
+  <p>金額は税込、確認日は<span id="checked"></span>です。中古の価格、注文の状況、軽油の値段は変わります。税金と保険は目安なので、最後は販売店の見積書で確かめてください。</p>
+  <ul class="srcs" id="srcs"></ul>
+</section>
+</main>
+
+<dialog id="shot" aria-label="画像で保存"><form method="dialog"><img id="shotimg" alt="いまの仕様の画像"><p id="shotmsg">画像を長押し、または右クリックで保存できます。</p><div class="row"><button class="btn" id="saveimg" type="button" hidden>画像を保存</button><button class="btn ghost" type="submit">閉じる</button></div></form></dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
