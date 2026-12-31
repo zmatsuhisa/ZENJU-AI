@@ -66,6 +66,7 @@ export const any = (...f) => (x, y, z, u, v) => { let m = -1e9; for (const g of 
 export const not = f => (x, y, z, u, v) => -f(x, y, z, u, v);
 export const grow = (f, d) => (x, y, z, u, v) => f(x, y, z, u, v) + d;
 export const uv = f => (x, y, z, u, v) => f(u, v); // 外皮のパラメータ上の輪郭
+export const smax = (a, b, k) => -smin(-a, -b, k);
 export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; }; // 角をなめらかにつなぐ最小値
 
 // 曲線つき輪郭: 'M'なしで点列を与え、[x,y,'c'] の点は曲線の途中点として丸める
@@ -97,18 +98,18 @@ export function skin(us, vs, f, flip = false) {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1, k = (i * nv + j) * 3;
     N[k] = s * nx / l; N[k + 1] = s * ny / l; N[k + 2] = s * nz / l;
   }
-  return { nu, nv, P, N, flip, us, vs };
+  return { nu, nv, P, N, flip, us, vs, f };
 }
 export const detail = { q: 1 }; // 1より大きいと粗く軽くなる（スマホ用）
 export const range = (a, b, step) => { if (step < .03) step *= detail.q; const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
 
 // 外皮を輪郭 sd(x,y,z)>=0 で切り抜く。境目のます目だけ細かく割るので、角や斜めの縁もなめらかに出る。
-// dir: 縁を折り返す向き（省略すると面の裏側へ）, r: 縁の丸み, depth: 縁の折り返しの深さ, lift: 法線方向への持ち上げ, step: 角の細かさ(m), tol: 直線からのずれの許し(m), join: 真を返す所は折り返しなし(部品のつなぎ目)
-export function cut(S, sd, { r = .002, depth = .018, lift = 0, rim = true, step = .005, tol = .0003, join = null, dir = null } = {}) {
+// dir: 縁を折り返す向き（省略すると面の裏側へ）, r: 縁の丸み, depth: 縁の折り返しの深さ, lift: 法線方向への持ち上げ, step: 角の細かさ(m), tol: 直線からのずれの許し(m), hi: 面の向きがこの角度(度。場所の関数でもよい)より変わるます目は式で細かく割り直す, join: 真を返す所は折り返しなし(部品のつなぎ目)
+export function cut(S, sd, { r = .002, depth = .018, lift = 0, rim = true, step = .005, tol = .0003, hi = 0, join = null, dir = null } = {}) {
   const { nu, nv, P, N, flip, us, vs } = S, D = new Float32Array(nu * nv);
   for (let k = 0; k < nu * nv; k++) D[k] = sd ? sd(P[k * 3], P[k * 3 + 1], P[k * 3 + 2], us[k / nv | 0], vs[k % nv]) : 1;
   // 列・行ごとの大きさと分割数
-  const gap = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]), fine = step * detail.q, div = l => sd ? clamp(Math.ceil(l / fine - .15), 1, 7) : 1;
+  const gap = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]), fine = step * detail.q, div = l => sd || hi ? clamp(Math.ceil(l / fine - .15), 1, 7) : 1;
   const lu = [], lv = [], ku = [], kv = [], U = [0], W = [0];
   for (let i = 0; i < nu - 1; i++) { let m = 0; for (let j = 0; j < nv; j += Math.max(1, nv >> 3)) m = Math.max(m, gap(i * nv + j, i * nv + nv + j)); lu.push(m); ku.push(div(m)); U.push(U[i] + ku[i]); }
   for (let j = 0; j < nv - 1; j++) { let m = 0; for (let i = 0; i < nu; i += Math.max(1, nu >> 3)) m = Math.max(m, gap(i * nv + j, i * nv + j + 1)); lv.push(m); kv.push(div(m)); W.push(W[j] + kv[j]); }
@@ -143,6 +144,13 @@ export function cut(S, sd, { r = .002, depth = .018, lift = 0, rim = true, step 
     for (const [x, y] of [[0, 1], [1, 2], [3, 2], [0, 3]]) { const g = x === 0 && y === 1 || x === 3 ? n : m; let f = 0, last = c[x].d >= 0; for (let k = 1; k <= g; k++) { const q = x === 0 && y === 1 ? pt(i, j, k, 0) : x === 3 ? pt(i, j, k, m) : x === 1 ? pt(i, j, n, k) : pt(i, j, 0, k), h = q.d >= 0; if (h !== last) f++; last = h; } if (f > 1) return 2; } return 3;
   };
   for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nv - 1; j++) { const a = i * nv + j, d0 = D[a], d1 = D[a + nv], d2 = D[a + nv + 1], d3 = D[a + 1], m = 1.3 * Math.hypot(lu[i], lv[j]); kind[i * (nv - 1) + j] = Math.min(d0, d1, d2, d3) >= m ? 1 : Math.max(d0, d1, d2, d3) <= -m ? 0 : sort(i, j); }
+  if (hi) { // 折れ線の通るます目は、式から点と面の向きを求め直す
+    const lim = (i, j) => Math.cos((typeof hi === 'function' ? hi((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2) : hi) * Math.PI / 180), sg = flip ? -1 : 1, dot = (a, b) => N[a * 3] * N[b * 3] + N[a * 3 + 1] * N[b * 3 + 1] + N[a * 3 + 2] * N[b * 3 + 2], done = new Set(), re = [];
+    for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nv - 1; j++) { const k = i * (nv - 1) + j, a = i * nv + j, b = a + nv; if (!kind[k] || ku[i] * kv[j] < 2) continue; if (Math.min(dot(a, b), dot(a + 1, b + 1), dot(a, a + 1), dot(b, b + 1), dot(a, b + 1), dot(b, a + 1)) < lim(i, j) && S.f((us[i] + us[i + 1]) / 2, (vs[j] + vs[j + 1]) / 2)) { kind[k] = 2; re.push([i, j]); } }
+    for (const [i, j] of re) { const du = (us[i + 1] - us[i]) / ku[i] * .5, dv = (vs[j + 1] - vs[j]) / kv[j] * .5; for (let a = 0; a <= ku[i]; a++) for (let b = 0; b <= kv[j]; b++) {
+      const q = pt(i, j, a, b); if (done.has(q)) continue; done.add(q); const o = S.f(q.s, q.t), A = S.f(q.s + du, q.t), B = S.f(q.s - du, q.t), C = S.f(q.s, q.t + dv), E = S.f(q.s, q.t - dv); if (!C || !E) continue; const ux = A[0] - B[0], uy = A[1] - B[1], uz = A[2] - B[2], vx = C[0] - E[0], vy = C[1] - E[1], vz = C[2] - E[2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = sg * Math.hypot(nx, ny, nz); if (!l) continue; q.x = o[0]; q.y = o[1]; q.z = o[2]; q.nx = nx / l; q.ny = ny / l; q.nz = nz / l; } }
+  }
   for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nv - 1; j++) {
     const c = K(i, j), n = ku[i], m = kv[j]; if (!c) continue;
     if (c === 2) { for (let a = 0; a < n; a++) for (let b = 0; b < m; b++) { const p = pt(i, j, a, b), q = pt(i, j, a + 1, b), s = pt(i, j, a + 1, b + 1), t = pt(i, j, a, b + 1); if (flip) { tri(p, s, q); tri(p, t, s); } else { tri(p, q, s); tri(p, s, t); } } continue; }

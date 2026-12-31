@@ -1,7 +1,7 @@
 // body.js — 車体の外板とガラス
 // 寸法は三菱自動車が公開している外観図(GSR・全長5360/全幅1930/全高1815/ホイールベース3130mm)から読み取った値を基準にした近似。
 import * as THREE from '../vendor/three.module.min.js';
-import { curve, lerp, clamp, smooth, smin, band, insetPoly, poly, ray, both, any, not, grow, smoothPoly, outline, skin, range, cut, merge, mirror, pair, at, rbox, sweep, v3, geo, shade } from './mesh.js';
+import { detail, curve, lerp, clamp, smooth, smin, smax, band, insetPoly, poly, ray, both, any, not, grow, smoothPoly, outline, skin, range, cut, merge, mirror, pair, at, rbox, sweep, v3, geo, shade } from './mesh.js';
 
 export const AXF = 1.565, AXR = -1.565; // 前後の車軸位置
 export const GAP = .0034, GAPB = .0062; // パネルのすき間の半分 / キャビンと荷台の間は太い
@@ -23,7 +23,10 @@ export const SF = FT.len, SR = -RT.len;
 
 // ---- 断面（高さごとの出入り） ----
 const PC = curve([[.4, -.1], [.46, -.078], [.5, -.06], [.56, -.033], [.62, -.011], [.66, 0], [.7, .005], [.78, .005], [.86, .001], [.9, .0005], [.93, -.0004], [.96, -.0018], [1.0, -.005], [1.04, -.0099], [1.075, -.0163], [1.105, -.0243], [1.15, -.0405], [1.2, -.061], [1.26, -.0895], [1.32, -.112], [1.4, -.14]]); // 胴の面はわずかに丸い
-const PF = curve([[.4, -.06], [.5, -.03], [.6, -.008], [.7, 0], [.88, 0], [.95, -.0008], [1.0, -.002], [1.05, -.0042], [1.085, -.0072], [1.105, -.0125], [1.125, -.0205], [1.15, -.0325], [1.175, -.0455], [1.218, -.067], [1.272, -.092], [1.32, -.117], [1.4, -.15]]); // 前フェンダー。肩の折れ目は 1.09m
+const PF = curve([[.4, -.06], [.5, -.03], [.6, -.008], [.7, 0], [.88, 0], [.95, -.0008], [1.0, -.002], [1.05, -.0042], [1.09, -.0068], [1.13, -.0105]]), PG = curve([[1.04, -.0036], [1.07, -.0056], [1.09, -.0085], [1.105, -.0125], [1.125, -.0205], [1.15, -.0325], [1.175, -.0455], [1.218, -.067], [1.272, -.092], [1.32, -.117], [1.4, -.15]]); // 前フェンダーの側面と、肩から上
+// 前フェンダーの肩にある細長いくぼみ。下は鋭い折れ目、上はゆるい稜線で、後ろはドアの手前の一点に閉じる（外観図の2本の線と実車写真から）
+export const keelY = curve([[1.03, 1.1055], [1.155, 1.108], [1.3, 1.103], [1.5, 1.094], [1.7, 1.083], [1.85, 1.073], [1.95, 1.055], [2.1, 1.045]]), ridgeY = curve([[1.05, 1.108], [1.1, 1.126], [1.15, 1.146], [1.2, 1.1585], [1.25, 1.165], [1.3, 1.1665], [1.41, 1.1635], [1.5, 1.1585], [1.7, 1.15], [1.85, 1.118], [1.94, 1.06]]);
+function fenderP(s, y) { const a = keelY(s), b = ridgeY(s); if (y <= a) return PF(y); if (y >= b) return PG(y); const t = (y - a) / (b - a); return lerp(PF(a), PG(b), t) - .0095 * smooth(1.06, 1.2, s) * smooth(1.94, 1.7, s) * t ** .55 * (1 - t) ** 1.3 / .325; }
 const PN = curve([[.36, -.03], [.5, -.01], [.56, -.003], [.62, 0], [1.05, 0], [1.078, -.005], [1.1, -.0125], [1.135, -.029], [1.16, -.046], [1.2, -.075], [1.3, -.12]]); // 前の角
 const PI = curve([[.36, -.03], [.5, -.01], [.56, -.003], [.62, 0], [1, 0], [1.025, -.004], [1.05, -.021], [1.076, -.043], [1.09, -.0495], [1.14, -.0535], [1.3, -.13]]); // 顔の面。上の細い灯火は奥まる
 const PB = curve([[.4, -.075], [.5, -.046], [.56, -.028], [.62, -.015], [.72, -.004], [.82, 0], [.88, 0], [.94, -.0012], [1, -.0042], [1.06, -.0098], [1.12, -.0192], [1.2, -.0368], [1.255, -.0505], [1.272, -.057], [1.29, -.068], [1.31, -.077], [1.345, -.092], [1.3625, -.1], [1.4, -.115]]);
@@ -39,7 +42,8 @@ export const FOS = outline(FO.map((p, i, a) => i && i < a.length - 1 ? p : [...p
 function dome(P, cx, cy) { // 中心からの角度で縁までの長さを引く（なめらかで、何十万回呼んでも軽い）
   const n = 900, R = new Float64Array(n + 2), C = new Float64Array(n + 2), st = Math.PI * 2 / n; for (let i = 0; i <= n + 1; i++) R[i] = ray(P, cx, cy, i * st - Math.PI);
   for (let i = 0; i <= n + 1; i++) { const a = R[(i + n - 1) % n], b = R[(i + 1) % n]; C[i] = R[i] / Math.hypot(R[i], (b - a) / (2 * st)); }
-  return (x, y) => { const dx = x - cx, dy = y - cy, t = (Math.atan2(dy, dx) + Math.PI) / st, i = Math.min(n, t | 0), f = t - i; return (lerp(R[i], R[i + 1], f) - Math.sqrt(dx * dx + dy * dy)) * lerp(C[i], C[i + 1], f); };
+  const F = (x, y) => { const dx = x - cx, dy = y - cy, t = (Math.atan2(dy, dx) + Math.PI) / st, i = Math.min(n, t | 0), f = t - i; return (lerp(R[i], R[i + 1], f) - Math.sqrt(dx * dx + dy * dy)) * lerp(C[i], C[i + 1], f); };
+  F.out = (a, d) => { const t = ((a + Math.PI) / (Math.PI * 2) % 1 + 1) % 1 * n, i = t | 0, f = t - i, r = lerp(R[i], R[i + 1], f) + d / lerp(C[i], C[i + 1], f); return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; }; return F; // 開口からdだけ外の点
 }
 export const archF = dome(FOS, 1.56, .5), archR = dome(ROS, -1.55, .5);
 export const arch = (x, y) => x > 0 ? archF(x, y) : archR(x, y); // 開口の内側がプラス
@@ -51,7 +55,7 @@ function doors(x, y, o) {
   const w = smooth(1.085, 1.0, x) * smooth(-1.02, -.93, x); if (!w || y > 1.12) return o;
   const e = edgeLo(x), u = y - e, h = SHELF * soft((1.0 - x) / .19) * soft((x + .9) / .3), g = Math.max(u, h), v = e + g;
   const lo = g - .1262, di = (v - .792) * .683 - (x - .69) * .73, k = .05, q = clamp(.5 + .5 * (di - lo) / k), d = lerp(di, lo, q) - k * q * (1 - q); // 内側の面のふちまでの距離（角はなめらかに）
-  const r = clamp(-d / lerp(.034, .06, smooth(.6, .85, x))), wall = lerp(.001, PC(v), smooth(.86, 1.0, v)) - .0125 * r * (2 - r) * smooth(1.04, .84, x) * smooth(-.98, -.78, x) * smooth(1.1, .95, v);
+  const r = clamp(over(-d, lerp(.0012, .015, smooth(.92, .99, v))) / lerp(.034, .06, smooth(.6, .85, x))), wall = lerp(.001, PC(v), smooth(.86, 1.0, v)) - .0125 * r * (2 - r) * smooth(1.04, .84, x) * smooth(-.98, -.78, x) * smooth(1.09, .93, v);
   return lerp(o, u >= 0 ? wall + .34 * over(h - u, .005) * smooth(0, .012, h) : wall + .34 * h - .38 * over(-u, .002), w);
 }
 // 後輪の後ろの棚（荷台の側面からテールランプの下へ）
@@ -62,19 +66,28 @@ const haunch = curve([[-1.2, 1.2625], [-.95, 1.256], [-.8, 1.24], [-.65, 1.195],
 export function profile(s, y, bed) {
   let o;
   if (s > 0) {
-    o = lerp(PC(y), PF(y), smooth(.86, 1.2, s)); if (s > 1.86) o = lerp(o, lerp(PN(y), PI(y), smooth(2.2, 2.6, s)), smooth(1.86, 2.1, s)) + .046 * smooth(2.12, 2.42, s) * smooth(.7286, .706, y) - 1.4 * over(tuckY(s) - y, .02) * smooth(1.95, 2.12, s);
+    o = lerp(PC(y), fenderP(s, y), smooth(1.02, 1.19, s)); if (s > 1.86) o = lerp(o, lerp(PN(y), PI(y), smooth(2.2, 2.6, s)), smooth(1.86, 2.1, s)) + .046 * smooth(2.12, 2.42, s) * smooth(.7286, .706, y) - 1.4 * over(tuckY(s) - y, .02) * smooth(1.95, 2.12, s);
   } else if (bed) { const w = smooth(-2.62, -2.84, s); o = PB(y); if (w) o = lerp(o, y < .8 ? -.009 : -2.753 - tailX(y), w); }
   else { const w = smooth(-.5, -1.04, s); o = PC(y); if (w) { const h = haunch(s); o = lerp(o, PB(y), w * smooth(h + .034, h - .006, y)); } }
   return bed ? o : doors(s, y, o);
 }
 const ramp = t => t <= -.12 ? 0 : t < .12 ? (t + .12) ** 2 / .48 : t <= .88 ? t : t < 1.12 ? 1 - (1.12 - t) ** 2 / .48 : 1;
-const flare = (x, y) => .019 * ramp((.165 + arch(x, y)) / .078); // アーチのまわりは折れ目から外へ張り出す
-// 車体の外面: s=道のり, y=高さ, add=外側への上乗せ
-export function shell(s, y, add = 0, bed = s < gapX(y)) {
-  const q = (s >= 0 ? FT : RT).at(Math.abs(s)), k = s >= 0 ? 1 : -1; let o = profile(s, y, bed) + (Math.abs(s) < 2.3 && Math.abs(s) > .8 ? flare(q[0], y) : 0); if (bed) o = quarter(s, y, o); o += add;
+const flare = (x, y) => .016 * ramp((.1 + arch(x, y)) / .018); // アーチの縁は、開口から8〜10cmの所で一段張り出す
+export const flareSoft = (x, y) => .019 * ramp((.165 + arch(x, y)) / .078); // 樹脂モールの下地に使うゆるい張り出し
+// 車体の外面: s=道のり, y=高さ, add=外側への上乗せ, fl=アーチの段を付けるか
+export function shell(s, y, add = 0, bed = s < gapX(y), fl = true) {
+  const q = (s >= 0 ? FT : RT).at(Math.abs(s)), k = s >= 0 ? 1 : -1; let o = profile(s, y, bed) + (fl && Math.abs(s) < 2.3 && Math.abs(s) > .8 ? flare(q[0], y) : 0); if (bed) o = quarter(s, y, o); o += add;
   return [q[0] - k * q[3] * o, y, q[1] + k * q[2] * o]; // (dx,dz)に直角な外向き
 }
 export const bodyZ = (x, y) => shell(x, y)[2];
+// アーチの縁の帯。格子を開口に沿わせるので、段の折れ目がくっきり通る
+const sAt = x => { if (Math.abs(x) < 1.7) return x; const T = x > 0 ? FT : RT; let a = 1.6, b = 2.6; for (let i = 0; i < 22; i++) { const m = (a + b) / 2; Math.abs(T.at(m)[0]) < Math.abs(x) ? a = m : b = m; } return x > 0 ? a : -a; };
+export const BANDW = .1285, notBand = (x, y) => -BANDW - arch(x, y), onBand = (x, y) => Math.abs(arch(x, y) + BANDW) < .002; // 帯の外側だけを選ぶ
+export function archSkin(front, bed) {
+  const D = front ? archF : archR, [a0, a1] = front ? [-.62, 3.78] : [-.62, 3.76], A = [a0]; let p = D.out(a0, .09), pt = null, acc = 0;
+  for (let a = a0; a < a1; a += .004) { const q = D.out(a, .09), dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy); if (l < 1e-6) continue; const t = Math.atan2(dy, dx); acc += (l / .032 + (pt === null ? 0 : Math.abs(Math.atan2(Math.sin(t - pt), Math.cos(t - pt))) / .085)) / detail.q; pt = t; p = q; if (acc >= 1) { A.push(a); acc = 0; } } A.push(a1);
+  return skin(A, [-.012, .002, .018, .045, .068, .0765, .0798, .0812, .0826, .0842, .088, .094, .0978, .0993, .1007, .1022, .106, .114, .1295], (a, d) => { const [x, y] = D.out(a, d); return shell(sAt(x), y, 0, bed); }, true);
+}
 
 // 外皮の上で、前から見た位置(z)や横から見た位置(x)にあたる道のりを探す
 const seek = (k, up) => (v, y) => { let a = 1.85, b = SF; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; shell(m, y)[k] > v === up ? b = m : a = m; } return (a + b) / 2; };
@@ -89,37 +102,44 @@ export const tailTip = (s, y) => STRIP(s, y);
 export const FACE = poly(outline([[SF - .2, .7286, 0], Z(.8526, .7286, .004), Z(.848, .8129, .018), Z(.5763, .8129, .012), Z(.5763, .9046, .004), X(2.19, .9046, .008), ...REAR, X(2.022, 1.107, .001), [2.02, 1.25, 0], [SF - .2, 1.25, 0]])); // 黒い「C」の字と灯火をあわせた範囲
 export const LAMP_P = outline([Z(.5795, .908, .006), X(2.194, .908, .008), X(2.194, .985), X(2.1823, 1.0125), X(2.155, 1.0408), X(2.1215, 1.0605, .006), X(2.1165, 1.0735, .006), Z(.8, 1.0735), Z(.7, 1.0635), Z(.607, 1.0525, .03), Z(.5795, 1.02, .02)]), LAMP = poly(LAMP_P); // ヘッドライト
 
+// ---- キャビンの側面 ----
+const SG = (x, y) => { // 側面ガラス面のz
+  const d = Math.max(0, y - 1.32); return .805 - .3 * d - .24 * d * d - .012 * smooth(-.2, -1.1, x) - .01 * smooth(.6, 1.1, x);
+};
+const cabZ = (x, y) => shell(x, y, 0, false)[2];
+const sideZ = (x, y) => y < 1.32 ? cabZ(x, y) - (.012 * smooth(-.2, -1.1, x) + .01 * smooth(.6, 1.1, x)) * smooth(1.2, 1.32, y) : SG(x, y);
+const fendAt = (s, y) => { const q = shell(s, y); if (y > 1.2 && s < 1.4) q[2] -= (cabZ(s, y) - sideZ(s, y)) * smooth(1.4, 1.25, s); return q; }; // 前フェンダーの面。上の後ろはキャビンの側面へつなぐ
+
 // ---- ボンネット ----
 export const HE = curve([[1.12, 1.312], [1.166, 1.302], [1.2, 1.272], [1.29, 1.221], [1.357, 1.195], [1.414, 1.179], [1.5, 1.1715], [1.7, 1.1675], [1.93, 1.161], [2.1, 1.1555], [2.4, 1.146]]); // 横から見た合わせ目の高さ
 const HF = curve([[0, 1.132], [.3, 1.132], [.45, 1.133], [.6, 1.1375], [.74, 1.147], [.8, 1.152], [.87, 1.1565]]); // 前から見た合わせ目の高さ
 export const edgeY = (x, z) => x < 2.02 ? HE(x) : lerp(HE(x), HF(Math.abs(z)), smooth(2.02, 2.2, x));
-export const EDGE = range(1.2, SF, .017).map(s => { let y = 1.15, q; for (let i = 0; i < 5; i++) { q = shell(s, y); y = edgeY(q[0], q[2]); } return [q[0], q[2], y]; }); // 合わせ目 [x,z,y]。外皮の上を通るのですき間がそろう
-const RIM = [[1.04, .795, 1.324], [1.12, .81, 1.312], [1.166, .818, 1.302], ...EDGE]; // 高さを決める線は後ろへまっすぐ延ばす
-const REARL = outline([[1.266, -.2, 0], [1.266, 0], [1.26, .3], [1.249, .5], [1.234, .6], [1.213, .662], [1.189, .714], [1.171, .739], [1.158, .757, .012], [1.167, .786], [1.181, .81], [1.2, EDGE[0][1], 0]], 5);
+export const EDGE = (() => { const P = range(1.2, SF, .017).map(s => { let y = 1.15, q; for (let i = 0; i < 9; i++) { q = fendAt(s, y); y = edgeY(q[0], q[2]); } return [q[0], q[2], y]; }); for (let k = 0; k < 3; k++) { const Q = P.map(p => [...p]); for (let i = 1; i < P.length - 1; i++) for (let c = 0; c < 3; c++) P[i][c] = (Q[i - 1][c] + 2 * Q[i][c] + Q[i + 1][c]) / 4; } return P; })(); // 合わせ目 [x,z,y]。外皮の上を通るのですき間がそろう
+const RIM = [[1.04, .782, 1.324], [1.12, .799, 1.312], [1.166, .8095, 1.302], ...EDGE]; // 高さを決める線は後ろへまっすぐ延ばす
+const REARL = outline([[1.266, -.2, 0], [1.266, 0], [1.26, .3], [1.249, .5], [1.234, .6], [1.213, .662], [1.189, .714], [1.177, .734], [1.17, .75, .008], [1.1785, .784], [1.2, EDGE[0][1], 0]], 5);
 const HOUT = [[EDGE.at(-1)[0], -.2], ...[...EDGE].reverse().map(p => [p[0], p[1]]), ...[...REARL].reverse().slice(1)];
-export const hoodRear = curve([[0, 1.266], [.3, 1.26], [.5, 1.249], [.6, 1.234], [.662, 1.213], [.714, 1.189], [.739, 1.171], [.757, 1.158]]); // 後ろの縁
-function nearEdge(x, z) { // 合わせ目までの距離（内側がプラス）と、いちばん近い所の高さ・前後位置
-  let best = 1e9, r = null; for (let i = 0; i < RIM.length - 1; i++) { const a = RIM[i], b = RIM[i + 1], ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez)), dx = x - a[0] - ex * t, dz = z - a[1] - ez * t, d = dx * dx + dz * dz; if (d < best) { best = d; r = [ex * dz - ez * dx, lerp(a[2], b[2], t), lerp(a[0], b[0], t)]; } }
-  return [Math.sqrt(best) * (r[0] > 0 ? -1 : 1), r[1], r[2]];
+export const hoodRear = curve([[0, 1.266], [.3, 1.26], [.5, 1.249], [.6, 1.234], [.662, 1.213], [.714, 1.189], [.734, 1.177], [.75, 1.17]]); // 後ろの縁
+const cat = (a, b, c, d, t) => [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t), .5 * (c - a + 2 * (2 * a - 5 * b + 4 * c - d) * t + 3 * (3 * b - a - 3 * c + d) * t * t), 2 * a - 5 * b + 4 * c - d + 3 * (3 * b - a - 3 * c + d) * t]; // 点を通るなめらかな曲線の値・傾き・曲がり
+function nearEdge(x, z) { // 合わせ目（なめらかな曲線）までの距離（内側がプラス）と、いちばん近い所の高さ・前後位置
+  let best = 1e9, u = 0; const n = RIM.length - 1; for (let i = 0; i < n; i++) { const a = RIM[i], b = RIM[i + 1], ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez)), dx = x - a[0] - ex * t, dz = z - a[1] - ez * t, d = dx * dx + dz * dz; if (d < best) { best = d; u = i + t; } }
+  let X, Z, i, t; const at_ = v => { i = Math.min(n - 1, v | 0); t = v - i; const a = RIM[Math.max(0, i - 1)], b = RIM[i], c = RIM[i + 1], d = RIM[Math.min(n, i + 2)]; X = cat(a[0], b[0], c[0], d[0], t); Z = cat(a[1], b[1], c[1], d[1], t); return [a, b, c, d]; };
+  for (let k = 0; k < 4; k++) { at_(u); const dx = X[0] - x, dz = Z[0] - z, g = dx * X[1] + dz * Z[1], h = X[1] * X[1] + Z[1] * Z[1], w = h + dx * X[2] + dz * Z[2]; u = clamp(u - g / Math.max(w, h * .3), 0, n - 1e-6); }
+  const [a, b, c, d] = at_(u), dx = x - X[0], dz = z - Z[0], side = X[1] * dz - Z[1] * dx; return [Math.hypot(dx, dz) * (side > 0 ? -1 : 1), cat(a[2], b[2], c[2], d[2], t)[0], X[0]];
 }
 const TOP = curve([[1.1, 1.325], [1.27, 1.324], [1.5, 1.311], [1.8, 1.289], [2, 1.269], [2.1, 1.2535], [2.2, 1.233], [2.3, 1.206], [2.42, 1.165]]); // 中央の高さ
-const ZA = curve([[1.15, .636], [1.9, .593], [2.04, .53], [2.12, .46], [2.2, .37], [2.3, .26], [2.4, .2]]), ZB = curve([[1.15, .815], [1.5, .794], [1.9, .765], [2, .74], [2.1, .667], [2.2, .54], [2.25, .47], [2.4, .4]]), DB = curve([[1.15, .036], [1.3, .05], [1.5, .06], [1.8, .056], [2, .053], [2.1, .048], [2.2, .04], [2.25, .034], [2.4, .03]]); // 2本の折れ目の位置と、外側の折れ目の下がり
-const RISE = curve([[1.1, .012], [1.2, .034], [1.26, .056], [1.35, .075], [1.5, .078], [1.9, .069], [2, .065], [2.1, .06], [2.2, .054], [2.4, .056]]), ROLL = curve([[0, 0], [.02, .25], [.05, .58], [.095, 1], [.16, 1.5], [.3, 2.4], [.6, 4.2], [2, 12]]); // 縁から折れ目までの立ち上がり
+const LA = curve([[1.15, .5], [1.5, .487], [1.9, .47], [2.2, .449], [2.4, .436]]), LB = curve([[1.15, .628], [1.5, .612], [1.8, .595], [1.95, .574], [2.05, .54], [2.15, .505], [2.4, .47]]); // 中央の盛り上がりの縁 / その脇の谷
+const MA = curve([[1.15, .03], [1.2, .06], [1.3, .15], [1.5, .235], [1.8, .25], [2, .24], [2.1, .2], [2.2, .22], [2.25, .29], [2.35, .34], [2.4, .34]]), MB = curve([[1.15, .085], [1.2, .085], [1.3, .085], [1.5, .093], [1.8, .062], [1.95, .078], [2.05, .125], [2.12, .165], [2.2, .18], [2.25, .16], [2.35, .12], [2.4, .1]]); // 盛り上がりの脇の傾き / 谷から外側の稜線までの傾き
+const RISE = curve([[1.1, .012], [1.2, .029], [1.25, .054], [1.3, .066], [1.35, .075], [1.5, .078], [1.9, .069], [2, .065], [2.1, .06], [2.2, .054], [2.4, .056]]), ROLL = curve([[0, 0], [.02, .32], [.045, .64], [.07, .86], [.095, 1.04], [.16, 1.5], [.3, 2.4], [.6, 4.2], [2, 12]]); // 縁から折れ目までの立ち上がり
 export function hoodY(x, z) {
-  z = Math.abs(z); const t = TOP(x), za = ZA(x), zb = ZB(x), a = .013, [d, ye, px] = nearEdge(x, z);
-  const top = smin(t - a * (z / za) ** 2, t - a - (DB(x) - a) / (zb - za) * (z - za), .004);
-  return smin(top, ye + RISE(px) * (d < 0 ? 12.5 * d : ROLL(d)), lerp(.007, .02, smooth(2.1, 2.3, x)));
+  z = Math.abs(z); const t = TOP(x) - .014, za = LA(x), zb = LB(x), ma = MA(x), mb = MB(x), [d, ye, px] = nearEdge(x, z);
+  const bulge = smin(t + .014 * (1 - (z / za) ** 2), t - ma * (z - za), .0014), side = t - ma * (zb - za) - mb * (Math.max(z, za) - zb);
+  return smin(smax(bulge, side, .0045), ye + RISE(px) * (d < 0 ? 16 * d : ROLL(d)) - .011 * (1 - Math.exp(-over(z - za, .006) / .055)) * smooth(0, .05, d) * smooth(2.02, 2.2, x), lerp(.0045, .014, smooth(2.1, 2.3, x)));
 }
 
 // ---- キャビン（ガラスと屋根） ----
 const TW = curve([[-1.2, 1.74], [-1.1, 1.758], [-1.05, 1.776], [-.95, 1.789], [-.7, 1.797], [-.3, 1.797], [.05, 1.791], [.2, 1.783], [.305, 1.773], [.36, 1.763], [.43, 1.746], [.5, 1.7235], [.62, 1.67], [.802, 1.565], [.985, 1.45], [1.188, 1.306], [1.3, 1.225], [1.6, 1]]);
 const SWEEP = curve([[.7, .118], [.85, .096], [1, .062], [1.1, .032], [1.2, .006], [1.3, 0]]);
 export const roofY = (x, z) => { const k = smooth(.15, .5, x); return TW(x + SWEEP(x) * k * (z / .7) ** 2) - .095 * z * z * (1 - k * .75); }; // 裾ほどまわり込みが浅い
-const SG = (x, y) => { // 側面ガラス面のz
-  const d = Math.max(0, y - 1.32); return .805 - .3 * d - .24 * d * d - .012 * smooth(-.2, -1.1, x) - .01 * smooth(.6, 1.1, x);
-};
-const cabZ = (x, y) => shell(x, y, 0, false)[2];
-const sideZ = (x, y) => y < 1.32 ? cabZ(x, y) - (.012 * smooth(-.2, -1.1, x) + .01 * smooth(.6, 1.1, x)) * smooth(1.2, 1.32, y) : SG(x, y);
 const xRear = y => -1.137 + Math.max(0, y - 1.31) * .112; // キャビン後端は上ほど前
 const ROWS = [...range(0, .16, .032), ...range(.2, 1, .0471)]; // 肩の線のあたりは細かく
 function cabSection(x) { // 断面: 側面の下端→屋根中央。[y,z]の列(個数一定)
@@ -149,8 +169,10 @@ export function buildBody() {
   const G = {}, doorF = poly(DF), doorR = poly(DR), winF = poly(WF), winR = poly(WR), dlo = poly(DLO), ws = poly(WS), hoodOut = poly(HOUT);
   // --- 前フェンダー ---
   const fTop = (x, y, z) => x > 1.2 ? edgeY(x, z) - .0045 - y : 1, seamA = (x, y) => (y - 1.302 - (x - .955) * .447) * .913; // seamA: 前のピラーとフェンダーの境目
-  const fend = skin(range(.93, 2.06, .0155), [...range(.4, .64, .02), .652, .658, .6618, .6656, .674, ...range(.69, 1, .0185), ...range(1.013, 1.34, .0131)], (s, t) => { const y = slant(s, t), q = shell(s, y); if (y > 1.2 && s < 1.36) q[2] -= (cabZ(s, y) - sideZ(s, y)) * smooth(1.36, 1.22, s); return q; }), upper = (x, y) => Math.min(y - 1.21, 1.2145 - x); // upper: キャビンの側面から作る範囲
-  const fLow = cut(fend, both((x, y) => .0006 - upper(x, y), (x, y) => -doorF(x, y) - GAP * 2, not(archF), (x, y) => seamF(x, y) - GAP, (x, y, z, u, v) => -tailTip(u, v) - .002, fTop, (x, y) => y - (.44 + smooth(1.05, .95, x) * .02)), { depth: .022, join: (x, y) => Math.abs(upper(x, y)) < .003 });
+  const fendY = (x, t) => slant(x, t) + (keelY(x) - 1.1) * smooth(1, 1.085, t) * smooth(1.3, 1.115, t); // t=1.1 の横線を肩の折れ目に沿わせる
+  const fend = skin(range(.93, 2.06, .0165), [...range(.4, .64, .024), .652, .658, .6618, .6656, .674, ...range(.692, .98, .0206), 1, 1.02, 1.04, 1.058, 1.073, 1.085, 1.093, 1.097, 1.0987, 1.1, 1.1013, 1.103, 1.106, 1.111, 1.118, 1.126, 1.135, 1.1445, 1.154, ...range(1.165, 1.34, .0135)], (s, t) => fendAt(s, fendY(s, t))), upper = (x, y) => Math.min(y - 1.21, 1.2145 - x); // upper: キャビンの側面から作る範囲
+  const fEdge = both((x, y) => -doorF(x, y) - GAP * 2, (x, y) => seamF(x, y) - GAP, (x, y) => y - (.44 + smooth(1.05, .95, x) * .02)), fArch = archSkin(true), rim = { depth: .022, step: .0062 };
+  const fLow = merge([cut(fend, both((x, y) => .0006 - upper(x, y), fEdge, notBand, (x, y, z, u, v) => -tailTip(u, fendY(u, v)) - .002, fTop), { ...rim, hi: (u, v) => v > 1.04 && v < 1.2 ? 4 : 6, join: (x, y) => Math.abs(upper(x, y)) < .003 || onBand(x, y) }), cut(fArch, both(fEdge, not(archF)), rim)]);
   // --- キャビンの側面。下端から屋根の中央までを1枚で作る ---
   const cabU = [...range(1.23, 1.03, .02), ...range(1.014, .846, .0168), .833, .82, .807, .794, .784, .775, .767, .761, .7565, .7536, .7506, .746, .738, .728, .716, .703, .69, ...range(.675, .25, .0172), ...range(.225, -1.0, .035), ...range(-1.02, -1.137, .0117)];
   const lean = (x, y) => x + .9356 * (clamp(y, .775, .96) - .86) * smooth(.4, .72, x) * smooth(1.1, .8, x) * smooth(.68, .775, y) * smooth(1.12, .97, y); // 前ドアの斜めの折れ線と同じ傾きで縦線をずらす
@@ -158,16 +180,18 @@ export function buildBody() {
   const secs = new Map(), sec = x => { let q = secs.get(x); if (!q) secs.set(x, q = cabSection(x)); return q; };
   const nT = cabSection(0).length, tix = Array.from({ length: nT }, (_, i) => i), nL = LOW.length, six = Array.from({ length: nT + nL }, (_, i) => i);
   const shear = (x, y) => x < -.85 ? x + smooth(-.85, -1.137, x) * Math.max(0, y - 1.31) * .112 : x;
-  const side = skin(cabU, six, (u, i) => { const x = i < nL ? lean(u, LOW[i]) : u, e = i < nL ? slant(x, LOW[i]) : 0, q = i < nL ? [e, cabZ(x, e)] : sec(x)[i - nL]; return [shear(x, q[0]), q[0], q[1]]; }, true);
+  const sideF = (u, i) => { const k = Math.min(six.length - 1, i | 0), f = i - k; if (f && k >= nL - 1) return null; // 屋根の側は点の間の式がない
+    if (k >= nL) { const q = sec(u)[k - nL]; return [shear(u, q[0]), q[0], q[1]]; } const t = f ? lerp(LOW[k], LOW[k + 1], f) : LOW[k], x = lean(u, t), e = slant(x, t); return [shear(x, e), e, cabZ(x, e)]; };
+  const side = skin(cabU, six, sideF, true);
   const isWS = (x, y, z) => x > .22 ? ws(z, y) : -1, out = (x, y, z) => z - .45; // 側面だけを選ぶ
-  G.fender = merge([fLow, cut(side, both((x, y) => upper(x, y) + .0006, (x, y) => -doorF(x, y) - GAP * 2, (x, y, z) => -isWS(x, y, z), (x, y) => -seamA(x, y) - .0014, (x, y, z) => -hoodOut(x, z) - GAP, (x, y, z) => z - .7), { depth: .016, join: (x, y) => Math.abs(upper(x, y)) < .003 })]);
+  G.fender = merge([fLow, cut(side, both((x, y) => upper(x, y) + .0006, (x, y) => -doorF(x, y) - GAP * 2, (x, y, z) => -isWS(x, y, z), (x, y) => -seamA(x, y) - .0014, (x, y, z) => x > 1.2 ? fTop(x, y, z) : -hoodOut(x, z) - GAP * lerp(.5, 1, smooth(.8, .77, z)), (x, y, z) => z - .7), { depth: .016, join: (x, y) => Math.abs(upper(x, y)) < .003 })]);
   const atCup = (x, y) => Math.abs(Math.max(cups[0](x, y), cups[1](x, y))) < .002;
-  const door = (d, c) => cut(side, both((x, y) => d(x, y) - GAP, (x, y) => -dlo(x, y) + .001, (x, y) => -c(x, y), out), { depth: .02, join: (x, y) => atCup(x, y) || Math.abs(dlo(x, y)) < .003 });
+  const door = (d, c) => cut(side, both((x, y) => d(x, y) - GAP, (x, y) => -dlo(x, y) + .001, (x, y) => -c(x, y), out), { depth: .02, hi: (u, i) => i > 25 && u > .72 ? 3 : 6, step: .0062, join: (x, y) => atCup(x, y) || Math.abs(dlo(x, y)) < .003 });
   G.doorF = door(doorF, cups[0]); G.doorR = door(doorR, cups[1]);
   G.cup = merge(cups.map((c, i) => shade(cut(skin(range(HANDLES[i][0] + .147, HANDLES[i][0] - .147, .007), range(HANDLES[i][1] - .056, HANDLES[i][1] + .053, .0055), (s, y) => shell(s, y, -.0004 - .023 * smooth(-.002, .034, c(s, y)), false), true), (x, y) => c(x, y) + .0025, { rim: false }), (x, y) => 1 - .5 * smooth(0, .03, c(x, y)))));
   // --- キャビンの残り（ピラー・屋根・ドアの下と後ろ） ---
   const notDoor = (x, y, z) => z > .5 ? -Math.max(doorF(x, y), doorR(x, y)) - GAP : 1, pillarBase = (x, y) => Math.max(.93 - x, seamA(x, y) - .0014);
-  G.cab = cut(side, both(notDoor, (x, y, z) => -isWS(x, y, z), (x, y, z) => z > .5 ? -dlo(x, y) : 1, pillarBase, x => 1.21 - x, (x, y) => y - .445, not(archR), (x, y) => Math.max(y - 1.337, x - gapX(y) - GAPB)), { depth: .024, join: (x, y, z) => (y > 1.336 && x < -1.05) || (z > .5 && Math.abs(dlo(x, y)) < .002) });
+  G.cab = merge([cut(archSkin(false, false), both(notDoor, (x, y) => y - .445, not(archR), (x, y) => x - gapX(y) - GAPB), { depth: .024, step: .006 }), cut(side, both(notDoor, (x, y, z) => -isWS(x, y, z), (x, y, z) => z > .5 ? -dlo(x, y) : 1, pillarBase, x => 1.21 - x, (x, y) => y - .445, (x, y) => x > 0 ? 1 : notBand(x, y), (x, y) => Math.max(y - 1.337, x - gapX(y) - GAPB)), { depth: .024, join: (x, y, z) => (y > 1.336 && x < -1.05) || (z > .5 && Math.abs(dlo(x, y)) < .002) || (x < 0 && onBand(x, y)) })]);
   // キャビン後面
   const endSec = sec(cabU[cabU.length - 1]), R = .035, outl = endSec.map((p, i) => { const a = endSec[Math.max(0, i - 1)], b = endSec[Math.min(nT - 1, i + 1)], dy = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dy, dz); return [p[0], p[1], dz / l * -1, dy / l]; });
   const corner = skin(range(0, 1, 1 / 6), tix, (a, i) => { const [y, z, ny, nz] = outl[i], t = a * Math.PI / 2, x = xRear(y) - R * Math.sin(t), k = R * (1 - Math.cos(t)); return [x, y - ny * k, z - nz * k]; }, true);
@@ -194,15 +218,17 @@ export function buildBody() {
   G.beltTrim = merge(G.beltTrim);
   // --- ボンネット ---
   const zE = curve([[1.13, .806], [1.2, EDGE[0][1]], ...[1.3, 1.45, 1.65, 1.85, 2].map(x => { const i = EDGE.findIndex(p => p[0] >= x), a = EDGE[i - 1], b = EDGE[i]; return [x, lerp(a[1], b[1], (x - a[0]) / (b[0] - a[0]))]; }), [2.12, EDGE[0][1] + .008]]); // 格子の線を合わせ目に沿わせる
-  const hood = skin([...range(1.14, 1.98, .021), ...range(1.991, 2.36, .0112)], [...range(0, .56, .028), ...range(.575, .84, .0148), ...range(.8495, 1.02, .0095)], (x, w) => { const z = w * zE(x); return [x, hoodY(x, z), z]; }, true);
+  const hoodF = (x, w) => { const a = LA(x), z = w < .55 ? w / .55 * a : lerp(a, zE(x), (w - .55) / .45); return [x, hoodY(x, z), z]; }; // w=.55 が中央の盛り上がりの縁
+  const hood = skin([...range(1.14, 1.98, .021), ...range(1.991, 2.36, .0112)], [...range(0, .49, .035), .515, .532, .542, .547, .55, .553, .558, .568, ...range(.585, .84, .017), ...range(.8495, 1.02, .0095)], hoodF, true);
   for (let k = 0; k < hood.P.length; k += 3) { const x = hood.P[k], z = hood.P[k + 2], e = .004, a = (hoodY(x + e, z) - hoodY(x - e, z)) / (2 * e), b = (hoodY(x, z + e) - hoodY(x, z - e)) / (2 * e), l = Math.hypot(a, 1, b); hood.N[k] = -a / l; hood.N[k + 1] = 1 / l; hood.N[k + 2] = -b / l; } // 面の向きは式から直接求める（写りこみのギザつき防止）
-  G.hood = cut(hood, (x, y, z) => hoodOut(x, z) - GAP * .6, { depth: .02, r: .004 });
+  G.hood = cut(hood, (x, y, z) => hoodOut(x, z) - GAP * .6, { depth: .02, r: .004, hi: 6, step: .0062 });
   // --- 荷台の外板 ---
   const RU = .008, TA = .335, rows = [...range(0, TA - .012, .0157), TA - .0037, TA, TA + .0037, ...range(TA + .012, 1, .0157), 2, 3, 4, 5], rTop = s => railY(s < -2.6 ? -2.69 : s) - RU, S0 = -2.5, S1 = SR + .69; // 上のふちは丸めて内側へ折り返す
   const q0 = shell(S0, rTop(S0), 0, true), TE = track([[S0, q0[2]], [-2.56, q0[2] - .0015], [-2.61, q0[2] - .0045], [-2.652, q0[2] - .0145], [-2.6815, q0[2] - .036], [-2.6955, q0[2] - .066], [-2.6985, .7]]), te = s => TE.at((S0 - s) / (S0 - S1) * TE.len), rim_ = (s, o) => { if (s > S0) { const q = shell(s, rTop(s) + RU, o, true); return [q[0], q[2]]; } const q = te(s); return [q[0] + q[3] * o, q[1] - q[2] * o]; }; // 後ろの角の上から見た線
   const bedS = skin([...range(-.97, S0, .0165), ...range(-2.5115, -2.6625, .0125), ...range(-2.67, -2.82, .0072), ...range(-2.832, S1, .0125)], rows, (s, t) => { if (t > 1) { const a = (t - 1) * Math.PI / 8, q = rim_(s, -RU * (1 - Math.cos(a))); return [q[0], rTop(s) + RU * Math.sin(a), q[1]]; }
     const y = t < TA ? lerp(.42, bedLo(s), t / TA) : lerp(bedLo(s), rTop(s), (t - TA) / (1 - TA)), q = shell(s, y, 0, true); if (s < S0 && y > 1.284) { const w = smooth(1.284, rTop(s), y), p = shell(s, rTop(s), 0, true), e = te(s); q[0] += (e[0] - p[0]) * w; q[2] += (e[1] - p[2]) * w; } return q; }, true);
-  G.bedSide = cut(bedS, both((x, y) => gapX(y) - x - GAPB, not(archR), (x, y) => y - (x > -1.3 ? .44 : lerp(.487, .535, clamp((-2.03 - x) / .45))), (x, y, z) => x < -2.3 ? -tailOut(x, y, z) : 1, (x, y, z) => x < -2.6 ? z - .703 : 1, (x, y) => x < -2.4 ? -RBUMP_SIDE(x, y) - .0035 : 1), { depth: .024, join: (x, y) => y > railY(x) - .002 });
+  const bedLow = (x, y) => y - (x > -1.3 ? .44 : lerp(.487, .535, clamp((-2.03 - x) / .45)));
+  G.bedSide = merge([cut(archSkin(false, true), both((x, y) => gapX(y) - x - GAPB, not(archR), bedLow), { depth: .024, step: .006 }), cut(bedS, both((x, y) => gapX(y) - x - GAPB, notBand, bedLow, (x, y, z) => x < -2.3 ? -tailOut(x, y, z) : 1, (x, y, z) => x < -2.6 ? z - .703 : 1, (x, y) => x < -2.4 ? -RBUMP_SIDE(x, y) - .0035 : 1), { depth: .024, hi: 6, step: .0062, join: (x, y) => y > railY(x) - .002 || onBand(x, y) })]);
   // 荷台のふち（上面）
   { const L = [...range(-1.1, S0, .1), ...range(-2.505, S1, .006), SR + .7].map(s => rim_(s, -RU + .0004)), rail = poly([...L, [-2.7, .7035], [-2.658, .7035], [-2.652, .7215], [-2.606, .7225], [-2.594, .745], [-2.582, .767], [-1.1, .767]]); // 上から見たふちの形（後ろの角の柱の上面まで）
     G.bedRail = cut(skin([...range(-1.13, -2.56, .055), ...range(-2.575, -2.715, .012)], range(.69, .85, .016), (x, z) => [x, railY(x) - .0006, z]), both((x, y, z) => rail(x, z), (x, y) => gapX(1.36) - x - GAPB), { r: .003, depth: .03 }); }

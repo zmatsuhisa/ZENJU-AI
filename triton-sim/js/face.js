@@ -1,7 +1,7 @@
 // face.js — 前まわり（グリル・灯火・前バンパー）と後ろまわり（あおり・テールランプ・後バンパー）
 import * as THREE from '../vendor/three.module.min.js';
 import { curve, lerp, clamp, smooth, poly, both, any, not, grow, uv, smoothPoly, insetPoly, outline, band, edges, skin, range, cut, merge, mirror, pair, at, rbox, pillow, box, sweep, tube, extrude, v3, geo, shade } from './mesh.js';
-import { shell, SR, tailOut, tailShape, tailX, RBUMP, RBUMP_SIDE, rbump, archF, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
+import { shell, SR, tailOut, tailShape, tailX, RBUMP, RBUMP_SIDE, rbump, archF, archSkin, notBand, onBand, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
 
 const angle = (s, y) => { const p = shell(s, y), q = shell(s, y, 1); return Math.atan2(q[0] - p[0], q[2] - p[2]); }; // 外皮の向き（上から見た角度）
 
@@ -37,8 +37,8 @@ export function buildFront() {
   // ---------------- 車体色の角（フェンダーの先からバンパー角まで） ----------------
   const rows = [...range(.385, .56, .0125), ...range(.578, .688, .022), .6965, .7015, .7055, .7105, .716, .7225, .7286, .7345, ...range(.752, .99, .0265), ...range(1.004, 1.17, .0126)];
   const nose = skin(range(S0, sZ(.55, .95), .0135), rows, (s, y) => shell(s, y)), foot = (x, y, z) => y < .52 ? (z - .6622) * .69 - (.474 - y) * .73 : 1; // 角の下側は黒い部分が斜めに回りこむ
-  const corner = both(uv((s, y) => -FACE(s, y) - .0022), (x, y) => -seamF(x, y) - GAP, not(archF), (x, y) => y - .407, (x, y, z) => y < .7286 ? z - .6622 : 1);
-  add('paint', cut(nose, both(corner, foot, hoodGap), { depth: .024, r: .003 }));
+  const corner = both(uv((s, y) => -FACE(s, y) - .0022), (x, y) => -seamF(x, y) - GAP, notBand, (x, y) => y - .407, (x, y, z) => y < .7286 ? z - .6622 : 1);
+  add('paint', cut(nose, both(corner, foot, hoodGap), { depth: .024, r: .003, hi: 5, join: onBand }), cut(archSkin(true), both((x, y) => -seamF(x, y) - GAP, not(archF), (x, y) => y - .407), { depth: .024, r: .003, step: .006 }));
   { const low = cut(nose, both(corner, (x, y, z) => -foot(x, y, z) - .0022, (x, y) => .5 - y), { depth: .024, r: .003 }); add('gsrGloss', low); add('glsPaint', low); }
   add('dark', cut(sh(1.93, sZ(.6, .95), .06, .42, 1.13, .06, -.034), hoodGap, { rim: false })); // すき間の奥をふさぐ
   add('gsrDark', at(new THREE.TorusGeometry(.0125, .0011, 6, 28), ...shell(sZ(.715, .572), .572, .0004), 0, angle(sZ(.715, .572), .572), 0)); // 超音波センサー（車体色の丸）の縁

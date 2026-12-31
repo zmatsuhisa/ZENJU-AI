@@ -1,7 +1,7 @@
 // trim.js — 外まわりの小物（モール・ミラー・取っ手・ステップ・ルーフレール）と荷台の内側、室内
 import * as THREE from '../vendor/three.module.min.js';
 import { curve, lerp, clamp, smooth, poly, ray, both, any, not, uv, grow, smoothPoly, outline, band, loft, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo, shade } from './mesh.js';
-import { shell, FOS, ROS, arch, railY, bodyZ, roofY, hoodRear, hoodY, HANDLES } from './body.js';
+import { shell, flareSoft, FOS, ROS, arch, railY, bodyZ, roofY, hoodRear, hoodY, HANDLES } from './body.js';
 
 // フェンダーモールの外形・段の線（外観図から）
 const FOUT = [[2.003, .54], [2.05, .609], [2.072, .655], [2.057, .819], [2.04, .903], [2.026, .934], [1.982, .991], [1.955, 1.007], [1.915, 1.019], [1.762, 1.043], [1.57, 1.055], [1.348, 1.055], [1.293, 1.054], [1.209, 1.04], [1.177, 1.025], [1.15, 1.001], [1.126, .966], [1.07, .787], [1.047, .655], [1.114, .54], [1.3, .3], [1.9, .3]];
@@ -16,13 +16,13 @@ function moulding(outP, midP, inP, cx, wide, flip) {
   const cy = .6, W = wide ? .024 : 0, A = cx > 0 ? range(-.095, Math.PI + .09, .031) : range(0, Math.PI - .045, .031), blur = f => A.map((_, i) => (f[Math.max(0, i - 1)] + 2 * f[i] + f[Math.min(A.length - 1, i + 1)]) / 4);
   const [ro, rm, ri] = [soft(outP), soft(midP), inP].map(P => blur(A.map(a => ray(P, cx, cy, a))));
   // 断面: [外端=0→段=1→開口=2 の位置, 厚み]。上向きの広い斜面 → 細い溝 → 内側の帯 → 奥への折り返し
-  const V = [[0, -.006], [.012, .003], [.045, .0088], [.1, .0115], [.38, .0185 + W * .4], [.68, .0258 + W * .8], [.9, .0312 + W], [.965, .0322 + W], [1, .0312 + W], [1.022, .0265 + W], [1.045, .0222 + W], [1.09, .0212 + W], [1.17, .0232 + W], [1.29, .0274 + W], [1.35, .0284 + W], [1.42, .0282 + W], [1.88, .0268 + W], [1.97, .0252 + W], [2.03, .0205 + W], [2.065, .0125 + W], [2.08, .002 + W], [2.09, -.055]];
-  return shade(cut(skin(A.map((_, i) => i), range(0, V.length - 1, 1), (i, j) => { const [t, h] = V[j], r = t < 1 ? lerp(ro[i], rm[i], t) : lerp(rm[i], ri[i], t - 1), a = A[i], e = Math.min(1, Math.min(i, A.length - 1 - i) / 2.2); const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; return shell(x, y, lerp(-.012, h, e)); }, flip), null, { rim: false }), (x, y) => 1 - .94 * smooth(.0015, .0065, arch(x, y)));
+  const V = [[0, -.012], [.012, .003], [.045, .0088], [.1, .0115], [.38, .0185 + W * .4], [.68, .0258 + W * .8], [.9, .0312 + W], [.965, .0322 + W], [1, .0312 + W], [1.022, .0265 + W], [1.045, .0222 + W], [1.09, .0212 + W], [1.17, .0232 + W], [1.29, .0274 + W], [1.35, .0284 + W], [1.42, .0282 + W], [1.88, .0268 + W], [1.97, .0252 + W], [2.03, .0205 + W], [2.065, .0125 + W], [2.08, .002 + W], [2.09, -.055]];
+  return shade(cut(skin(A.map((_, i) => i), range(0, V.length - 1, 1), (i, j) => { const [t, h] = V[j], r = t < 1 ? lerp(ro[i], rm[i], t) : lerp(rm[i], ri[i], t - 1), a = A[i], e = Math.min(1, Math.min(i, A.length - 1 - i) / 2.2); const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; return shell(x, y, lerp(-.012, h, e) + flareSoft(x, y), undefined, false); }, flip), null, { rim: false }), (x, y) => 1 - .94 * smooth(.0015, .0065, arch(x, y)));
 }
 export function mouldings(wide) {
   const f = moulding(FOUT, FMID, FOS, 1.57, wide), r = moulding(ROUT, RMID, ROS, -1.55, wide), rl = moulding(ROUTL, RMID, ROS, -1.55, wide);
   const out = [pair(f), r, mirror(rl)];
-  const bolts = []; if (wide) for (const [x, y] of [[2.045, .72], [2.02, .9], [1.9, 1.0], [1.7, 1.025], [1.44, 1.03], [1.22, 1.01], [1.115, .86], [1.07, .72], [-1.07, .72], [-1.12, .92], [-1.18, 1.06], [-1.42, 1.09], [-1.66, 1.095], [-1.9, 1.08], [-1.99, .97], [-2.045, .8]]) { const p = shell(x, y, .03); bolts.push(pair(at(new THREE.CylinderGeometry(.009, .011, .012, 14).rotateX(Math.PI / 2), p[0], y, p[2]))); }
+  const bolts = []; if (wide) for (const [x, y] of [[2.045, .72], [2.02, .9], [1.9, 1.0], [1.7, 1.025], [1.44, 1.03], [1.22, 1.01], [1.115, .86], [1.07, .72], [-1.07, .72], [-1.12, .92], [-1.18, 1.06], [-1.42, 1.09], [-1.66, 1.095], [-1.9, 1.08], [-1.99, .97], [-2.045, .8]]) { const p = shell(x, y, .03 + flareSoft(x, y), undefined, false); bolts.push(pair(at(new THREE.CylinderGeometry(.009, .011, .012, 14).rotateX(Math.PI / 2), p[0], y, p[2]))); }
   return { body: merge(out), bolts: bolts.length ? merge(bolts) : null };
 }
 
