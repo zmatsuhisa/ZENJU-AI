@@ -14,12 +14,13 @@ export const VIEWS = { // 方位(0=正面, 90=右横, 180=後ろ), 仰角, 見�
 // ---- 反射に写りこむ部屋 ----
 function makeEnv(renderer, night, tint = '#fff', tk = 0) { // tint: 背景色を壁に tk の割合で混ぜる
   const es = new THREE.Scene(), k = night ? .16 : 1, add = (w, h, x, y, z, i, c = '#ffffff', at = [0, .7, 0]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(...at); es.add(m); };
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { k: { value: night ? .1 : 1 }, tint: { value: (c => c.lerp(new THREE.Color().setScalar(c.r * .3 + c.g * .59 + c.b * .11), .38))(new THREE.Color(tint)) }, tk: { value: tk } }, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 p; uniform float k, tk; uniform vec3 tint; void main(){ vec3 d = normalize(p); float y = d.y; float up = smoothstep(-.02, .05, y); // 地平線
-      vec3 wall = mix(vec3(.95, .945, .93), vec3(.42, .43, .45), smoothstep(.03, .62, y)); vec3 floorC = mix(vec3(.44, .435, .43), vec3(.17, .168, .165), smoothstep(-.01, -.55, y));
-      wall = mix(wall, wall * tint * 1.25, tk); floorC = mix(floorC, floorC * tint * 1.2, tk * .5); float side = .72 + .28 * d.x; gl_FragColor = vec4(mix(floorC, wall * side, up) * k, 1.); }` })); es.add(dome);
-  add(10, 1.5, 0, 6.2, 2.4, 6.5 * k); add(10, 1.5, 0, 6.2, -2.4, 6.5 * k); // 天井の長い照明2本
-  add(3.2, 1.0, 6.2, 5.4, 0, 5 * k); add(.7, 3.4, 7.5, 2.6, 5.2, 3.6 * k); add(.7, 3.4, 7.5, 2.6, -5.2, 3.6 * k); add(.8, 3, -7.5, 2.4, 4.6, 3 * k); add(.8, 3, -7.5, 2.4, -4.6, 3 * k);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { k: { value: night ? .1 : 1 }, tint: { value: (c => c.lerp(new THREE.Color().setScalar(c.r * .3 + c.g * .59 + c.b * .11), .22))(new THREE.Color(tint)) }, tk: { value: tk } }, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 p; uniform float k, tk; uniform vec3 tint; void main(){ vec3 d = normalize(p); float y = d.y, ax = abs(d.x), up = smoothstep(-.02, .03, y); // 横は暗め、斜め上に大きな面光源、真上は少し落とす
+      float s0 = mix(.3, .48, ax * ax), band = smoothstep(s0, s0 + .2, y), line = smoothstep(s0 + .08, s0 + .2, y) * (1. - smoothstep(s0 + .24, s0 + .42, y)) * (1. - ax * ax); vec3 wall = mix(vec3(.17, .172, .177), vec3(1.55), band) + vec3(1.9) * line; wall = mix(wall, vec3(.95, .95, .96), smoothstep(.76, .97, y));
+      vec3 floorC = mix(vec3(.16, .158, .155), vec3(.045, .044, .043), smoothstep(-.01, -.5, y));
+      wall = mix(wall, wall * tint * 1.5, tk * (1. - band)); floorC = mix(floorC, floorC * tint * 1.4, tk); gl_FragColor = vec4(mix(floorC, wall, up) * k, 1.); }` })); es.add(dome);
+  add(9, .7, 0, 6.2, 2.7, 5 * k); add(9, .7, 0, 6.2, -2.7, 5 * k); // 天井の長い照明2本
+  add(3.2, .8, 6.2, 5.6, 0, 3.6 * k); add(.5, 3.2, 7.5, 2.7, 5.2, 1.5 * k); add(.5, 3.2, 7.5, 2.7, -5.2, 1.5 * k); add(.6, 2.8, -7.5, 2.5, 4.6, 1.5 * k); add(.6, 2.8, -7.5, 2.5, -4.6, 1.5 * k);
   const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(es, .012).texture; pm.dispose(); return t;
 }
 // ---- 接地影（計算で作る絵） ----

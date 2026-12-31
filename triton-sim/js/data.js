@@ -3,13 +3,13 @@ export const CHECKED = '2026年12月31日';
 
 // bg: その色のときの背景, tk: 背景色が車体に写りこむ強さ, ink: 背景の上の文字色
 export const COLORS = {
-  M14: { name: 'ヤマブキオレンジメタリック', short: 'ヤマブキオレンジ', hex: '#d06a10', metal: .5, rough: .4, bg: '#f2b632', tk: .35, ink: '#17130c' },
+  M14: { name: 'ヤマブキオレンジメタリック', short: 'ヤマブキオレンジ', hex: '#e07c10', metal: .74, rough: .36, bg: '#f2b632', tk: .85, ink: '#17130c' },
   W85: { name: 'ホワイトダイヤモンド', short: 'ホワイトダイヤモンド', hex: '#e6e7e8', metal: .02, rough: .34, bg: '#dd4a30', tk: .1, ink: '#17130c' },
-  U28: { name: 'グラファイトグレーメタリック', short: 'グラファイトグレー', hex: '#3a4045', metal: .7, rough: .4, bg: '#f09672', tk: .25, ink: '#17130c' },
-  X37: { name: 'ジェットブラックマイカ', short: 'ジェットブラック', hex: '#0b0c0e', metal: .45, rough: .34, bg: '#ff9d40', tk: .3, ink: '#17130c' },
-  U33: { name: 'ブレードシルバーメタリック', short: 'ブレードシルバー', hex: '#a9adb4', metal: .75, rough: .38, bg: '#2f62c9', tk: .12, ink: '#ffffff' },
+  U28: { name: 'グラファイトグレーメタリック', short: 'グラファイトグレー', hex: '#474c4e', metal: .8, rough: .38, bg: '#f09672', tk: .25, ink: '#17130c' },
+  X37: { name: 'ジェットブラックマイカ', short: 'ジェットブラック', hex: '#0e0f11', metal: .55, rough: .32, bg: '#ff9d40', tk: .3, ink: '#17130c' },
+  U33: { name: 'ブレードシルバーメタリック', short: 'ブレードシルバー', hex: '#b4b8bf', metal: .8, rough: .37, bg: '#2f62c9', tk: .12, ink: '#ffffff' },
   P63: { name: 'レッドソリッド', short: 'レッド', hex: '#a8060e', metal: 0, rough: .38, bg: '#bfe0dc', tk: .25, ink: '#17130c' },
-  D23: { name: 'インパルスブルーメタリック', short: 'インパルスブルー', hex: '#0a4a9c', metal: .5, rough: .38, bg: '#f3d04a', tk: .25, ink: '#17130c' },
+  D23: { name: 'インパルスブルーメタリック', short: 'インパルスブルー', hex: '#0c52ae', metal: .68, rough: .36, bg: '#f3d04a', tk: .25, ink: '#17130c' },
 };
 
 export const GRADES = {

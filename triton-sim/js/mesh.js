@@ -57,6 +57,8 @@ export function insetPoly(P, r) { // 反時計回りの多角形を内側へrだ
   return out;
 }
 const nrm2 = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
+// 中心(cx,cy)から角度aの向きへ、多角形Pの縁までの長さ
+export function ray(P, cx, cy, a) { const dx = Math.cos(a), dy = Math.sin(a); let best = 0; for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length], ex = x2 - x1, ey = y2 - y1, d = dx * ey - dy * ex; if (Math.abs(d) < 1e-9) continue; const t = ((x1 - cx) * ey - (y1 - cy) * ex) / d, u = ((x1 - cx) * dy - (y1 - cy) * dx) / d; if (t > 0 && u >= -1e-6 && u <= 1.000001) best = Math.max(best, t); } return best; }
 export const circ = (cx, cy, r) => (x, y) => r - Math.hypot(x - cx, y - cy);
 // 輪郭の関数は (x,y,z,u,v) を受け取る。u,v は外皮のパラメータ（車体なら道のりと高さ）
 export const both = (...f) => (x, y, z, u, v) => { let m = 1e9; for (const g of f) { const d = g(x, y, z, u, v); if (d < m) m = d; } return m; };

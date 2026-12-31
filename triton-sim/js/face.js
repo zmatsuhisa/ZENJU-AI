@@ -1,7 +1,7 @@
 // face.js — 前まわり（グリル・灯火・前バンパー）と後ろまわり（あおり・テールランプ・後バンパー）
 import * as THREE from '../vendor/three.module.min.js';
 import { curve, lerp, clamp, smooth, poly, both, any, not, grow, uv, smoothPoly, insetPoly, outline, band, edges, skin, range, cut, merge, mirror, pair, at, rbox, pillow, box, sweep, tube, extrude, v3, geo, shade } from './mesh.js';
-import { shell, SR, tailOut, tailShape, tailX, RBUMP, RBUMP_SIDE, rbump, archF, onArch, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
+import { shell, SR, tailOut, tailShape, tailX, RBUMP, RBUMP_SIDE, rbump, archF, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
 
 const angle = (s, y) => { const p = shell(s, y), q = shell(s, y, 1); return Math.atan2(q[0] - p[0], q[2] - p[2]); }; // 外皮の向き（上から見た角度）
 
@@ -38,7 +38,7 @@ export function buildFront() {
   const rows = [...range(.385, .56, .0125), ...range(.578, .688, .022), .6965, .7015, .7055, .7105, .716, .7225, .7286, .7345, ...range(.752, .99, .0265), ...range(1.004, 1.17, .0126)];
   const nose = skin(range(S0, sZ(.55, .95), .0135), rows, (s, y) => shell(s, y)), foot = (x, y, z) => y < .52 ? (z - .6622) * .69 - (.474 - y) * .73 : 1; // 角の下側は黒い部分が斜めに回りこむ
   const corner = both(uv((s, y) => -FACE(s, y) - .0022), (x, y) => -seamF(x, y) - GAP, not(archF), (x, y) => y - .407, (x, y, z) => y < .7286 ? z - .6622 : 1);
-  add('paint', cut(nose, both(corner, foot, hoodGap), { depth: .024, r: .003, join: onArch }));
+  add('paint', cut(nose, both(corner, foot, hoodGap), { depth: .024, r: .003 }));
   { const low = cut(nose, both(corner, (x, y, z) => -foot(x, y, z) - .0022, (x, y) => .5 - y), { depth: .024, r: .003 }); add('gsrGloss', low); add('glsPaint', low); }
   add('dark', cut(sh(1.93, sZ(.6, .95), .06, .42, 1.13, .06, -.034), hoodGap, { rim: false })); // すき間の奥をふさぐ
   add('gsrDark', at(new THREE.TorusGeometry(.0125, .0011, 6, 28), ...shell(sZ(.715, .572), .572, .0004), 0, angle(sZ(.715, .572), .572), 0)); // 超音波センサー（車体色の丸）の縁
@@ -46,7 +46,8 @@ export function buildFront() {
   const FOG_P = outline([Z(.7055, .744, .005), Z(.8255, .746, .005), Z(.8235, .7995, .005), Z(.7075, .798, .005)]), FOG = poly(FOG_P);
   const faceS = skin(range(sX(2.0, 1.1), S1, .0135), [...range(.7286, .98, .0265), ...range(.992, 1.145, .0108)], (s, y) => shell(s, y));
   const edgeL = [X(2.194, .896), X(2.194, .985), X(2.1823, 1.0125), X(2.155, 1.0408), X(2.1215, 1.0605)], sideL = poly([...edgeL.map(([s, y]) => [s + .004, y]), ...[...edgeL].reverse().map(([s, y]) => [s - .03, y])]); // 灯体の外側の縁
-  add('gloss', cut(faceS, both(uv(FACE), uv((s, y) => -Math.max(LAMP(s, y), y > .9 ? sideL(s, y) : -1) - .001), uv((s, y) => -STRIP(s, y) - .001), uv((s, y) => -FOG(s, y))), { depth: .024, lift: -.004, r: .003 }));
+  const sf = sZ(.5785, .77), panel = both(uv(FACE), uv((s, y) => -Math.max(LAMP(s, y), y > .9 ? sideL(s, y) : -1) - .001), uv((s, y) => -STRIP(s, y) - .001), uv((s, y) => -FOG(s, y))), isFog = (s, y) => Math.min(sf - s, .8135 - y); // フォグのまわりは別部品（GLSは銀色）
+  add('gloss', cut(faceS, both(panel, uv((s, y) => -isFog(s, y) - .0005)), { depth: .024, lift: -.004, r: .003, join: (x, y, z) => y < .8155 && Math.abs(z - .5785) < .004 })); add('fogPanel', cut(faceS, both(panel, uv((s, y) => isFog(s, y) - .0005)), { depth: .024, lift: -.004, r: .003 }));
   const frame = (P, w, off, th, open = 0) => { const c = areaOf(P) > 0 ? P : [...P].reverse(), q = insetPoly(c, w); if (!open) return band(c, q, shell, off, th, { closed: true, deep: .12 }); const k = c.length - open; return band(c.slice(k), q.slice(k), shell, off, th, { deep: .12 }); }; // 輪郭に沿った縁取り
   // ---------------- デイライト（上の細い灯火） ----------------
   const stripS = sh(sX(1.92, 1.15), sZ(.41, 1.1), .0125, 1.068, 1.17, .0085), strip = d => both(uv((s, y) => STRIP(s, y) - d), hoodGap);
@@ -142,15 +143,19 @@ function bumpers(add) {
   add('gsrTitan', cut(tit, both(zy(tz), zy(not(op))), { depth: .06, r: .005 }));
   add('gsrDark', at(rbox(.01, .1, .34, .002, 1), 2.4, .585, .386), at(rbox(.02, .2, .3, .004, 1), 2.43, .56, 0));
   add('sensor', at(rbox(.012, .032, .056, .004, 2), 2.4725, .672, .3415), at(new THREE.CylinderGeometry(.0085, .0095, .008, 18), 2.479, .672, .33, 0, 0, Math.PI / 2));
-  // GLS・BLACK Edition: 車体色
-  const cx = curve([[-.3, 2.45], [0, 2.454], [.3, 2.444], [.5, 2.42], [.6, 2.394], [.66, 2.3685], [.7, 2.35]]);
-  const ck = (z, y) => curve([[.36, -.17], [.4, -.115], [.44, -.066], [.48, -.03], [.52, -.008], [.56, 0], [.69, 0], [.7, -.003], [.708, -.012], [.72, -.045], [.735, -.09]])(y);
-  const gl = skin([...range(0, .6, .02), .612, .624, .636, .648, .656, .665], [...range(.38, .6, .0124), .63, .66, .685, .694, .7, .706, .713, .722, .732], (z, y) => { const c = shell(sZ(Math.max(.5, z), y), y)[0]; return [lerp(cx(z) + ck(z, y), c, smooth(.54, .66, z)), y, z]; }, true);
-  const gz = poly([[-.3, .731], [.6595, .731], [.6585, .407], [.6, .39], [.52, .388], [.46, .402], [-.3, .402]]);
-  const slot = poly(smoothPoly([[.212, .588, .01], [.5, .588, .01], [.54, .612, .01], [.525, .636, .01], [.212, .636, .01]]));
-  const slot2 = poly(smoothPoly([[.13, .43, .008], [.2, .43, .008], [.235, .49, .01], [.2, .5, .008], [.17, .47, .008], [.13, .47, .008]]));
-  add('glsPaint', cut(gl, both(zy(gz), zy(not(slot)), zy(not(slot2))), { depth: .045, r: .004 }));
-  add('glsDark', at(rbox(.02, .08, .36, .004, 1), 2.375, .612, .37), at(rbox(.02, .12, .2, .004, 1), 2.375, .46, .18), at(rbox(.02, .2, .22, .004, 1), 2.37, .56, 0));
+  // GLS・BLACK Edition: 車体色。上の帯 → 一段奥の横長の口 → 縦のみぞで区切られた3枚の板（公式写真から）
+  const cx = curve([[-.3, 2.45], [0, 2.454], [.3, 2.444], [.5, 2.42], [.6, 2.394], [.66, 2.3685], [.7, 2.35]]), ck = curve([[.36, -.17], [.4, -.115], [.44, -.066], [.48, -.03], [.52, -.008], [.56, 0], [.69, 0], [.7, -.003], [.708, -.012], [.72, -.045], [.735, -.09]]);
+  const cr = new Map(), side = (z, y) => { const k = Math.max(.5, z) + y * 1e3; let c = cr.get(k); if (c === undefined) cr.set(k, c = shell(sZ(Math.max(.5, z), y), y)[0]); return c; };
+  const face = (z, y) => lerp(cx(z) + ck(y), side(z, y), smooth(.54, .66, z)), rec = poly(smoothPoly([[-.3, .6365], [.548, .6365, .02], [.6, .572, .02], [.694, .404], [.694, .3], [-.3, .3]])), rows2 = [...range(.38, .55, .0124), ...range(.558, .61, .0074), .62, .63, .64, .65, .667, .685, .694, .7, .706, .713, .7205, .7265, .7325]; // rec: 一段奥まる範囲
+  const up = skin([...range(0, .5, .025), ...range(.512, .672, .0095)], rows2, (z, y) => [face(z, y) + .0008 * smooth(.645, .66, z), y, z], true), floor = skin([...range(0, .5, .025), ...range(.512, .7, .0125)], rows2.filter(y => y < .66), (z, y) => [face(z, y) - lerp(.0135, .024, smooth(.556, .588, y)) * smooth(.71, .62, z), y, z], true);
+  const gz = poly([[-.3, .731], [.56, .731], [.575, .7262], [.6705, .7262], [.6705, .404], [-.3, .404]]), slot = poly(smoothPoly([[.262, .5885, .005], [.485, .5885, .006], [.503, .606, .008], [.495, .6225, .005], [.262, .6225, .005]])), slot0 = poly(smoothPoly([[-.2, .5885, .005], [.187, .5885, .005], [.187, .6225, .005], [-.2, .6225, .005]]));
+  add('glsPaint', cut(up, both(zy(gz), zy(not(rec))), { depth: .03, r: .0045, join: (x, y, z) => z > .668 }), cut(floor, both(zy(gz), zy(grow(rec, .006)), zy(not(slot)), zy(not(slot0))), { depth: .04, r: .003, join: (x, y, z) => rec(z, y) < .004 }));
+  const plate = (z0, z1, bend) => skin(range(z0, z1, .0125), [...range(.385, .565, .0125), .571, .58], (z, y) => { const d = bend ? (z - .478) * .838 + (y - .574) * .546 : 0; return [face(z, y) + .0015 - (d > 0 ? .42 * d * d / (d + .004) : 0), y, z]; }, true); // 外の端は斜めに落とす
+  const pA = plate(0, .19, 0), pB = plate(.21, .64, 1), zyR = P => zy(poly(smoothPoly(P)));
+  add('glsPaint', cut(pA, zyR([[-.156, .574, .006], [.156, .574, .006], [.18, .404, .006], [-.18, .404, .006]]), { depth: .026, r: .004 }), cut(pB, zyR([[.226, .574, .008], [.517, .574, .012], [.62, .404, .012], [.255, .404, .008]]), { depth: .026, r: .004 }));
+  add('glsPaint', cut(pA, zyR([[-.1, .466, .008], [.1, .466, .008], [.128, .4085, .004], [-.128, .4085, .004]]), { lift: .0045, depth: .008, r: .0028 }), cut(pB, zyR([[.33, .466, .008], [.452, .466, .008], [.498, .4085, .004], [.3, .4085, .004]]), { lift: .0045, depth: .008, r: .0028 })); // 下の浮き出し
+  add('glsDark', at(rbox(.014, .07, .53, .003, 1), 2.362, .605, .255), cut(skin(range(0, .7, .05), [0, 1], (z, v) => [lerp(face(z, .404) - .012, 2.1, v), .4065, z]), null, { rim: false })); for (const y of [.5985, .6125]) add('glsDark', at(rbox(.012, .0035, .225, .001, 1), 2.38, y, .374, 0, .1, 0));
+  for (const [z, y] of [[.262, .6865], [.7135, .651]]) { const c = z < .5 ? [face(z, y) + .0004, y, z] : shell(sZ(z, y), y, .0004), a = z < .5 ? Math.PI / 2 : angle(sZ(z, y), y); add('glsDark', at(new THREE.TorusGeometry(.0118, .0009, 6, 28), ...c, 0, a, 0)); } // 超音波センサー
   // ---------------- 下まわり ----------------
   add('chin', at(rbox(.05, .056, .435, .008, 2), 2.215, .3505, .1975), at(rbox(.06, .062, .42, .008, 2), 2.2, .292, .19)); add('dark', ...[.0825, .27].map((z, i) => at(rbox(.004, .015, i ? .15 : .085, .0018, 1), 2.2395, .3505, i ? .1875 : .036))); // 下の補強（横長の穴つき）
   add('chin', tube([[2.2, .374, .313], [2.262, .354, .313], [2.284, .346, .327], [2.29, .343, .345], [2.284, .346, .363], [2.262, .354, .377], [2.2, .374, .377]], .0085, { seg: 40, k: 10 })); // けん引フック
