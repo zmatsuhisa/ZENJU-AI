@@ -86,7 +86,7 @@ export class Stage {
   project(p) { const v = new THREE.Vector3(...p).project(this.cam); return { x: (v.x * .5 + .5) * this.w, y: (-v.y * .5 + .5) * this.h, z: v.z }; }
   // ---- 画面に収まる距離 ----
   fit(v = this.view, az = null, el = null) {
-    const V = VIEWS[v] || VIEWS.front34, rise = Math.max(...this.side.map(s => Math.max(0, ...(s.T.rise || [0])))), t = V.t || [-.12 - (this.tail ? (this.tail - 2.76) / 2 : 0), .84 + rise / 2 + (this.extraTop || 0) * .4, 0], A = (az ?? V.az) * RAD, E = (el ?? V.el) * RAD;
+    const V = VIEWS[v] || VIEWS.front34, rise = Math.max(...this.side.map(s => Math.max(0, ...(s.T.rise || [0])))), t = V.t || [-.12 - (this.tail ? (this.tail - 2.76) / 2 : 0), .84 + rise / 2 + (this.extraTop || 0) * .4, 0], A = (az ?? (v === this.view ? this.az0 : null) ?? V.az) * RAD, E = (el ?? V.el) * RAD;
     const f = new THREE.Vector3(-Math.cos(E) * Math.cos(A), -Math.sin(E), -Math.cos(E) * Math.sin(A)), rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(rt, f); const th = Math.tan(this.cam.fov * RAD / 2), P = this.pad, hw = Math.max(.3, 1 - (P.l + P.r) / this.w) * th * this.w / this.h, hh = Math.max(.3, 1 - (P.t + P.b) / this.h) * th;
     let D = 1; const q = new THREE.Vector3(), test = (X, Y, Z) => { q.set(X - t[0], Y - t[1], Z - t[2]); const dz = q.dot(f); D = Math.max(D, Math.abs(q.dot(rt)) / hw - dz, Math.abs(q.dot(up)) / hh - dz); };
     const g = V.box ? V.box : this.garageBox; if (g) { for (const X of [g[0], g[1]]) for (const Y of [g[2], g[3]]) for (const Z of [-g[4], g[4]]) test(X, Y, Z); }
@@ -95,12 +95,13 @@ export class Stage {
     this.goal = { d: D * 1.03, t }; if (az === null && this.anim.every(a => a.key !== 'cam')) { this.o.d = this.goal.d; [this.o.tx, this.o.ty, this.o.tz] = t; } return this.goal;
   }
   goto(v, { dur = .9, flip = false } = {}) { // flip: 後ろからの向きを左右逆にする
-    const V = VIEWS[v], to = flip && Math.abs(V.az) > 90 ? -V.az : V.az; this.view = v; this.spin = 0; const g = this.fit(v, to, V.el), o = this.o, a = { ...o, d: o.d / o.zoom }; o.zoom = 1; let az = to; while (az - a.az > 180) az -= 360; while (az - a.az < -180) az += 360;
-    this.animate(dur, k => { o.az = lerp(a.az, az, k); o.el = lerp(a.el, V.el, k); o.d = lerp(a.d, g.d, k); o.tx = lerp(a.tx, g.t[0], k); o.ty = lerp(a.ty, g.t[1], k); o.tz = lerp(a.tz, g.t[2], k); }, { key: 'cam' }); this.onview?.(v);
+    const V = VIEWS[v], to = flip && Math.abs(V.az) > 90 ? -V.az : V.az; this.view = v; this.az0 = to; this.spin = 0; this.fit(v, to, V.el); const o = this.o, a = { ...o, d: o.d / o.zoom }; o.zoom = 1; let az = to; while (az - a.az > 180) az -= 360; while (az - a.az < -180) az += 360;
+    this.animate(dur, k => { const g = this.goal; o.az = lerp(a.az, az, k); // 行き先は、途中で車庫や部品が変わっても最新のものを使う
+      o.el = lerp(a.el, V.el, k); o.d = lerp(a.d, g.d, k); o.tx = lerp(a.tx, g.t[0], k); o.ty = lerp(a.ty, g.t[1], k); o.tz = lerp(a.tz, g.t[2], k); }, { key: 'cam' }); this.onview?.(v);
   }
   // ---- 指・マウス・キーボードで回す ----
   controls() {
-    const c = this.cv, pts = new Map(), halt = () => { this.spin = 0; this.anim = this.anim.filter(a => a.key !== 'cam'); }; let pinch = 0, moved = 0; c.style.touchAction = 'pan-y'; // halt: 惰性の回転と視点の移動を止める
+    const c = this.cv, pts = new Map(), halt = () => { this.spin = 0; if (this.anim.some(a => a.key === 'cam')) { const o = this.o, a = { ...o }; this.animate(.4, k => { const g = this.goal; o.d = lerp(a.d, g.d, k); o.tx = lerp(a.tx, g.t[0], k); o.ty = lerp(a.ty, g.t[1], k); o.tz = lerp(a.tz, g.t[2], k); }, { key: 'cam' }); } }; let pinch = 0, moved = 0; c.style.touchAction = 'pan-y'; // halt: 惰性の回転と向きの移動を止める。距離だけは最後まで合わせる
     c.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); try { c.setPointerCapture(e.pointerId); } catch {} this.drag = true; pinch = 0; halt(); });
     c.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); const o = this.o;
       if (pts.size === 2) { const [a, b] = [...pts.values()], D = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) o.zoom = clamp(o.zoom * D / pinch, .6, 3.6); pinch = D; }
@@ -110,7 +111,7 @@ export class Stage {
     c.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey && !this.wheelZoom) return; e.preventDefault(); this.o.zoom = clamp(this.o.zoom * Math.exp(-e.deltaY * .0016), .6, 3.6); this.invalidate(); }, { passive: false });
     c.addEventListener('keydown', e => { const k = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] }[e.key]; if (k) { e.preventDefault(); halt(); this.o.az += k[0]; this.o.el = clamp(this.o.el + k[1], -12, 85); this.onview?.(null); this.invalidate(); } else if (e.key === '+' || e.key === '=') this.zoom(1.15); else if (e.key === '-') this.zoom(1 / 1.15); });
   }
-  zoom(f) { const o = this.o, a = o.zoom, b = clamp(a * f, .6, 3.6); this.animate(.25, k => { o.zoom = lerp(a, b, k); }, { key: 'zoom' }); }
+  zoom(f) { const o = this.o, a = o.zoom, b = this.zt = clamp((this.anim.some(q => q.key === 'zoom') ? this.zt : a) * f, .6, 3.6); this.animate(.25, k => { o.zoom = lerp(a, b, k); }, { key: 'zoom' }); }
   // ---- 状態 ----
   setTruck(i, cfg) { const s = this.side[i]; s.T.apply(cfg); s.T.root.traverse(m => { if (m.isMesh) m.receiveShadow = !m.userData.noShadow; }); this.side[i].tk = cfg.color.tk ?? .35; this.paintBg(i, cfg.color.bg); this.invalidate(true); }
   envDay(hex, tk) { // 背景色ごとの写りこみ。使っていない古いものは捨てる

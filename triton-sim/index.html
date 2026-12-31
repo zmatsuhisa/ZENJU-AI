@@ -42,6 +42,7 @@
     <div class="wipe" id="wipe" role="slider" tabindex="0" aria-label="見比べの境目" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden><i></i><b aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M9 6 3 12l6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></b></div>
     <div id="labels" class="labels" aria-hidden="true"></div>
 
+    <div class="zoom" id="zoom" role="group" aria-label="大きさ"><button type="button" data-zoom="1" aria-label="大きくする">＋</button><button type="button" data-zoom="-1" aria-label="小さくする">−</button></div>
     <div class="under">
       <div class="views" role="group" aria-label="見る向き" id="views"></div>
       <div class="acts" role="group" aria-label="動かす" id="acts"></div>
@@ -71,6 +72,7 @@
 <section class="sec est" id="est" aria-labelledby="h-est">
   <h2 id="h-est">購入の見積もり</h2>
   <p class="lead">上の3Dで選んだ仕様がそのまま入ります。枠の中の数字は書き換えられます。</p>
+  <div class="row"><button class="btn ghost mini" type="button" data-top>3Dに戻って仕様を変える</button></div>
   <div class="cols">
     <div class="form" id="estform"></div>
     <div class="bill" id="bill" aria-live="polite"></div>
@@ -90,6 +92,7 @@
   <h2 id="h-dealer">販売店に送る文</h2>
   <p class="lead">選んだ仕様から作った問い合わせ文です。自由に直してからコピーしてください。</p>
   <textarea id="mail" rows="15" aria-label="販売店への問い合わせ文" spellcheck="false"></textarea>
+  <p id="stale" class="stale" role="status" hidden>文を直したあとに、3Dの仕様が変わりました。合わせるなら「今の仕様で作り直す」を押してください。手直しした所は消えます。</p>
   <div class="row"><button class="btn" id="copy" type="button">文をコピー</button><button class="btn ghost" id="remake" type="button">今の仕様で作り直す</button><span id="copied" role="status" aria-live="polite"></span></div>
 </section>
 
