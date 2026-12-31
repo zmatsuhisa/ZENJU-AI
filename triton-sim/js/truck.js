@@ -1,0 +1,123 @@
+// truck.js — 部品を組み立てて1台の車にする。設定(cfg)を渡すと見た目が切り替わる
+import * as THREE from '../vendor/three.module.min.js';
+import { merge, pair, at, rbox, lerp, clamp } from './mesh.js';
+import { buildBody } from './body.js';
+import { buildFront, buildRear, HINGE } from './face.js';
+import { buildTrim, buildBed, buildCabin, mouldings } from './trim.js';
+import { TYRES, tyre, wheel, brake, under, axles } from './chassis.js';
+import { PARTS_GEO } from './parts.js';
+
+// ---- 材質 ----
+export const bounce = { value: new THREE.Color('#888') }; // 背景色の照り返し
+export function mat(o, flake = 0) {
+  const phys = o.clearcoat !== undefined || o.sheen !== undefined, m = phys ? new THREE.MeshPhysicalMaterial(o) : new THREE.MeshStandardMaterial(o);
+  m.onBeforeCompile = s => {
+    s.uniforms.uBounce = bounce;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao; varying float vAo; varying vec3 vWp; varying vec3 vWn; varying vec3 vLp;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvAo = ao; vLp = position; vWp = (modelMatrix * vec4(transformed, 1.)).xyz; vWn = normalize(mat3(modelMatrix) * normal);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; varying vec3 vWp; varying vec3 vWn; varying vec3 vLp; uniform vec3 uBounce;\nfloat h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }')
+      .replace('#include <opaque_fragment>', `{ vec3 wv = normalize(vWp - cameraPosition), wn = normalize(vWn) * (gl_FrontFacing ? 1. : -1.), rr = reflect(wv, wn); // 床の色の写りこみ
+        float fl = smoothstep(.06, -.45, rr.y), under = smoothstep(.0, .55, vWp.y); outgoingLight += uBounce * fl * under * (material.specularColor * (1. - .55 * roughnessFactor) * .5 + diffuseColor.rgb * (1. - metalnessFactor) * .10); }
+      float gd = 1. - .72 * clamp(-vWn.y + .1, 0., 1.) * (1. - smoothstep(.1, 1.15, vWp.y)); outgoingLight *= clamp(vAo, 0., 1.) * gd;
+      ${flake ? `{ float fd = length(vWp - cameraPosition); float cell = max(1., fd * .22); vec3 q = floor(vLp * 1100. / cell); float r = h31(q); float sp = step(.95, r) * h31(q + 7.) ; outgoingLight += diffuseColor.rgb * sp * ${flake.toFixed(2)} * clamp(dot(outgoingLight, vec3(.333)) * 2.2, 0., 1.) * (1. - smoothstep(3., 8., fd)); }` : ''}
+      #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => 'ao' + (flake ? flake.toFixed(2) : '');
+  return m;
+}
+const S = {}; // 全車共通の材質
+function shared() {
+  if (S.black) return S;
+  Object.assign(S, {
+    black: mat({ color: '#17191a', roughness: .62 }), rubber: mat({ color: '#141516', roughness: .86 }), dark: mat({ color: '#060708', roughness: .95, side: THREE.DoubleSide }), under: mat({ color: '#101214', roughness: .8, metalness: .2 }),
+    gloss: mat({ color: '#0a0b0d', roughness: .18, clearcoat: 1, clearcoatRoughness: .03 }), titan: mat({ color: '#77726d', metalness: .82, roughness: .36 }), silver: mat({ color: '#c8ccd0', metalness: .95, roughness: .22 }), chrome: mat({ color: '#e6e9ec', metalness: 1, roughness: .06 }),
+    mesh: mat({ color: '#2f3336', metalness: .65, roughness: .34 }), lens: mat({ color: '#ffffff', roughness: .02, transparent: true, opacity: .13, depthWrite: false }), eye: mat({ color: '#15191d', metalness: .5, roughness: .16 }), clear: mat({ color: '#e4e6e8', roughness: .1, metalness: .15 }), turn: mat({ color: '#cfccc4', roughness: .2, metalness: .3 }),
+    tailRed: mat({ color: '#c20713', roughness: .1, clearcoat: 1, clearcoatRoughness: .02, emissive: '#5a0006', emissiveIntensity: .55 }), tailDark: mat({ color: '#260407', roughness: .14, clearcoat: 1 }),
+    glass: mat({ color: '#0b1013', roughness: .03, metalness: .1, transparent: true, opacity: .56, clearcoat: 1 }), glassDark: mat({ color: '#07090b', roughness: .03, metalness: .1, transparent: true, opacity: .84, clearcoat: 1 }),
+    seat: mat({ color: '#1d1e20', roughness: .7 }), accent: mat({ color: '#d5641a', roughness: .6 }), accent2: mat({ color: '#e0242b', roughness: .35, metalness: .1, emissive: '#7a0c10', emissiveIntensity: .8 }), screen: mat({ color: '#0d1115', roughness: .12 }), brake: mat({ color: '#8c8f92', metalness: .9, roughness: .4 }), cal: mat({ color: '#4b4d50', metalness: .5, roughness: .5 }), nut: mat({ color: '#d5d8da', metalness: 1, roughness: .2 }),
+    liner: mat({ color: '#1b1c1d', roughness: .78 }), lining: mat({ color: '#101113', roughness: .95 }), canvas: mat({ color: '#1f2022', roughness: .92 }), white: mat({ color: '#f1f1ee', roughness: .5 }), red: mat({ color: '#b3151c', roughness: .55 }), orange: mat({ color: '#e26a12', roughness: .5 }), frame: mat({ color: '#6d7276', metalness: .4, roughness: .5 }), steel: mat({ color: '#9a9da0', metalness: .85, roughness: .38 }), wood: mat({ color: '#c79a62', roughness: .8 }), sand: mat({ color: '#b7a582', roughness: .85 }),
+  });
+  return S;
+}
+
+export const material = k => shared()[k] || shared().black;
+
+// ---- 形の置き場（2台で共有） ----
+let LIB = null;
+export function library() {
+  if (LIB) return LIB;
+  const cache = {}, lazy = (k, f) => cache[k] ||= f();
+  LIB = { body: buildBody(), front: buildFront(), rear: buildRear(), trim: buildTrim(), bed: buildBed(), cabin: buildCabin(), under: under(), brake: brake(),
+    tyre: k => lazy('t' + k, () => tyre(TYRES[k])), wheel: (d, r) => lazy('w' + d + r, () => wheel(d, r)), axles: u => lazy('a' + u.toFixed(3), () => axles(u)), mould: w => lazy('m' + w, () => mouldings(w)), part: k => lazy('p' + k, () => PARTS_GEO[k]()) };
+  return LIB;
+}
+
+const WHEEL_COL = { black: ['#0c0d0f', .25, .2], gun: ['#4a4f54', .8, .3], bronze: ['#7a5230', .8, .34], silver: ['#c3c7cb', .9, .26], white: ['#eceded', 0, .3], machined: ['#a4a9ae', .92, .24] };
+
+export class Truck {
+  constructor(plates) {
+    const L = library(), s = shared(); this.L = L; this.root = new THREE.Group(); this.car = new THREE.Group(); this.root.add(this.car); this.m = {}; this.parts = {};
+    this.paint = mat({ color: '#c9590c', metalness: .5, roughness: .4, clearcoat: 1, clearcoatRoughness: .03 }, .3); this.wheelMat = mat({ color: '#0c0d0f', metalness: .3, roughness: .22, clearcoat: .6, clearcoatRoughness: .08 });
+    this.drl = mat({ color: '#ffffff', emissive: '#e8f0ff', emissiveIntensity: .55, roughness: .3 }); this.lampM = mat({ color: '#eef1f4', emissive: '#fff6e4', emissiveIntensity: .1, roughness: .15 }); this.head = mat({ color: '#e9edf0', emissive: '#f3f6ff', emissiveIntensity: 0, roughness: .12 }); this.tail = s.tailRed.clone(); this.tail.onBeforeCompile = s.tailRed.onBeforeCompile; this.tail.customProgramCacheKey = s.tailRed.customProgramCacheKey;
+    this.gate = new THREE.Group(); this.gate.position.set(HINGE[0], HINGE[1], 0); this.gateIn = new THREE.Group(); this.gateIn.position.set(-HINGE[0], -HINGE[1], 0); this.gate.add(this.gateIn); this.car.add(this.gate);
+    const add = (k, g, m, par = this.car) => { const o = new THREE.Mesh(g, m); o.castShadow = true; par.add(o); return this.m[k] = o; }, P = this.paint;
+    // 外板
+    add('panels', merge([L.body.fender, L.body.doorF, L.body.doorR, L.body.cab, L.body.cabBack, L.body.hood, L.body.bedSide, L.body.bedRail, L.body.fuel.lid, L.front.paint, L.trim.cup]), P);
+    add('lining', L.body.lining, s.lining).castShadow = false;
+    add('bodyDark', merge([L.body.innerShell, L.body.fuel.seam, L.front.dark, L.trim.house, L.rear.rbDark]), s.dark).castShadow = false;
+    add('bodyBlack', merge([L.body.pillarTrim, L.body.wsFrame, L.body.beltTrim, L.front.centerBlack, L.front.chin, L.front.fins, L.front.plateBack, L.front.sensor, L.trim.mirrorBase, L.trim.step, L.trim.stepPad, L.trim.under, L.trim.cowl, L.trim.solo, L.rear.rbBlack, L.trim.flap, L.bed.hook]), s.black);
+    add('faceGloss', merge([L.front.gloss, L.front.lampBase, L.front.centerGloss]), s.gloss);
+    add('grille', L.front.grille, P); add('mesh', L.front.mesh, s.mesh); add('tri', L.front.centerSilver, s.titan);
+    add('drlM', L.front.drl, this.drl); add('eye', L.front.eye, s.eye); add('eyeLens', merge([L.front.eyeLens, L.front.fog]), this.head); add('lampSil', L.front.silverLamp, s.silver); add('turn', L.front.turn, s.turn);
+    add('fogBezel', L.front.fogBezel, s.gloss);
+    add('gsrTitan', L.front.gsrTitan, s.titan); add('gsrGloss', L.front.gsrGloss, s.gloss); add('gsrDark', L.front.gsrDark, s.dark); add('glsPaint', L.front.glsPaint, P); add('glsDark', L.front.glsDark, s.dark);
+    // 後ろ
+    add('gatePaint', merge([L.rear.gatePaint, L.rear.gateIn]), P, this.gateIn); add('gateLiner', L.rear.gateLiner, s.liner, this.gateIn); add('gateHandle', L.rear.handle, s.gloss, this.gateIn); add('stop', L.rear.stop, this.tail, this.gateIn); add('badge', L.rear.badge, s.chrome, this.gateIn); add('badgeG', L.rear.badgeGsr, s.silver, this.gateIn); add('badgeP', L.rear.badgePlate, s.gloss, this.gateIn);
+    add('tail', L.rear.tailRed, this.tail); add('tailD', L.rear.tailDark, s.tailDark); add('tailC', L.rear.tailClear, s.clear); add('rbCorner', L.rear.rbGloss, s.gloss); add('rbTitan', L.rear.rbTitan, s.titan); add('rbSens', L.rear.rbSensor, s.black);
+    // 小物
+    add('mirror', L.trim.mirror, s.gloss); add('mirrorG', L.trim.mirrorGlass, s.silver); add('mirrorT', L.trim.mirrorTurn, s.clear); add('handle', L.trim.handle, s.gloss); add('stepA', L.trim.stepAccent, s.titan); add('rails', L.trim.rails, s.gloss);
+    add('mould', L.mould(false).body, s.gloss); add('mouldW', L.mould(false).body, s.black).visible = false; add('mouldB', new THREE.BufferGeometry(), s.nut).visible = false;
+    // 荷台・室内・床下
+    add('bed', merge([L.bed.body, L.bed.rim, L.bed.post]), P); add('liner', L.bed.liner, s.liner);
+    add('cabD', L.cabin.dark, s.black); add('cabS', L.cabin.seat, s.seat); add('cabA', L.cabin.accent, s.accent); add('cabM', L.cabin.screen, s.screen); add('underB', L.under.black, s.under); add('underS', L.under.metal, s.steel); add('floor', L.under.floor, s.under); add('damper', L.under.damper, s.accent2).visible = false;
+    // ガラス（最後に描く）
+    for (const [k, g, m] of [['gF', merge([L.body.glassF, L.body.windshield]), s.glass], ['gR', merge([L.body.glassR, L.body.glassBack]), s.glassDark], ['lens', L.front.lens, s.lens]]) { const o = add(k, g, m); o.castShadow = false; o.renderOrder = 3; }
+    // ナンバープレート
+    this.plates = plates; if (plates) { const pm = this.plateMat = mat({ map: plates.after, roughness: .5 }); for (const g of [L.front.plate, L.rear.plateR]) { const q = merge([g]); const o = new THREE.Mesh(q, pm); this.car.add(o); } }
+    // 車輪
+    this.axle = new THREE.Group(); this.root.add(this.axle); this.ax = {}; for (const [k, m] of [['black', s.under], ['spring', s.under], ['shock', s.cal]]) { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); this.axle.add(o); this.ax[k] = o; }
+    this.springMat = mat({ color: '#c01a1f', roughness: .4, metalness: .2 });
+    this.wheels = []; for (const [x, z] of [[1.565, 1], [1.565, -1], [-1.565, 1], [-1.565, -1]]) { const g = new THREE.Group(), turn = new THREE.Group(), spin = new THREE.Group(); g.add(turn); turn.add(spin); if (z < 0) spin.rotation.y = Math.PI; g.position.set(x, .3875, z); this.root.add(g); const w = { g, turn, spin, x, z }; const M = (m, sh = true) => { const o = new THREE.Mesh(new THREE.BufferGeometry(), m); o.castShadow = sh; spin.add(o); return o; }; w.tyre = M(s.rubber); w.paint = M(this.wheelMat); w.metal = M(s.nut, false); w.dark = M(s.dark, false); const bd = new THREE.Mesh(L.brake.disc, s.brake), bc = new THREE.Mesh(L.brake.cal, s.cal); const bg = new THREE.Group(); if (z < 0) bg.rotation.y = Math.PI; bg.add(bd, bc); turn.add(bg); this.wheels.push(w); }
+  }
+  setPart(k, on, matFor) { // 追加部品
+    let o = this.parts[k]; if (!on) { if (o) o.visible = false; return; }
+    if (!o) { o = new THREE.Group(); const s = shared(), G = this.L.part(k); for (const [mk, g] of Object.entries(G)) { const me = new THREE.Mesh(g, mk === 'paint' ? this.paint : mk === 'lampHi' ? this.lampM : s[mk] || s.black); me.castShadow = true; if (mk === 'glassDark' || mk === 'lens') { me.renderOrder = 3; me.castShadow = false; } o.add(me); } this.parts[k] = o; this.car.add(o); }
+    o.visible = true;
+  }
+  apply(c) {
+    const s = shared(), m = this.m, L = this.L, gsr = c.grade === 'GSR', gls = c.grade === 'GLS', blk = c.grade === 'BLACK', p = c.parts || new Set(), has = k => p.has(k);
+    this.cfg = c; if (this.plates) this.plateMat.map = this.plates[c.year] || this.plates.after; const col = c.color; if (!this.isX) this.tone(col);
+    m.grille.material = gsr ? this.paint : s.gloss; m.gsrTitan.visible = m.gsrGloss.visible = m.gsrDark.visible = gsr; m.glsPaint.visible = m.glsDark.visible = !gsr;
+    m.fogBezel.material = gls ? s.chrome : s.gloss; m.mirror.material = gls ? s.chrome : s.gloss; m.handle.material = gls ? s.chrome : s.gloss; m.gateHandle.material = gls ? s.chrome : s.gloss; m.rbCorner.material = gls ? s.silver : s.gloss; m.rbTitan.visible = gsr; m.stepA.material = gsr ? s.titan : gls ? s.silver : s.black; m.badgeG.visible = m.badgeP.visible = gsr;
+    m.rails.visible = !gls; m.tri.material = gsr ? s.silver : s.silver;
+    const wide = has('archWide'); m.mould.visible = gsr && !wide; m.mouldW.visible = m.mouldB.visible = wide; if (wide) { m.mouldW.geometry = L.mould(true).body; m.mouldB.geometry = L.mould(true).bolts; }
+    const liner = gsr || has('liner'); m.liner.visible = m.gateLiner.visible = liner;
+    // タイヤ・ホイール・車高
+    const T = TYRES[c.tyre], stock = c.wheel === 'stock', tg = L.tyre(c.tyre), wg = L.wheel(c.wheel, T.rim), lf = c.liftF || 0, lr = c.liftR || 0, wc = WHEEL_COL[c.wheelColor] || WHEEL_COL.black, off = stock ? 0 : .01;
+    this.wheelMat.color.set(wc[0]); this.wheelMat.metalness = wc[1]; this.wheelMat.roughness = wc[2];
+    for (const w of this.wheels) { w.tyre.geometry = tg; w.paint.geometry = wg.paint; w.metal.geometry = wg.metal; w.dark.geometry = wg.dark; w.g.position.set(w.x, T.R, w.z * ((w.x > 0 ? .785 : .7825) + off)); }
+    const dR = T.R - .3875, yF = dR + lf, yR = dR + lr; this.car.position.y = (yF + yR) / 2; this.car.rotation.z = Math.atan2(yF - yR, 3.13); this.rise = [yF, yR];
+    const ax = L.axles(Math.round((lf + lr) / 2 * 1000) / 1000); this.axle.position.y = T.R; for (const k in this.ax) this.ax[k].geometry = ax[k]; this.ax.spring.material = lf ? this.springMat : s.under; this.ax.shock.material = lf ? this.springMat : s.cal;
+    // 追加部品
+    for (const k of Object.keys(PARTS_GEO)) this.setPart(k, has(k) || (k === 'styling' && c.styling));
+    if (this.isX) this.mark();
+  }
+  tone(c) { this.paint.color.set(c.hex); this.paint.metalness = c.metal; this.paint.roughness = c.rough; }
+  steer(a) { for (const w of this.wheels) if (w.x > 0) w.turn.rotation.y = a; }
+  openGate(t) { this.gate.rotation.z = t * Math.PI / 2 * .985; } // 1で水平
+  xray(on) { // 車体を透かして足まわりを見せる
+    this.isX = on; const P = this.paint; this.tone(on ? { hex: '#ffffff', metal: 0, rough: .5 } : this.cfg.color); P.transparent = on; P.opacity = on ? .3 : 1; P.depthWrite = !on; P.needsUpdate = true; for (const k of ['bodyDark', 'lining', 'cabD', 'cabS', 'cabA', 'cabM', 'liner', 'gateLiner', 'mould', 'mouldW', 'bodyBlack', 'floor', 'bed', 'gatePaint', 'gateHandle', 'badge', 'badgeG', 'badgeP', 'handle', 'gR', 'gF', 'tail', 'tailD', 'tailC', 'stop', 'rails', 'mirror', 'mirrorG', 'mirrorT', 'stepA', 'rbTitan', 'rbSens']) this.m[k].layers.set(on ? 5 : 0);
+    this.m.damper.visible = false; this.ax.shock.material = this.cfg.liftF ? this.springMat : S.cal; if (on) this.mark(); this.ax.black.material = this.m.underB.material = on ? S.frame : S.under;
+  }
+  mark() { const a = this.cfg.year === 'after'; this.m.damper.visible = a; this.ax.shock.material = a ? S.accent2 : S.cal; } // 改良で変わった部品を赤くする
+  lights(on) { this.drl.emissiveIntensity = on ? 3.2 : .55; this.head.emissiveIntensity = on ? 4.5 : 0; this.lampM.emissiveIntensity = on ? 3.5 : .1; this.tail.emissive.set(on ? '#ff1020' : '#5a0006'); this.tail.emissiveIntensity = on ? 1.5 : .55; }
+}
