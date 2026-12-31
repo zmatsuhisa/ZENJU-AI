@@ -310,7 +310,7 @@ export function buildBody() {
     G.bedRail = cut(skin([...range(-1.13, -2.56, .055), ...range(-2.575, -2.715, .012)], range(.69, .85, .016), (x, z) => [x, railY(x) - .0006, z]), both((x, y, z) => rail(x, z), (x, y) => gapX(1.36) - x - GAPB), { r: .003, depth: .007 }); }
   // --- 内側の暗い面（すき間から向こうが見えないように） ---
   const inner = skin(range(-1.25, 1.95, .05), range(.45, 1.2, .05), (s, y) => shell(s, y, -.032));
-  G.innerShell = merge([cut(skin([-1.115, -1.2], range(0, .76, .38), (x, z) => [x, 1.292, z]), null, { rim: false }), cut(inner, both(not(any(archF, archR)), (x, y, z) => x > 1.1 ? edgeY(x, z) - .035 - y : 1, (x, y) => Math.max(x - cabTurn(y), gapX(y) - GAPB - .01 - x)), { rim: false })]);
+  G.innerShell = merge([cut(skin([-1.115, -1.186], range(0, .76, .38), (x, z) => [x, 1.292, z]), null, { rim: false }), cut(inner, both(not(any(archF, archR)), (x, y, z) => x > 1.1 ? edgeY(x, z) - .035 - y : 1, (x, y) => Math.max(x - cabTurn(y), gapX(y) - GAPB - .01 - x)), { rim: false })]);
   for (const k of Object.keys(G)) G[k] = pair(G[k]);
   G.fuel = fuelLid();
   return G;
