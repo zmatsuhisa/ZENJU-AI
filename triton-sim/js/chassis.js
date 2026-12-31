@@ -1,6 +1,6 @@
 // chassis.js — タイヤ・ホイール・足まわり・床下
 import * as THREE from '../vendor/three.module.min.js';
-import { curve, lerp, clamp, smooth, poly, smoothPoly, skin, range, cut, merge, mirror, pair, at, rbox, sweep, tube, extrude, lathe, v3, geo, shade } from './mesh.js';
+import { curve, lerp, clamp, smooth, smin, poly, smoothPoly, skin, range, cut, merge, mirror, pair, at, rbox, sweep, tube, extrude, lathe, v3, geo, shade } from './mesh.js';
 
 // タイヤの寸法(m)。R=外径の半分, W=幅, rim=リム径の半分
 export const TYRES = {
@@ -46,7 +46,7 @@ const ord = (x, y) => x < y ? [x, y] : [y, x];
 export function wheel(design, rimR = .2286) {
   const paint = [], metal = [], dark = [], r = rimR, F = .098;
   const barrel = [[r + .013, F], [r + .0145, F - .004], [r + .002, F - .012], [r - .008, F - .02], [r - .018, F - .045], [r - .022, F - .1], [r - .01, -F + .02], [r + .012, -F]];
-  const lip = [[r - .02, F - .03], [r - .012, F - .012], [r - .004, F - .001], [r + .006, F + .002], [r + .013, F]];
+  const lip = design === 'stock' ? [[r - .0055, F - .034], [r - .0045, F - .006], [r - .0025, F - .0008], [r + .0015, F + .0012], [r + .0085, F + .0018], [r + .0118, F + .0008], [r + .013, F - .002]] : [[r - .02, F - .03], [r - .012, F - .012], [r - .004, F - .001], [r + .006, F + .002], [r + .013, F]];
   paint.push(onAxis(lathe(lip.slice().reverse(), 60)));
   dark.push(onAxis(lathe(barrel.slice().reverse(), 40)));
   { const g = onAxis(lathe(barrel.map(([q, y]) => [q - .003, y]).reverse(), 40)); const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i)); dark.push(g); }
@@ -58,15 +58,18 @@ export function wheel(design, rimR = .2286) {
     const g = geo(pos, null, idx).toNonIndexed(); g.computeVertexNormals(); return at(g, 0, 0, 0, 0, 0, ang);
   };
   const disc = (R1, z, th, seg = 48) => onAxis(lathe([[0, z], [R1 - .006, z], [R1, z - .005], [R1 + .004, z - th]].reverse(), seg));
-  const nuts = (pcd = .0699, z = .062, n = 6, ph = 0) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + ph, x = Math.cos(a) * pcd, y = Math.sin(a) * pcd; metal.push(at(onAxis(new THREE.CylinderGeometry(.0092, .0098, .016, 6)), x, y, z), at(onAxis(lathe([[.0088, 0], [.0082, .004], [.0055, .0085], [0, .0105]], 12)), x, y, z + .0075)); } };
-  // 左右で形の違う羽根。[r, すき間側の端, 開口側の端, 面取りの幅2つ, 前面z, 面取りの落ち2つ, 厚み]
-  const blade = (ang, st, m) => { const pos = [], idx = []; st.forEach(([q, a, b, ca, cb, z, da, db, th]) => { let L = [[a, z - th], [a, z - da], [a + ca, z], [b - cb, z], [b, z - db], [b, z - th]]; if (m < 0) L = L.map(([y, h]) => [-y, h]).reverse(); for (const [y, h] of L) pos.push(q, y, h); });
-    for (let i = 0; i < st.length - 1; i++) for (let j = 0; j < 5; j++) { const u = i * 6 + j, v = u + 6; idx.push(u, v, v + 1, u, v + 1, u + 1); } const g = geo(pos, null, idx).toNonIndexed(); g.computeVertexNormals(); return at(g, 0, 0, 0, 0, 0, ang); };
-  if (design === 'stock') { // 純正18インチ（2本ひと組×6）
-    const e = r - .2286, S = [[.03, -.002, .017, .002, .003, .062, .001, .003, .03], [.066, -.002, .0235, .002, .004, .0672, .001, .004, .032], [.084, -.002, .0275, .002, .0045, .0695, .001, .0045, .034], [.093, .0035, .0305, .002, .005, .071, .002, .005, .034], [.112, .0062, .035, .0025, .0055, .0738, .003, .006, .035], [.1185, .0066, .0415, .0025, .0125, .0748, .003, .011, .035], [.142, .0072, .0475, .0025, .0135, .0782, .003, .012, .036], [.1475, .0105, .049, .0045, .0135, .079, .006, .012, .036], [.18 + e, .0125, .0605, .005, .0145, .0838, .007, .013, .038], [r - .013, .0145, .0745, .0055, .016, .089, .007, .013, .042], [r + .001, .015, .0785, .0055, .0165, .0885, .007, .013, .044]];
-    for (let k = 0; k < 6; k++) for (const m of [1, -1]) paint.push(blade(k * Math.PI / 3 + Math.PI / 6, S, m));
-    paint.push(disc(.0885, .0635, .03)); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6, x = Math.cos(a) * .0699, y = Math.sin(a) * .0699; dark.push(at(onAxis(new THREE.CylinderGeometry(.0148, .0148, .003, 20)), x, y, .0668)); }
-    paint.push(at(onAxis(new THREE.CylinderGeometry(.0385, .044, .02, 6)), 0, 0, .067, 0, 0, Math.PI / 6), onAxis(lathe([[0, .0852], [.026, .0848], [.0315, .0832], [.0335, .0795], [.0342, .066]].reverse(), 40))); dark.push(onAxis(lathe([[.0275, .0849], [.0285, .0849]].reverse(), 40))); nuts(.0699, .076, 6, Math.PI / 6);
+  const nuts = (pcd = .0699, z = .062, n = 6, ph = 0) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + ph, x = Math.cos(a) * pcd, y = Math.sin(a) * pcd; metal.push(at(onAxis(new THREE.CylinderGeometry(.0106, .0112, .014, 6)), x, y, z), at(onAxis(lathe([[.0126, -.0072], [.0128, -.0058], [.0112, -.0042]].reverse(), 14)), x, y, z), at(onAxis(lathe([[.0104, .0068], [.0092, .0092], [.006, .0118], [0, .013]].reverse(), 12)), x, y, z)); } };
+  // 面を輪郭で切り抜いて n 回くり返す。zf(q): 中心からの距離ごとの高さ, sd: 1組ぶんの輪郭（+xが中心線）
+  const star = (n, ph, zf, sd, qs, { depth = .03, edge = .0022, step = .004, da = .07 } = {}) => { const h = Math.PI / n, g = cut(skin(range(-h, h, da), qs, (t, q) => [Math.cos(t) * q, Math.sin(t) * q, zf(q)], true), sd, { depth, r: edge, step }); for (let k = 0; k < n; k++) paint.push(at(g.clone(), 0, 0, 0, 0, 0, ph + k * 2 * h)); };
+  if (design === 'stock') { // 純正18インチ（2本ひと組×6）: リムと同じ高さの幅広い面と、一段低い細い根もと。寸法比は公式写真から
+    const R = r + .0124, zf = curve([[0, .0625], [.0615, .0632], [.0725, .0665], [.082, .0722], [.0964, .0802], [.1205, .0884], [.157, .0934], [.2, .094]].map(([q, y]) => [q < .08 ? q : q * R / .241, y])), sc = P => poly(smoothPoly(P.map(([x, y, c]) => [x * R, y * R, c * R])));
+    const slit = sc([[.392, -.069, .055], [.545, -.069, .006], [.562, -.052, .006], [.8, -.052, 0], [.8, .052, 0], [.562, .052, .006], [.545, .069, .006], [.392, .069, .055]]), face = sc([[.632, .054, .006], [.632, .166, .012], [.67, .198, .012], [.918, .337, 0], [1.1, .44, 0], [1.1, .104, 0], [.97, .104, 0], [.685, .09, .006], [.655, .058, .006]]);
+    star(6, Math.PI / 6, zf, (x, y) => { const ay = Math.abs(y), q = Math.hypot(x, y), arm = Math.min(lerp(.174, .2, (x / R - .34) / .3) * R - ay, .662 * R - x), hub = .338 * R - q; return Math.min(-smin(-arm, -hub, .034 * R), -slit(x, y), Math.hypot(x - .0699, y) - .0142); }, [.03, .045, ...range(.052, .1, .006), ...range(.108, .664 * R, .009)], { depth: .03 });
+    star(6, Math.PI / 6, () => F - .0008, (x, y) => Math.min(face(x, Math.abs(y)), .9745 * R - Math.hypot(x, y)), [.62 * R, .7 * R, .8 * R, .9 * R, .98 * R], { depth: .036, edge: .0017, da: .09 });
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6, x = Math.cos(a) * .0699, y = Math.sin(a) * .0699; dark.push(at(onAxis(new THREE.CylinderGeometry(.0165, .0165, .002, 20)), x, y, .0545)); }
+    paint.push(onAxis(lathe([[.0375, .0762], [.0395, .0752], [.0415, .0722], [.0475, .0655], [.054, .0625]].reverse(), 48)), onAxis(lathe([[.0318, .0752], [.033, .0776], [.0345, .0784], [.0362, .0778], [.0375, .0762]].reverse(), 48))); dark.push(onAxis(lathe([[0, .0792], [.018, .0786], [.028, .0769], [.0318, .0752]].reverse(), 40)));
+    { const t = i => { const a = i * 2.0944 + Math.PI / 2; return [Math.cos(a), Math.sin(a)]; }, tri = q => [0, 1, 2].map(i => t(i).map(v => v * q)); metal.push(at(extrude(tri(.0175), .0012, { holes: [tri(.0108)], bevel: .0004 }), 0, 0, .0781)); }
+    dark.push(at(new THREE.CylinderGeometry(.0042, .0042, .03, 10), -.212 * R / .241, 0, .077, 0, 0, Math.PI / 2 - .5)); nuts(.0699, .0625, 6, Math.PI / 6);
   } else if (design === 'six') { // 太い6本スポーク
     for (let k = 0; k < 6; k++) paint.push(spoke(k * Math.PI / 3 + Math.PI / 6, [[.03, .024, .058, .03], [.08, .0235, .062, .03], [.14, .024, .075, .032], [r - .03, .031, .087, .034], [r - .004, .044, .088, .04]], () => 0, .005));
     paint.push(disc(.092, .05, .04)); dark.push(at(onAxis(new THREE.CylinderGeometry(.034, .036, .03, 36)), 0, 0, .046)); nuts(.0699, .058);

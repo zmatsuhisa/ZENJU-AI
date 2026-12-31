@@ -1,6 +1,6 @@
 // trim.js — 外まわりの小物（モール・ミラー・取っ手・ステップ・ルーフレール）と荷台の内側、室内
 import * as THREE from '../vendor/three.module.min.js';
-import { curve, lerp, clamp, smooth, poly, ray, both, any, not, grow, smoothPoly, outline, band, loft, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo, shade } from './mesh.js';
+import { curve, lerp, clamp, smooth, poly, ray, both, any, not, uv, grow, smoothPoly, outline, band, loft, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo, shade } from './mesh.js';
 import { shell, FOS, ROS, arch, railY, bodyZ, roofY, hoodRear, hoodY, HANDLES } from './body.js';
 
 // フェンダーモールの外形・段の線（外観図から）
@@ -53,14 +53,20 @@ export function buildTrim() {
     // 台座と腕（ざらっとした黒）
     const arm = [[.785, .7, .872, 1.25, 1.318], [.812, .712, .892, 1.2495, 1.3185], [.835, .726, .898, 1.2505, 1.317], [.856, .74, .892, 1.2525, 1.31], [.872, .745, .881, 1.254, 1.3015], [.89, .748, .866, 1.2555, 1.2965], [.912, .742, .848, 1.257, 1.2965], [.935, .7, .826, 1.2585, 1.299], [.96, .674, .802, 1.26, 1.3], [.99, .652, .77, 1.2625, 1.301], [1.02, .634, .735, 1.2655, 1.302], [1.045, .62, .702, 1.27, 1.303], [1.06, .612, .676, 1.276, 1.303], [1.068, .612, .655, 1.284, 1.302]];
     add('mirrorBase', loft(arm.map(([z, a, b, c, d]) => smoothPoly([[a, c + .004, .012], [b - .004, c, .02], [b, d - .002, .009], [a + .003, d, .007]], 4).map(([x, y]) => [x, y, z])))); }
-  // ---- サイドステップ ----
-  { const prof = [[-.112, .0], [-.112, .03], [-.1, .037], [.075, .04], [.098, .032], [.103, .012], [.095, -.022], [.06, -.045], [-.06, -.04]];
-    const xs = [1.075, 1.03, .985, .94, .9, .87, .5, 0, -.5, -.84, -.875, -.915, -.96, -1.01, -1.06];
-    const k = x => { const e = x > 0 ? (x - .87) / .205 : (-.84 - x) / .22; return clamp(e); };
-    add('step', sweep(xs.map(x => v3(x, .402 + (x - .1) * -.012 - .0 * k(x), .818 - .075 * k(x))), i => { const e = k(xs[i]), w = 1 - .62 * e, h = 1 - .18 * e; return prof.map(([a, b]) => [-a * w, b * h]); }, { up: v3(0, 1, 0), soft: false }));
-    for (let i = 0; i < 40; i++) for (let j = 0; j < 4; j++) { const x = .85 - i * .0425; add('stepPad', at(box(.03, .005, .033), x, .402 + (x - .1) * -.012 + .041, .752 + j * .042)); }
-    add('stepAccent', at(rbox(1.62, .012, .012, .004, 1), .02, .381, .9135, 0, 0, -.012), at(rbox(.3, .011, .012, .004, 1), .58, .366, .9, 0, 0, -.012), at(rbox(.3, .011, .012, .004, 1), -.55, .38, .9, 0, 0, -.012));
-    for (const x of [.8, .1, -.7]) add('under', at(rbox(.07, .03, .3, .008, 1), x, .372, .6)); }
+  // ---- サイドステップ（側面図の線と公式写真から。踏み面は外へ向けて下がる） ----
+  { const yT = x => .4395 - (x - .55) * .0148, yL = x => .395 - (x - .55) * .0141, yA = x => .3805 - (x - .55) * .0142, yB = x => .3535 - (x - .55) * .0129;
+    const e1 = x => clamp((x - .845) / .21), e2 = x => clamp((-.845 - x) / .19), zo = x => .932 - .036 * e1(x) ** 1.6 - .028 * e2(x) ** 1.6; // 前後の端は内へすぼまる
+    const nose = x => x > .845 ? lerp(yL(.845), .395, e1(x)) : x < -.845 ? lerp(yL(-.845), .421, e2(x)) : yL(x), low = x => x > .845 ? lerp(yA(.845), .3885, e1(x)) : x < -.845 ? lerp(yA(-.845), .4145, e2(x)) : yA(x);
+    const xs = [1.069, 1.065, 1.05, 1.0, .95, .9, .845, .5, 0, -.5, -.845, -.9, -.95, -1.0, -1.035, -1.047, -1.051];
+    add('step', loft(xs.map((x, i) => { const q = i === 0 || i === xs.length - 1 ? .004 : 0, k = x > .95 ? .2 : x < -.95 ? -.12 : 0; return smoothPoly([[.8, yT(x) - q, .004], [zo(x) - .013 - q, nose(x) - q, .005], [zo(x) - q, low(x), .004], [zo(x) - .005 - q, yB(x) + q, .005], [.81, yB(x) + .008 + q, .004]], 4).map(([z, y]) => [x + (y - .39) * k, y, z]); })));
+    // すべり止め: 外の縁からの距離 w で並べる
+    const W = skin([...range(-1.0, -.86, .035), ...range(-.845, .845, .0563), ...range(.86, 1.03, .034)], [0, .03, .06, .09, .12], (x, w) => { const z0 = zo(x) - .013, y0 = nose(x), dz = .8 - z0, dy = yT(x) - y0, l = Math.hypot(dz, dy); return [x, y0 + dy / l * w, z0 + dz / l * w]; }), pads = [];
+    for (let k = -1; k < 16; k++) { const a = k < 0 ? w => .84 + w * .7 : () => .7655 - .104 * k, b = k > 14 ? w => -.835 - w * .86 : () => .7905 - .104 * (k + 1); for (const [w0, w1] of [[.005, .021], [.0255, .108]]) pads.push(uv(poly(smoothPoly([[b(w0), w0, .0025], [a(w0), w0, .0025], [a(w1), w1, .0025], [b(w1), w1, .0025]], 2)))); }
+    for (const p of pads) add('stepPad', cut(W, p, { lift: .0028, depth: .004, r: .0011 }));
+    // 縁の飾り。下半分は3か所でへこむ
+    const A = skin([...range(-.86, .86, .0573)], [0, .0135, .027], (x, h) => { const t = h / .027; return [x, lerp(yB(x), yA(x), t), zo(x) - .005 * (1 - t)]; }), rec = (x0, x1) => uv(not(poly(smoothPoly([[x0 - .012, -.01, 0], [x1 + .012, -.01, 0], [x1, .0148, .002], [x0, .0148, .002]], 2))));
+    add('stepAccent', cut(A, both(uv(poly([[-.852, .0015], [.845, .0015], [.822, .0262], [-.83, .0262]])), rec(.345, .748), rec(-.279, .154), rec(-.9, -.467)), { lift: .0016, depth: .004, r: .0011 }));
+    for (const x of [.8, .1, -.7]) add('under', at(rbox(.07, .03, .32, .008, 1), x, .378, .66)); }
   // ---- ルーフレール ----
   { const roof = x => curve([[-1.02, 1.742], [-.9, 1.752], [-.4, 1.764], [0, 1.76], [.25, 1.742], [.35, 1.722], [.46, 1.688]])(x);
     const top = [[.462, 1.694], [.4, 1.733], [.33, 1.77], [.25, 1.792], [.1, 1.804], [-.033, 1.811], [-.412, 1.8165], [-.86, 1.814], [-.96, 1.808], [-.995, 1.795], [-1.008, 1.752]], bot = range(-1.0, .46, .08).map(x => [x, roof(x) - .006]);

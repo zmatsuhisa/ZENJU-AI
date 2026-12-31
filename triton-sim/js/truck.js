@@ -16,11 +16,14 @@ export function mat(o, flake = 0) { // glass: 写りこみの強さ。透けて�
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float ao; varying float vAo; varying vec3 vWp; varying vec3 vWn; varying vec3 vLp;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvAo = ao; vLp = position; vWp = (modelMatrix * vec4(transformed, 1.)).xyz; vWn = normalize(mat3(modelMatrix) * normal);');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAo; varying vec3 vWp; varying vec3 vWn; varying vec3 vLp; uniform vec3 uBounce;\nfloat h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }')
       .replace('#include <opaque_fragment>', `{ vec3 wv = normalize(vWp - cameraPosition), wn = normalize(vWn) * (gl_FrontFacing ? 1. : -1.), rr = reflect(wv, wn); // 床の色の写りこみ
-        float fl = smoothstep(.04, -.4, rr.y), under = smoothstep(.0, .55, vWp.y); vec3 bs = mix(uBounce, vec3(dot(uBounce, vec3(.3, .59, .11))), .62); outgoingLight += fl * under * (bs * material.specularColor * (1. - .55 * roughnessFactor) * .42 + uBounce * diffuseColor.rgb * (1. - metalnessFactor) * ${glass ? '0.' : '.10'}); }
+        float fl = smoothstep(.04, -.4, rr.y), under = smoothstep(.0, .55, vWp.y); vec3 bs = mix(uBounce, vec3(dot(uBounce, vec3(.3, .59, .11))), .78); outgoingLight += fl * under * (bs * material.specularColor * (1. - .55 * roughnessFactor) * ${flake ? '.15' : '.3'} + uBounce * diffuseColor.rgb * (1. - metalnessFactor) * ${glass ? '0.' : '.05'}); }
       float gd = 1. - .72 * clamp(-vWn.y + .1, 0., 1.) * (1. - smoothstep(.1, 1.15, vWp.y)); outgoingLight *= clamp(vAo, 0., 1.) * gd;
       ${flake ? `{ float fd = length(vWp - cameraPosition); float cell = max(1., fd * .22); vec3 q = floor(vLp * 1100. / cell); float r = h31(q); float sp = step(.95, r) * h31(q + 7.) ; outgoingLight += diffuseColor.rgb * sp * ${flake.toFixed(2)} * (.08 + 1.5 * metalnessFactor) * clamp(dot(outgoingLight, vec3(.333)) * 2.2, 0., 1.) * (1. - smoothstep(3., 8., fd)); }` : ''}
       ${glass ? `outgoingLight = totalDiffuse * diffuseColor.a + (outgoingLight - totalDiffuse) * ${glass.toFixed(2)};` : ''}
       #include <opaque_fragment>`); if (flake) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.specularF90 = .16;'); // 塗装の下地は、浅い角度でも白く光らない（白い照り返しは表面のクリア層だけ）
+    if (flake) s.fragmentShader = s.fragmentShader.replace('vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;', `vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;
+      { vec3 hue = diffuseColor.rgb / max(max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), .001); float lm = dot(outgoingLight, vec3(.333)) / max(dot(diffuseColor.rgb, vec3(.333)), .001); outgoingLight *= pow(max(hue, vec3(.02)), vec3(metalnessFactor * (.8 * (1. - smoothstep(.1, .9, lm)) - .3 * smoothstep(.75, 1.7, lm)))); }`); // 陰になるほど色が濃く沈む（メタリックの見え方）
+    if (flake) s.fragmentShader = s.fragmentShader.replace('outgoingLight = outgoingLight * ( 1.0 - material.clearcoat * Fcc ) + ( clearcoatSpecularDirect + clearcoatSpecularIndirect ) * material.clearcoat;', 'vec3 ccs = ( clearcoatSpecularDirect + clearcoatSpecularIndirect ) * material.clearcoat; outgoingLight = outgoingLight * ( 1.0 - .5 * material.clearcoat * Fcc ) + ccs * mix( .55, 1., smoothstep( .02, .12, dot( ccs, vec3( .333 ) ) ) );'); // うすい白いもやを抑えて、はっきりした照り返しを残す
     if (glass) s.fragmentShader = s.fragmentShader.replace('#include <premultiplied_alpha_fragment>', '');
   };
   m.customProgramCacheKey = () => 'ao' + (flake ? flake.toFixed(2) : '') + (glass ? 'g' + glass.toFixed(2) : '');
@@ -30,12 +33,12 @@ const S = {}; // 全車共通の材質
 function shared() {
   if (S.black) return S;
   Object.assign(S, {
-    black: mat({ color: '#1f2123', roughness: .6 }), rubber: mat({ color: '#2b2b2c', roughness: .86 }), dark: mat({ color: '#060708', roughness: .95, side: THREE.DoubleSide }), under: mat({ color: '#101214', roughness: .8, metalness: .2 }),
-    gloss: mat({ color: '#0a0b0d', roughness: .18, clearcoat: 1, clearcoatRoughness: .03 }), titan: mat({ color: '#8e8882', metalness: .78, roughness: .4 }), silver: mat({ color: '#c8ccd0', metalness: .95, roughness: .22 }), chrome: mat({ color: '#e6e9ec', metalness: 1, roughness: .06 }), letter: mat({ color: '#a4a9ae', metalness: 1, roughness: .16 }),
+    black: mat({ color: '#26282a', roughness: .58 }), rubber: mat({ color: '#2b2b2c', roughness: .86 }), dark: mat({ color: '#060708', roughness: .95, side: THREE.DoubleSide }), under: mat({ color: '#101214', roughness: .8, metalness: .2 }),
+    gloss: mat({ color: '#0a0b0d', roughness: .18, clearcoat: 1, clearcoatRoughness: .03 }), titan: mat({ color: '#a59e97', metalness: .78, roughness: .4 }), silver: mat({ color: '#c8ccd0', metalness: .95, roughness: .22 }), chrome: mat({ color: '#e6e9ec', metalness: 1, roughness: .06 }), letter: mat({ color: '#a4a9ae', metalness: 1, roughness: .16 }),
     mesh: mat({ color: '#2f3336', metalness: .65, roughness: .34 }), lens: mat({ color: '#d9dde2', roughness: .02, opacity: .04, depthWrite: false, glass: .42 }), eye: mat({ color: '#565e66', metalness: .9, roughness: .2 }), clear: mat({ color: '#e4e6e8', roughness: .1, metalness: .15 }), prism: mat({ color: '#c4c9ce', roughness: .2, metalness: .7 }), turn: mat({ color: '#cfccc4', roughness: .2, metalness: .3 }), lampGrey: mat({ color: '#6d747b', metalness: .85, roughness: .24 }), amber: mat({ color: '#c96a1c', metalness: .3, roughness: .2 }),
     tailRed: mat({ color: '#c00a16', roughness: .3, metalness: .15, emissive: '#5a0006', emissiveIntensity: .4 }), tailDark: mat({ color: '#2a0a0e', roughness: .5, side: THREE.DoubleSide }),
-    glass: mat({ color: '#0b0f12', roughness: .02, metalness: 0, opacity: .64, clearcoat: .6, glass: .36 }), glassDark: mat({ color: '#07090b', roughness: .02, metalness: 0, opacity: .86, clearcoat: .6, glass: .42 }),
-    seat: mat({ color: '#1d1e20', roughness: .7 }), accent: mat({ color: '#46484b', roughness: .7 }), accent2: mat({ color: '#e0242b', roughness: .35, metalness: .1, emissive: '#7a0c10', emissiveIntensity: .8 }), screen: mat({ color: '#0d1115', roughness: .12 }), brake: mat({ color: '#8c8f92', metalness: .9, roughness: .4 }), cal: mat({ color: '#4b4d50', metalness: .5, roughness: .5 }), nut: mat({ color: '#d5d8da', metalness: 1, roughness: .2 }),
+    glass: mat({ color: '#0c1013', roughness: .02, metalness: 0, opacity: .8, clearcoat: .6, glass: .42 }), glassDark: mat({ color: '#07090b', roughness: .02, metalness: 0, opacity: .92, clearcoat: .6, glass: .46 }),
+    resin: mat({ color: '#48494b', roughness: .56, metalness: .05 }), rail: mat({ color: '#141517', roughness: .36 }), seat: mat({ color: '#1d1e20', roughness: .7 }), accent: mat({ color: '#46484b', roughness: .7 }), accent2: mat({ color: '#e0242b', roughness: .35, metalness: .1, emissive: '#7a0c10', emissiveIntensity: .8 }), screen: mat({ color: '#0d1115', roughness: .12 }), brake: mat({ color: '#8c8f92', metalness: .9, roughness: .4 }), cal: mat({ color: '#4b4d50', metalness: .5, roughness: .5 }), nut: mat({ color: '#b4b8bb', metalness: 1, roughness: .24 }),
     liner: mat({ color: '#1b1c1d', roughness: .78 }), lining: mat({ color: '#101113', roughness: .95 }), house: mat({ color: '#15171a', roughness: .8, side: THREE.DoubleSide }), canvas: mat({ color: '#1f2022', roughness: .92 }), white: mat({ color: '#f1f1ee', roughness: .5 }), red: mat({ color: '#b3151c', roughness: .55 }), orange: mat({ color: '#e26a12', roughness: .5 }), frame: mat({ color: '#6d7276', metalness: .4, roughness: .5 }), steel: mat({ color: '#9a9da0', metalness: .85, roughness: .38 }), wood: mat({ color: '#c79a62', roughness: .8 }), sand: mat({ color: '#b7a582', roughness: .85 }),
   });
   return S;
@@ -56,7 +59,7 @@ export function library() {
   return LIB;
 }
 
-const WHEEL_COL = { black: ['#0c0d0f', .25, .2], gun: ['#4a4f54', .8, .3], bronze: ['#7a5230', .8, .34], silver: ['#c3c7cb', .9, .26], white: ['#eceded', 0, .3], machined: ['#a4a9ae', .92, .24] };
+const WHEEL_COL = { black: ['#0c0d0f', .25, .2], gun: ['#4a4f54', .8, .3], bronze: ['#7a5230', .8, .34], silver: ['#c3c7cb', .9, .26], white: ['#eceded', 0, .3], machined: ['#8e9399', .92, .26] };
 
 export class Truck {
   constructor(plates) {
@@ -69,7 +72,7 @@ export class Truck {
     add('panels', merge([L.body.fender, L.body.doorF, L.body.doorR, L.body.cab, L.body.cabBack, L.body.hood, L.body.bedSide, L.body.bedRail, L.body.fuel.lid, L.body.cup, L.front.paint]), P);
     add('lining', L.body.lining, s.lining).castShadow = false;
     add('bodyDark', merge([L.body.innerShell, L.body.fuel.seam, L.front.dark, L.rear.rbDark]), s.dark).castShadow = false; add('house', L.trim.house, s.house).castShadow = false;
-    add('bodyBlack', merge([L.body.pillarTrim, L.body.wsFrame, L.body.beltTrim, L.front.centerBlack, L.front.chin, L.front.fins, L.trim.mirrorBase, L.trim.step, L.trim.stepPad, L.trim.under, L.trim.cowl, L.trim.solo, L.rear.rbBlack, L.trim.flap, L.bed.hook]), s.black);
+    add('bodyBlack', merge([L.body.pillarTrim, L.body.wsFrame, L.body.beltTrim, L.front.centerBlack, L.front.chin, L.front.fins, L.trim.mirrorBase, L.trim.under, L.trim.cowl, L.trim.solo, L.rear.rbBlack, L.trim.flap, L.bed.hook]), s.black);
     add('faceGloss', merge([L.front.gloss, L.front.lampBase, L.front.centerGloss]), s.gloss);
     add('fogP', L.front.fogPanel, s.gloss); add('grille', L.front.grille, P); add('mesh', L.front.mesh, s.mesh); add('tri', L.front.centerSilver, s.titan);
     add('drlM', L.front.drl, this.drl); add('eye', L.front.eye, s.eye); add('eyeLens', L.front.eyeLens, this.head); add('fog', L.front.fog, this.fog); add('lampSil', L.front.silverLamp, s.silver); add('turn', L.front.turn, s.turn); add('lampG', L.front.lampGrey, s.lampGrey); add('amber', L.front.amber, s.amber);
@@ -78,7 +81,7 @@ export class Truck {
     add('gatePaint', merge([L.rear.gatePaint, L.rear.gateIn]), P, this.gateIn); add('gateLiner', L.rear.gateLiner, s.liner, this.gateIn); add('gateBk', L.rear.gateBlack, s.black, this.gateIn); add('gateHandle', L.rear.handle, s.gloss, this.gateIn); add('stop', L.rear.stop, this.stopM, this.gateIn); add('load', L.rear.load, loadMat(), this.gateIn).castShadow = false; add('badge', L.rear.badge, s.letter, this.gateIn); add('badgeG', L.rear.badgeGsr, s.silver, this.gateIn); add('badgeP', L.rear.badgePlate, s.gloss, this.gateIn);
     add('tail', merge([L.rear.tailRed, shade(L.rear.tailSide, () => .62)]), this.tail); add('tailG', L.rear.tailGrey, s.lampGrey); add('tailD', L.rear.tailDark, s.tailDark); add('tailC', L.rear.tailClear, s.prism); add('rbCorner', L.rear.rbGloss, s.gloss); add('rbTitan', L.rear.rbTitan, s.titan); add('rbSens', L.rear.rbSensor, s.black);
     // 小物
-    add('mirror', L.trim.mirror, s.gloss); add('mirrorG', L.trim.mirrorGlass, s.silver); add('mirrorT', L.trim.mirrorTurn, s.clear); add('handle', L.trim.handle, s.gloss); add('stepA', L.trim.stepAccent, s.titan); add('rails', L.trim.rails, s.gloss);
+    add('mirror', L.trim.mirror, s.gloss); add('mirrorG', L.trim.mirrorGlass, s.silver); add('mirrorT', L.trim.mirrorTurn, s.clear); add('handle', L.trim.handle, s.gloss); add('stepA', L.trim.stepAccent, s.titan); add('step', merge([L.trim.step, L.trim.stepPad]), s.resin); add('chinS', L.front.chinS, s.black); add('chinG', L.front.chinG, s.black); add('chinSF', L.front.chinSF, s.resin); add('chinGF', L.front.chinGF, s.resin); add('rails', L.trim.rails, s.rail);
     add('mould', L.mould(false).body, s.gloss); add('mouldW', L.mould(false).body, s.black).visible = false; add('mouldB', new THREE.BufferGeometry(), s.nut).visible = false;
     // 荷台・室内・床下
     add('bed', merge([L.bed.rim, L.bed.post]), P); add('bedIn', L.bed.body, P); add('liner', L.bed.liner, s.liner);
@@ -107,7 +110,7 @@ export class Truck {
   apply(c) {
     const s = shared(), m = this.m, L = this.L, gsr = c.grade === 'GSR', gls = c.grade === 'GLS', blk = c.grade === 'BLACK', p = c.parts || new Set(), has = k => p.has(k);
     this.cfg = c; if (this.plates) this.plateMat.map = this.plates[c.year] || this.plates.after; const col = c.color; if (!this.isX) this.tone(col);
-    m.grille.material = gsr ? this.paint : s.gloss; m.gsrTitan.visible = m.gsrGloss.visible = m.gsrDark.visible = gsr; m.glsPaint.visible = m.glsDark.visible = !gsr;
+    m.grille.material = gsr ? this.paint : s.gloss; m.gsrTitan.visible = m.gsrGloss.visible = m.gsrDark.visible = gsr; m.glsPaint.visible = m.glsDark.visible = m.chinS.visible = m.chinSF.visible = !gsr; m.chinG.visible = m.chinGF.visible = gsr;
     m.mirror.material = gls ? s.chrome : s.gloss; m.handle.material = gls ? s.chrome : s.gloss; m.gateHandle.material = gls ? s.chrome : s.gloss; m.rbCorner.material = gls ? s.silver : s.gloss; m.rbTitan.material = gsr ? s.titan : s.black; m.stepA.material = gsr ? s.titan : gls ? s.silver : s.black; m.badgeG.visible = m.badgeP.visible = gsr;
     m.fogP.material = gls ? s.silver : s.gloss; m.plateB.position.x = gsr ? 0 : -.022; if (m.plateF) m.plateF.position.x = m.plateB.position.x; m.rails.visible = !gls; m.tri.material = gsr ? s.silver : s.silver;
     const wide = has('archWide'); m.mould.visible = gsr && !wide; m.mouldW.visible = m.mouldB.visible = wide; if (wide) { m.mouldW.geometry = L.mould(true).body; m.mouldB.geometry = L.mould(true).bolts; }

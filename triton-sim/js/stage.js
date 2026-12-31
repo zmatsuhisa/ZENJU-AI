@@ -11,17 +11,17 @@ export const VIEWS = { // 方位(0=正面, 90=右横, 180=後ろ), 仰角, 見�
   under: { az: 56, el: 20 }, bar: { az: 132, el: 15, t: [-1.6, 1.4, 0], box: [-2.4, -.7, 1.1, 1.85, .95] }, cab: { az: 58, el: 12, t: [.2, 1.3, 0], box: [-1.1, 1.3, .9, 1.85, .95] },
 };
 
-// ---- 反射に写りこむ部屋 ----
-function makeEnv(renderer, night, tint = '#fff', tk = 0) { // tint: 背景色を壁に tk の割合で混ぜる
-  const es = new THREE.Scene(), k = night ? .16 : 1, add = (w, h, x, y, z, i, c = '#ffffff', at = [0, .7, 0]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(...at); es.add(m); };
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { k: { value: night ? .1 : 1 }, tint: { value: (c => c.lerp(new THREE.Color().setScalar(c.r * .3 + c.g * .59 + c.b * .11), .22))(new THREE.Color(tint)) }, tk: { value: tk } }, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 p; uniform float k, tk; uniform vec3 tint; void main(){ vec3 d = normalize(p); float y = d.y, ax = abs(d.x), up = smoothstep(-.02, .03, y); // 横は暗め、斜め上に大きな面光源、真上は少し落とす
-      float s0 = mix(.3, .48, ax * ax), band = smoothstep(s0, s0 + .2, y), line = smoothstep(s0 + .08, s0 + .2, y) * (1. - smoothstep(s0 + .24, s0 + .42, y)) * (1. - ax * ax); vec3 wall = mix(vec3(.17, .172, .177), vec3(1.55), band) + vec3(1.9) * line; wall = mix(wall, vec3(.95, .95, .96), smoothstep(.76, .97, y));
-      vec3 floorC = mix(vec3(.16, .158, .155), vec3(.045, .044, .043), smoothstep(-.01, -.5, y));
-      wall = mix(wall, wall * tint * 1.5, tk * (1. - band)); floorC = mix(floorC, floorC * tint * 1.4, tk); gl_FragColor = vec4(mix(floorC, wall, up) * k, 1.); }` })); es.add(dome);
-  add(9, .7, 0, 6.2, 2.7, 5 * k); add(9, .7, 0, 6.2, -2.7, 5 * k); // 天井の長い照明2本
-  add(3.2, .8, 6.2, 5.6, 0, 3.6 * k); add(.5, 3.2, 7.5, 2.7, 5.2, 1.5 * k); add(.5, 3.2, 7.5, 2.7, -5.2, 1.5 * k); add(.6, 2.8, -7.5, 2.5, 4.6, 1.5 * k); add(.6, 2.8, -7.5, 2.5, -4.6, 1.5 * k);
-  const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(es, .012).texture; pm.dispose(); return t;
+// ---- 反射に写りこむ部屋（写真スタジオ） ----
+// カメラと一緒に回る（車を回転台に載せて撮るのと同じ）。+x がカメラの方向。tint: 背景色を壁に tk の割合で混ぜる
+function makeEnv(renderer, night, tint = '#fff', tk = 0) {
+  const es = new THREE.Scene(), dome = new THREE.Mesh(new THREE.SphereGeometry(30, 64, 48), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { k: { value: night ? .1 : 1 }, tint: { value: (c => c.lerp(new THREE.Color().setScalar(c.r * .3 + c.g * .59 + c.b * .11), .22))(new THREE.Color(tint)) }, tk: { value: tk } }, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec3 p; uniform float k, tk; uniform vec3 tint; void main(){ vec3 d = normalize(p); float y = d.y, a = abs(atan(d.z, d.x)); // a: カメラの方向からの角度
+      float back = smoothstep(2.2, 2.85, a), s0 = mix(.085, .46, back), on = smoothstep(s0 - .012, s0 + .012, y); // 面光源の下端。車の向こう側では高くする
+      float lit = mix(.34, 1.02, smoothstep(s0, s0 + .3, y)) + .95 * smoothstep(s0 + .14, s0 + .32, y) * (1. - smoothstep(s0 + .36, s0 + .6, y)); lit = mix(lit, .8, smoothstep(.72, .97, y));
+      float bar = (smoothstep(.17, .02, abs(a - 1.12)) + smoothstep(.17, .02, abs(a - 2.05))) * smoothstep(.0, .06, y) * smoothstep(.6, .4, y); // 縦長の照明
+      vec3 dark = mix(vec3(.1, .101, .104), vec3(.045), back); dark = mix(dark, dark * tint * 1.6, tk); vec3 wall = mix(dark, vec3(lit), on) + vec3(.8) * bar;
+      vec3 low = mix(vec3(.23, .228, .224), vec3(.075, .074, .073), smoothstep(-.01, -.45, y)); low = mix(low, low * tint * 1.4, tk); gl_FragColor = vec4(mix(low, wall, smoothstep(-.015, .015, y)) * k, 1.); }` })); es.add(dome);
+  const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(es, .006).texture; pm.dispose(); return t;
 }
 // ---- 接地影（計算で作る絵） ----
 function shadowTex() {
@@ -41,6 +41,7 @@ function drawPlate(c, text) {
   for (const x of [93, 419]) for (const [r, c] of [[11, '#8d9296'], [8.5, '#d3d6d8'], [3.5, '#7b8084']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 32, r, 0, 7); g.fill(); } // 取り付けねじ
 }
 
+const ROT = az => -az; // 部屋の+xをカメラの方向へ向ける
 export class Stage {
   constructor(canvas, { coarse = false, still = false } = {}) {
     this.cv = canvas; this.still = still; this.tick = this.tick.bind(this); this.running = false; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false }); r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.0;
@@ -48,14 +49,14 @@ export class Stage {
     this.envs = new Map(); this.envNight = makeEnv(r, true); this.shTex = shadowTex(); this.spotTex = glowTex((x, y) => Math.pow(clamp(1 - Math.hypot(x, y)), 2.6)); this.poolTex = glowTex((x, y) => { const u = (x + 1) / 2, w = .22 + u * .75; return Math.pow(clamp(1 - Math.abs(y) / w), 1.4) * smooth(0, .12, u) * Math.pow(1 - u, .9); });
     this.cam = new THREE.PerspectiveCamera(26, 1, .1, 90); this.o = { az: 36, el: 7, d: 10, tx: 0, ty: .86, tz: 0, zoom: 1 }; this.view = 'front34'; this.pad = { t: 70, b: 70, l: 10, r: 10 };
     this.plates = { before: plateTex('改良前'), after: plateTex('改良後') }; this.overlay = new THREE.Group(); this.load = new THREE.Group(); this.labels = [];
-    this.side = [0, 1].map(() => { const sc = new THREE.Scene(); const T = new Truck(this.plates); sc.add(T.root); const sun = new THREE.DirectionalLight('#fff6ea', 1.5); sun.position.set(2.6, 7, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -3.3, right: 3.3, top: 2.7, bottom: -2.7, near: 2, far: 13 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .018; sun.shadow.radius = 3; sc.add(sun);
+    this.side = [0, 1].map(() => { const sc = new THREE.Scene(); const T = new Truck(this.plates); sc.add(T.root); const sun = new THREE.DirectionalLight('#fff6ea', 1.5); sun.position.set(2.6, 7, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -3.3, right: 3.3, top: 2.7, bottom: -2.7, near: 2, far: 13 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .018; sun.shadow.radius = 3; sc.add(sun); const fill = new THREE.HemisphereLight('#ffffff', '#c9c4be', .75); sc.add(fill); // 横や下側がつぶれないための、やわらかい補助光
       T.root.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
       const fl = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.6), new THREE.MeshBasicMaterial({ map: this.shTex, color: '#000000', transparent: true, opacity: .62, depthWrite: false, toneMapped: false })); fl.rotation.x = -Math.PI / 2; fl.position.y = .004; fl.renderOrder = -1; sc.add(fl);
       const extra = new THREE.Group(); sc.add(extra);
       const add = (map, color, w, h, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); m.userData.o = o; m.renderOrder = 4; return m; }, glow = [];
       const pool = add(this.poolTex, '#ffe9c4', 9, 6.4, .5); pool.rotation.x = -Math.PI / 2; pool.position.set(6.4, .012, 0); pool.renderOrder = 0; glow.push(pool); sc.add(pool); const back = add(this.spotTex, '#ff2a1c', 3.4, 3, .34); back.rotation.x = -Math.PI / 2; back.position.set(-3.5, .012, 0); back.renderOrder = 0; glow.push(back); sc.add(back);
       for (const z of [.72, -.72]) { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.spotTex, color: '#fff3dc', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); g.scale.setScalar(.8); g.position.set(2.3, .99, z); g.userData.o = .75; glow.push(g); T.car.add(g); }
-      return { sc, T, sun, fl, extra, glow, bg: new THREE.Color('#ddd'), bounce: new THREE.Color('#ddd') }; });
+      return { sc, T, sun, fill, fl, extra, glow, bg: new THREE.Color('#ddd'), bounce: new THREE.Color('#ddd') }; });
     this.split = 0; this.dirty = 2; this.anim = []; this.onframe = []; this.night = 0; this.lightsOn = false; this.gate = 0;
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas.parentElement); this.controls(); this.resize(); this.invalidate();
   }
@@ -76,7 +77,7 @@ export class Stage {
     const { r, w, h, cam, o } = this; const el = o.el * RAD, az = o.az * RAD, d = o.d / o.zoom;
     cam.position.set(o.tx + d * Math.cos(el) * Math.cos(az), o.ty + d * Math.sin(el), o.tz + d * Math.cos(el) * Math.sin(az)); cam.up.set(0, 1, 0); cam.lookAt(o.tx, o.ty, o.tz); cam.aspect = w / h; const P = this.pad; cam.setViewOffset(w, h, (P.r - P.l) / 2, (P.b - P.t) / 2, w, h); cam.updateMatrixWorld();
     const x = Math.round(this.split * w), needSh = r.shadowMap.needsUpdate; r.setViewport(0, 0, w, h); r.setScissorTest(true);
-    const pass = (s, a, b) => { if (b - a < 1) return; r.setScissor(a, 0, b - a, h); r.setClearColor(s.bg, 1); r.clear(); bounce.value.copy(s.bounce); s.extra.add(this.overlay); s.T.car.add(this.load); if (needSh) r.shadowMap.needsUpdate = true; r.render(s.sc, cam); };
+    const pass = (s, a, b) => { if (b - a < 1) return; r.setScissor(a, 0, b - a, h); r.setClearColor(s.bg, 1); r.clear(); bounce.value.copy(s.bounce); s.sc.environmentRotation.y = ROT(az); s.extra.add(this.overlay); s.T.car.add(this.load); if (needSh) r.shadowMap.needsUpdate = true; r.render(s.sc, cam); };
     pass(this.side[0], 0, x); pass(this.side[1], x, w); r.setScissorTest(false); for (const f of this.onframe) f(this);
   }
   // 3D→画面の位置
@@ -114,7 +115,7 @@ export class Stage {
     let e = this.envs.get(hex); if (!e) { e = makeEnv(this.r, false, hex, tk); this.envs.set(hex, e); if (this.envs.size > 4) for (const [k, t] of this.envs) if (k !== hex && this.side.every(s => s.day !== k)) { t.dispose(); this.envs.delete(k); break; } } return e;
   }
   paintBg(i, hex) { const s = this.side[i]; if (s.day !== hex || !s.sc.environment) { s.day = hex; s.sc.environment = this.night > .5 ? this.envNight : this.envDay(hex, s.tk); } s.bg.set(hex); if (this.night) s.bg.lerp(new THREE.Color('#0d0e10'), this.night * .9); s.bounce.copy(s.bg).multiplyScalar(1 - this.night * .5); }
-  setNight(on) { const a = this.night, b = on ? 1 : 0; this.animate(.5, k => { this.night = lerp(a, b, k); this.side.forEach((s, i) => { this.paintBg(i, s.day || '#ddd'); this.glows(s); s.sun.intensity = lerp(1.5, .05, this.night); s.sc.environment = this.night > .5 ? this.envNight : this.envDay(s.day, s.tk); s.sc.environmentIntensity = this.night > .5 ? 1.2 : lerp(1, .4, this.night * 2); }); }, { key: 'night' }); }
+  setNight(on) { const a = this.night, b = on ? 1 : 0; this.animate(.5, k => { this.night = lerp(a, b, k); this.side.forEach((s, i) => { this.paintBg(i, s.day || '#ddd'); this.glows(s); s.sun.intensity = lerp(1.5, .05, this.night); s.fill.intensity = lerp(.75, .05, this.night); s.sc.environment = this.night > .5 ? this.envNight : this.envDay(s.day, s.tk); s.sc.environmentIntensity = this.night > .5 ? 1.2 : lerp(1, .4, this.night * 2); }); }, { key: 'night' }); }
   setLights(on) { this.lightsOn = on; for (const s of this.side) { s.T.lights(on); this.glows(s); } this.invalidate(); }
   glows(s) { const k = this.lightsOn ? lerp(.22, 1, this.night) : 0; for (const g of s.glow) { g.material.opacity = g.userData.o * k; g.visible = k > .01; } }
   setGate(on) { const a = this.gate, b = on ? 1 : 0; this.animate(.8, k => { this.gate = lerp(a, b, k); for (const s of this.side) s.T.openGate(this.gate); }, { key: 'gate', done: () => this.invalidate(true) }); }
