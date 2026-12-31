@@ -14,10 +14,10 @@ export const VIEWS = { // 方位(0=正面, 90=右横, 180=後ろ), 仰角, 見�
 // ---- 反射に写りこむ部屋 ----
 function makeEnv(renderer, night, tint = '#fff', tk = 0) { // tint: 背景色を壁に tk の割合で混ぜる
   const es = new THREE.Scene(), k = night ? .16 : 1, add = (w, h, x, y, z, i, c = '#ffffff', at = [0, .7, 0]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(...at); es.add(m); };
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { k: { value: night ? .1 : 1 }, tint: { value: new THREE.Color(tint) }, tk: { value: tk } }, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(30, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { k: { value: night ? .1 : 1 }, tint: { value: (c => c.lerp(new THREE.Color().setScalar(c.r * .3 + c.g * .59 + c.b * .11), .38))(new THREE.Color(tint)) }, tk: { value: tk } }, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `varying vec3 p; uniform float k, tk; uniform vec3 tint; void main(){ vec3 d = normalize(p); float y = d.y; float up = smoothstep(-.02, .05, y); // 地平線
-      vec3 wall = mix(vec3(.95, .945, .93), vec3(.42, .43, .45), smoothstep(.03, .62, y)); vec3 floorC = mix(vec3(.30, .29, .28), vec3(.10, .097, .095), smoothstep(-.02, -.5, y));
-      wall = mix(wall, wall * tint * 1.25, tk); float side = .72 + .28 * d.x; gl_FragColor = vec4(mix(floorC, wall * side, up) * k, 1.); }` })); es.add(dome);
+      vec3 wall = mix(vec3(.95, .945, .93), vec3(.42, .43, .45), smoothstep(.03, .62, y)); vec3 floorC = mix(vec3(.44, .435, .43), vec3(.17, .168, .165), smoothstep(-.01, -.55, y));
+      wall = mix(wall, wall * tint * 1.25, tk); floorC = mix(floorC, floorC * tint * 1.2, tk * .5); float side = .72 + .28 * d.x; gl_FragColor = vec4(mix(floorC, wall * side, up) * k, 1.); }` })); es.add(dome);
   add(10, 1.5, 0, 6.2, 2.4, 6.5 * k); add(10, 1.5, 0, 6.2, -2.4, 6.5 * k); // 天井の長い照明2本
   add(3.2, 1.0, 6.2, 5.4, 0, 5 * k); add(.7, 3.4, 7.5, 2.6, 5.2, 3.6 * k); add(.7, 3.4, 7.5, 2.6, -5.2, 3.6 * k); add(.8, 3, -7.5, 2.4, 4.6, 3 * k); add(.8, 3, -7.5, 2.4, -4.6, 3 * k);
   const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(es, .012).texture; pm.dispose(); return t;
@@ -37,6 +37,7 @@ function plateTex(text) {
 function drawPlate(c, text) {
   const g = c.getContext('2d'); g.fillStyle = '#f4f5f1'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#17503a'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '700 50px "Zen Kaku Gothic New", sans-serif'; g.fillText('トライトン', 256, 58); g.font = '700 118px "Zen Kaku Gothic New", sans-serif'; g.fillText(text, 256, 158);
+  for (const x of [93, 419]) for (const [r, c] of [[11, '#8d9296'], [8.5, '#d3d6d8'], [3.5, '#7b8084']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 32, r, 0, 7); g.fill(); } // 取り付けねじ
 }
 
 export class Stage {

@@ -1,7 +1,7 @@
 // trim.js — 外まわりの小物（モール・ミラー・取っ手・ステップ・ルーフレール）と荷台の内側、室内
 import * as THREE from '../vendor/three.module.min.js';
-import { curve, lerp, clamp, smooth, poly, both, any, not, grow, smoothPoly, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo, shade } from './mesh.js';
-import { shell, FO, RO, railY, bodyZ } from './body.js';
+import { curve, lerp, clamp, smooth, poly, both, any, not, grow, smoothPoly, outline, band, loft, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo, shade } from './mesh.js';
+import { shell, FO, RO, railY, bodyZ, roofY, hoodRear, hoodY, HANDLES } from './body.js';
 
 // フェンダーモールの外形・段の線（外観図から）
 const FOUT = [[2.003, .54], [2.05, .609], [2.072, .655], [2.057, .819], [2.04, .903], [2.026, .934], [1.982, .991], [1.955, 1.007], [1.915, 1.019], [1.762, 1.043], [1.57, 1.055], [1.348, 1.055], [1.293, 1.054], [1.209, 1.04], [1.177, 1.025], [1.15, 1.001], [1.126, .966], [1.07, .787], [1.047, .655], [1.114, .54], [1.3, .3], [1.9, .3]];
@@ -13,10 +13,10 @@ const RMID = [[-1.105, .6], [-1.081, .679], [-1.08, .705], [-1.105, .834], [-1.1
 // 中心から角度ごとに外端・段・開口の3本の線を求め、それに沿って断面を回す
 function hit(P, cx, cy, a) { const dx = Math.cos(a), dy = Math.sin(a); let best = 0; for (let i = 0; i < P.length; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % P.length], ex = x2 - x1, ey = y2 - y1, d = dx * ey - dy * ex; if (Math.abs(d) < 1e-9) continue; const t = ((x1 - cx) * ey - (y1 - cy) * ex) / d, u = ((x1 - cx) * dy - (y1 - cy) * dx) / d; if (t > 0 && u >= -1e-6 && u <= 1.000001) best = Math.max(best, t); } return best; }
 function moulding(outP, midP, inP, cx, wide, flip) {
-  const cy = .6, W = wide ? .024 : 0, A = cx > 0 ? range(-.095, Math.PI + .09, .062) : range(0, Math.PI - .045, .062), blur = f => A.map((_, i) => (f[Math.max(0, i - 1)] + 2 * f[i] + f[Math.min(A.length - 1, i + 1)]) / 4);
+  const cy = .6, W = wide ? .024 : 0, A = cx > 0 ? range(-.095, Math.PI + .09, .046) : range(0, Math.PI - .045, .046), blur = f => A.map((_, i) => (f[Math.max(0, i - 1)] + 2 * f[i] + f[Math.min(A.length - 1, i + 1)]) / 4);
   const [ro, rm, ri] = [outP, midP, inP].map(P => blur(A.map(a => hit(P, cx, cy, a))));
   // 断面: [外端→段→内端の位置, 厚み, 奥への折り返し]
-  const V = [[0, -.004, 0], [0, .006, 0], [.02, .011, 0], [.35, .019 + W * .5, 0], [.75, .027 + W * .92, 0], [.94, .0305 + W, 0], [1, .031 + W, 0], [1.06, .0285 + W, 0], [1.2, .0255 + W, 0], [1.75, .0275 + W, 0], [1.94, .027 + W, 0], [1.99, .0235 + W, 0], [2, .017 + W, 0], [2, -.03, 0]];
+  const V = [[0, -.006, 0], [.01, .003, 0], [.04, .0092, 0], [.09, .0122, 0], [.35, .019 + W * .5, 0], [.75, .027 + W * .92, 0], [.94, .0305 + W, 0], [1, .031 + W, 0], [1.06, .0285 + W, 0], [1.2, .0255 + W, 0], [1.75, .0275 + W, 0], [1.95, .027 + W, 0], [2.02, .0245 + W, 0], [2.06, .018 + W, 0], [2.075, .008 + W, 0], [2.08, -.055, 0]];
   return skin(A.map((_, i) => i), range(0, V.length - 1, 1), (i, j) => { const [t, h] = V[j], r = t < 1 ? lerp(ro[i], rm[i], t) : lerp(rm[i], ri[i], t - 1), a = A[i], e = Math.min(1, Math.min(i, A.length - 1 - i) / 1.5); const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; return shell(x, y, lerp(-.012, h, e)); }, flip);
 }
 export function mouldings(wide) {
@@ -28,31 +28,31 @@ export function mouldings(wide) {
 
 export function buildTrim() {
   const G = {}, add = (k, ...g) => (G[k] ||= []).push(...g);
-  // ---- ホイールハウス ----
-  const arcF = [[1.095, .3], [1.101, .4], [1.122, .539], [1.173, .687], [1.226, .811], [1.297, .876], [1.396, .9], [1.573, .901], [1.757, .891], [1.866, .859], [1.932, .78], [1.989, .611], [2.03, .431]], arcR = [[-1.07, .3], [-1.074, .473], [-1.099, .643], [-1.136, .781], [-1.206, .891], [-1.321, .941], [-1.452, .953], [-1.747, .952], [-1.87, .899], [-1.908, .846], [-1.979, .613], [-2.017, .416], [-2.03, .25]];
+  // ---- ホイールハウス（たてのすじ入りの樹脂） ----
+  const arcF = [[1.111, .45], [1.122, .539], [1.173, .687], [1.226, .811], [1.297, .876], [1.396, .9], [1.573, .901], [1.757, .891], [1.866, .859], [1.932, .78], [1.989, .611], [2.015, .47]], arcR = [[-1.076, .48], [-1.099, .643], [-1.136, .781], [-1.206, .891], [-1.321, .941], [-1.452, .953], [-1.747, .952], [-1.87, .899], [-1.908, .846], [-1.979, .613], [-2.008, .46]];
   for (const [A0, flip] of [[arcF, true], [arcR, false]]) {
-    const cx = flip ? 1.565 : -1.565, A = A0.map(([x, y]) => [cx + (x - cx) * 1.03, .4 + (y - .4) * 1.035]);
-    const n = A.length, S = skin(A.map((_, i) => i), range(0, 1, .25), (i, v) => { const [x, y] = A[i]; return [x, y + .012 * v, lerp(.914, flip ? .52 : .6, v)]; }, flip); add('house', cut(S, null, { rim: false }));
-    const wall = extrude(A.map(([x, y]) => [cx + (x - cx) * 1.05, .4 + (y - .4) * 1.07]), .01, {}); add('house', at(wall, 0, 0, flip ? .515 : .592));
+    const cx = flip ? 1.565 : -1.565, za = .914, zb = flip ? .52 : .6, n = 15, vs = [0]; for (let i = 0; i < n; i++) vs.push((i + .3) / n, (i + .5) / n, (i + .8) / n, (i + 1) / n);
+    add('house', cut(skin(A0.map((_, i) => i), vs, (i, v) => { const [x, y] = A0[i], q = (vs.indexOf(v) - 1) % 4, k = v < .06 || v > .94 ? 0 : q === 1 || q === 2 ? .0075 : 0, dx = x - cx, dy = y - .4, l = Math.hypot(dx, dy) || 1; const X = cx + dx * 1.03, Y = .4 + dy * 1.035; return [X + dx / l * k, Y + .012 * v + dy / l * k, lerp(Math.min(za, bodyZ(X, Y) - .008), zb, v)]; }, flip), null, { rim: false }));
+    add('house', at(extrude(A0.map(([x, y]) => [cx + (x - cx) * 1.06, .4 + (y - .4) * 1.09]), .01, {}), 0, 0, zb - .006));
   }
-  // ---- 取っ手 ----
-  for (const [hx, hy] of [[.084, 1.133], [-.808, 1.156]]) {
-    const L = .118, path = range(-1, 1, .1).map(t => { const x = hx + t * L, e = 1 - Math.pow(Math.abs(t), 5); return v3(x, hy + .004, bodyZ(x, hy) + .008 + .03 * e); });
-    add('handle', sweep(path, (i, t) => { const k = 1 - .35 * Math.pow(Math.abs(t * 2 - 1), 6); return [[-.007, -.017 * k], [.006, -.02 * k], [.012, -.008 * k], [.011, .013 * k], [.004, .02 * k], [-.008, .017 * k]]; }, { up: v3(0, 1, 0) }));
-    add('handle', at(rbox(.05, .038, .03, .01, 2), hx + (.135) * -1, hy + .003, bodyZ(hx - .13, hy) + .008));
-    const cup = poly(smoothPoly([[hx - .1, hy - .04, .035], [hx + .1, hy - .034, .035], [hx + .1, hy + .03, .03], [hx - .1, hy + .034, .03]]));
-    add('cup', cut(skin(range(hx - .13, hx + .13, .013), range(hy - .06, hy + .06, .01), (s, y) => shell(s, y, .0012)), cup, { rim: false }));
+  // ---- 取っ手（くぼみをまたぐ棒） ----
+  for (const [hx, hy] of HANDLES) {
+    const P = range(-1, 1, .085).map(t => { const x = hx + .003 + t * .1335, e = 1 - Math.abs(t) ** 4.5; return v3(x, hy + .002, bodyZ(x, hy) - .003 + .04 * e); });
+    add('handle', sweep(P, (i, t) => { const u = Math.abs(t * 2 - 1), k = 1 - .3 * u ** 4; return [[-.0065, -.016 * k], [.002, -.0205 * k], [.0085, -.0165 * k], [.0115, -.004 * k], [.0105, .0125 * k], [.004, .0195 * k], [-.0065, .0165 * k]]; }, { up: v3(0, 1, 0) }));
+    add('handle', at(rbox(.036, .036, .02, .009, 2), hx - .1255, hy + .002, bodyZ(hx - .1255, hy) + .0035), at(rbox(.03, .034, .018, .008, 2), hx + .1305, hy + .002, bodyZ(hx + .13, hy) + .0015)); // 両端の台座
   }
-  // ---- ドアミラー ----
-  { const h = new THREE.SphereGeometry(1, 34, 24), p = h.attributes.position; const sq = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
-    for (let i = 0; i < p.count; i++) { let x = sq(p.getX(i), .6), y = sq(p.getY(i), .42), z = sq(p.getZ(i), .46); const u = (z + 1) / 2; // 0=車体側 1=外端
-      const X = .735 + x * (x > 0 ? lerp(.098, .066, u) : .05) - u * .035, Y = 1.378 + y * lerp(.079, .067, u) + u * .004 - (x > 0 ? .012 * (y < 0 ? -1 : 0) * x : 0), Z = .968 + z * .112; p.setXYZ(i, X, Y, Z); }
-    h.computeVertexNormals(); const cutY = 1.327;
-    add('mirror', h);
-    add('mirrorGlass', at(rbox(.006, .118, .176, .02, 3), .6835 - .012, 1.379, .968, 0, .16, 0));
-    add('mirrorTurn', sweep(range(0, 1, .1).map(t => v3(lerp(.832, .752, Math.pow(t, 1.9)) + .004, 1.392, lerp(.965, 1.083, t))), () => [[-.004, -.0065], [.005, -.005], [.005, .005], [-.004, .0065]]));
-    add('mirrorBase', sweep([v3(.79, 1.292, .79), v3(.77, 1.3, .85), v3(.75, 1.309, .92), v3(.745, 1.318, .99)], (i, t) => { const w = lerp(.06, .045, t), q = lerp(.03, .016, t); return [[-w, -q], [-w, q * .6], [w, q * .6], [w, -q]]; }, { up: v3(0, 1, 0) }));
-    add('mirrorBase', extrude(smoothPoly([[.7, 1.262, .01], [.935, 1.27, .02], [.742, 1.43, .02], [.7, 1.43, .01]]), .02, { bevel: .004 }).applyMatrix4(new THREE.Matrix4().makeShear(0, 0, 0, 0, 0, 0)).translate(0, 0, .0)); tiltSail(G.mirrorBase); }
+  // ---- ドアミラー（図面の正面・上面・側面から） ----
+  { const xf = curve([[.838, .775], [.848, .808], [.865, .832], [.89, .845], [.92, .838], [.95, .816], [.98, .787], [1.02, .742], [1.05, .704], [1.07, .668], [1.082, .634]]), xr = z => .706 - Math.max(0, z - .885) * .575 + .045 * smooth(.885, .838, z);
+    const yt = curve([[.838, 1.372], [.844, 1.402], [.856, 1.427], [.878, 1.4435], [.91, 1.449], [.98, 1.4445], [1.03, 1.4365], [1.06, 1.423], [1.074, 1.407], [1.082, 1.388]]), yb = curve([[.838, 1.335], [.848, 1.312], [.868, 1.302], [1.06, 1.304], [1.074, 1.308], [1.082, 1.322]]);
+    const zs = [.838, .8405, .845, .852, .862, .876, .893, .912, .935, .96, .985, 1.01, 1.033, 1.052, 1.066, 1.075, 1.08, 1.082];
+    add('mirror', loft(zs.map(z => { const a = xf(z), b = xr(z), t = yt(z), d = yb(z), w = a - b, h = t - d, k = Math.min(1, h / .14); return smoothPoly([[b, d + .002, .007 * k], [a - .006 * k, d, .014 * k], [a, t - .031 * k, .0085 * k], [a - w * .34, t - .001, w * .3], [b + .002, t - .003, .01 * k]], 4).map(([x, y]) => [x, y, z]); })));
+    // 鏡
+    const gl = extrude(outline([[.893, 1.318, .02], [1.06, 1.319, .016], [1.05, 1.424, .022], [.893, 1.432, .03]]), .004, { bevel: .0012, seg: 1 }), q = gl.attributes.position; for (let i = 0; i < q.count; i++) { const z = q.getX(i), y = q.getY(i), t = q.getZ(i); q.setXYZ(i, xr(z) - t * .87 + .001, y, z - t * .5); } gl.computeVertexNormals(); { const a = gl.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + k]; a[i + k] = a[i + 3 + k]; a[i + 3 + k] = t; } gl.computeVertexNormals(); } add('mirrorGlass', gl);
+    // 方向指示の細い帯
+    const S = (z, y, o) => { const m = (xf(z + .004) - xf(z - .004)) / .008, l = Math.hypot(1, m); return [xf(z) + o / l, y, z - o * m / l]; }, Z = range(.967, 1.0795, .0141); add('mirrorTurn', band([...Z].reverse().map(z => [z, 1.3495 + (z - .967) * .03]), [...Z].reverse().map(z => [z, 1.3645 + (z - .967) * .03]), S, .0016, .004));
+    // 台座と腕（ざらっとした黒）
+    const arm = [[.785, .7, .872, 1.25, 1.318], [.812, .712, .892, 1.2495, 1.3185], [.835, .726, .898, 1.2505, 1.317], [.856, .74, .892, 1.2525, 1.31], [.872, .745, .881, 1.254, 1.3015], [.89, .748, .866, 1.2555, 1.2965], [.912, .742, .848, 1.257, 1.2965], [.935, .7, .826, 1.2585, 1.299], [.96, .674, .802, 1.26, 1.3], [.99, .652, .77, 1.2625, 1.301], [1.02, .634, .735, 1.2655, 1.302], [1.045, .62, .702, 1.27, 1.303], [1.06, .612, .676, 1.276, 1.303], [1.068, .612, .655, 1.284, 1.302]];
+    add('mirrorBase', loft(arm.map(([z, a, b, c, d]) => smoothPoly([[a, c + .004, .012], [b - .004, c, .02], [b, d - .002, .009], [a + .003, d, .007]], 4).map(([x, y]) => [x, y, z])))); }
   // ---- サイドステップ ----
   { const prof = [[-.112, .0], [-.112, .03], [-.1, .037], [.075, .04], [.098, .032], [.103, .012], [.095, -.022], [.06, -.045], [-.06, -.04]];
     const xs = [1.075, 1.03, .985, .94, .9, .87, .5, 0, -.5, -.84, -.875, -.915, -.96, -1.01, -1.06];
@@ -66,31 +66,42 @@ export function buildTrim() {
     const top = [[.462, 1.694], [.4, 1.733], [.33, 1.77], [.25, 1.792], [.1, 1.804], [-.033, 1.811], [-.412, 1.8165], [-.86, 1.814], [-.96, 1.808], [-.995, 1.795], [-1.008, 1.752]], bot = range(-1.0, .46, .08).map(x => [x, roof(x) - .006]);
     const slot = [...range(.2, -.84, .08).map(x => [x, curve([[-.84, 1.785], [-.4, 1.791], [0, 1.788], [.2, 1.777]])(x)]), ...range(-.84, .2, .08).map(x => [x, roof(x) + .008])];
     const g = extrude([...top, ...bot], .04, { bevel: .006, holes: [slot] }), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, p.getZ(i) + .556 - (y - 1.78) * .22 - .012 * smooth(-.3, -1, x) + .014 * smooth(0, .45, x)); } g.computeVertexNormals(); add('rails', g); }
-  // ---- 後ろの泥よけ・前の泥よけ ----
-  add('flap', at(rbox(.012, .3, .25, .005, 1), -2.045, .395, .79, 0, 0, .06), at(rbox(.012, .2, .19, .005, 1), 1.075, .375, .8, 0, 0, -.05));
-  // ---- ワイパー・カウル ----
-  const cowl = skin(range(0, .8, .05), range(0, 1, .2), (z, v) => [lerp(1.29, 1.135, v) - .1 * (z / .75) ** 2, lerp(1.288, 1.318, v) - .02 * smooth(.6, .8, z), z]); add('cowl', cut(cowl, null, { rim: false }));
-  G.solo = [tube([[1.19, 1.322, .1], [1.13, 1.352, .25], [1.09, 1.36, .5], [1.075, 1.357, .66]], .0065, { k: 8 }), tube([[1.2, 1.322, -.52], [1.165, 1.35, -.35], [1.175, 1.352, -.1], [1.185, 1.342, .06]], .0065, { k: 8 }), at(rbox(.05, .028, .034, .008, 2), .345, 1.776, 0), tube([[.35, 1.785, 0], [.235, 1.9, 0]], .0035, { straight: true, k: 8 })];
+  // ---- 泥よけ ----
+  const flap = (path, z0, z1, r0, r1) => { const L = [0]; for (let i = 1; i < path.length; i++) L.push(L[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])); const X = curve(L.map((l, i) => [l, path[i][0]])), Y = curve(L.map((l, i) => [l, path[i][1]])), e = L.at(-1), P = poly(smoothPoly([[0, z0], [e, z0 + .02, r0], [e, z1 - .012, r1], [e * .55, z1], [0, z1]])); for (const f of [false, true]) add('flap', cut(skin(range(0, e, .03), range(z0, z1, .03), (l, z) => [X(l) + (f ? -.006 : 0), Y(l), z], f), (x, y, z, u, v) => Math.min(P(u, v), x < 0 && y > .47 ? bodyZ(x, y) - .012 - z : 1), { depth: .003, r: .0015, step: .03, tol: .001 })); };
+  flap([[1.222, .775], [1.182, .69], [1.15, .58], [1.13, .45], [1.116, .34], [1.108, .262]], .66, .95, .05, .075); flap([[-1.99, .64], [-2.012, .53], [-2.024, .44], [-2.03, .38], [-2.033, .322]], .655, .905, .03, .05);
+  add('flap', cut(skin(range(0, 1, .1), range(.72, .925, .05), (t, z) => [curve([[0, -1.17], [.4, -1.123], [.75, -1.1], [1, -1.09]])(t), lerp(.82, .43, t), z]), null, { rim: false })); // 後輪の前側の内張り
+  for (const [x, y] of [[1.196, .72], [1.153, .59], [1.133, .47], [-1.108, .72], [-1.096, .58]]) add('flap', at(new THREE.CylinderGeometry(.0085, .0095, .006, 12), x + .003 * Math.sign(x), y, x > 0 ? .925 : .9, 0, 0, -Math.PI / 2 + .25));
+  // ---- カウル（ボンネットとガラスの間の黒い樹脂） ----
+  const xg = curve([[0, 1.212], [.25, 1.206], [.45, 1.19], [.57, 1.176], [.68, 1.16], [.722, 1.158]]), cy = (z, v) => { const a = xg(z), b = hoodRear(z) + .02; return lerp(a, b, v); };
+  add('cowl', cut(skin(range(0, .722, .0451), [0, .06, .14, .3, .5, .7, .85, 1], (z, v) => { const x = cy(z, v), yg = roofY(xg(z), z) + .0045, yh = hoodY(hoodRear(z), z) - .032; return [x, v < .1 ? yg - v * .02 : lerp(yg - .002, Math.min(yh, yg - .004), smooth(.1, .75, v)) - .006 * smooth(.1, .3, v), z]; }), null, { rim: false }));
+  for (let i = 0; i < 13; i++) { const z = .03 + i * .045, x = cy(z, .5), y = roofY(xg(z), z) - .004; add('cowl', at(box(.04, .003, .006), x, y - .006, z, 0, -.18 * z, -.1)); } // 空気取り入れ口の桟
+  // ---- ワイパー（運転席は右） ----
+  const on = (x, z, h) => v3(x, roofY(x, z) + h, z), wipe = (P, h) => new THREE.CatmullRomCurve3(P.map(([x, z, d = h]) => on(x, z, d))).getPoints(14), nrm = v3(.62, .78, 0);
+  const blade = P => sweep(wipe(P, .012), (i, t) => { const e = 1 - .45 * Math.abs(t * 2 - 1) ** 3; return [[-.0045, -.011], [-.0085, -.002], [-.006, .0055 * e], [0, .0085 * e], [.006, .0055 * e], [.0085, -.002], [.0045, -.011]]; }, { up: nrm }), armS = P => sweep(wipe(P, .024), (i, t) => { const w = lerp(.0105, .006, t); return [[-w, -.004], [-w * .7, .004], [w * .7, .004], [w, -.004]]; }, { up: nrm });
+  G.solo = [blade([[1.157, .425], [1.168, .12], [1.177, -.19]]), blade([[1.172, -.215], [1.128, -.46], [1.073, -.708]]), armS([[1.202, .655, .008], [1.2, .5, .012], [1.193, .3, .02], [1.171, .13, .024]]), armS([[1.258, .125, .004], [1.243, .02, .012], [1.212, -.19, .02], [1.13, -.455, .024]])];
+  for (const [x, z, a] of [[1.169, .125, 0], [1.129, -.455, .2]]) G.solo.push(at(rbox(.024, .016, .066, .005, 2), ...on(x, z, .021).toArray(), 0, a, -.66)); for (const [x, z] of [[1.202, .665], [1.258, .135]]) G.solo.push(at(rbox(.034, .022, .055, .009, 2), ...on(x, z, .006).toArray(), 0, 0, -.4));
+  // ---- アンテナ ----
+  G.solo.push(at(rbox(.058, .026, .032, .012, 3), .345, 1.777, 0, 0, 0, -.12), tube([[.352, 1.787, 0], [.24, 1.897, 0]], .0034, { straight: true, k: 8 }), tube([[.352, 1.787, 0], [.33, 1.8085, 0]], .0058, { straight: true, k: 8 }));
   for (const k of Object.keys(G)) G[k] = k === 'solo' ? merge(G[k]) : pair(merge(G[k]));
   return G;
 }
-function tiltSail(list) { const g = list[list.length - 1], p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, p.getZ(i) + (y < 1.32 ? .805 + (1.32 - y) * .4 : .805 - (y - 1.32) * .33) - .008); } g.computeVertexNormals(); }
-
 // ================= 荷台の内側 =================
+const WELL_P = outline([[-1.115, .8, 0], [-1.15, .93], [-1.185, .985], [-1.25, 1.022], [-1.35, 1.035], [-1.78, 1.035], [-1.88, 1.022], [-1.945, .985], [-1.98, .93], [-2.015, .8, 0]], 3), wellTop = curve([...WELL_P].sort((a, b) => a[0] - b[0]));
 export const BED = { x0: -1.2, x1: -2.655, z: .7625, zw: .5625, y: .828, rail: 1.345 };
 export function buildBed() {
-  const G = { body: [], liner: [] };
-  for (const [k, e, amp, n] of [['body', 0, .006, 26], ['liner', .007, .006, 34]]) {
-    const y = BED.y + (k === 'liner' ? .004 : -.006), zi = BED.z - e, A = G[k];
-    A.push(cut(skin([...range(BED.x0, BED.x1, .06)], range(0, zi, .0145), (x, z) => [x, y + amp * smooth(-.35, .35, Math.cos(z * Math.PI * 2 / .115)), z]), (x, q, z) => Math.max(BED.zw - e - z, x + 1.09, -2.03 - x) + .0001, { rim: false }));
-    A.push(cut(skin(range(BED.x0 + .02, BED.x1 - .02, .0163), range(y - .01, k === 'liner' ? 1.33 : 1.342, .06), (x, q) => [x, q, zi + .012 * smooth(-.2, .2, Math.cos(x * Math.PI * 2 / .13)) * smooth(1.32, 1.27, q)]), null, { rim: false }));
-    A.push(cut(skin(range(0, zi + .02, .0163), range(y - .01, k === 'liner' ? 1.318 : 1.335, .06), (z, q) => [BED.x0 - e + .012 * smooth(-.2, .2, Math.cos(z * Math.PI * 2 / .13)) * smooth(1.32, 1.27, q), q, z]), null, { rim: false }));
-    const well = [[-1.115, y - .02], [-1.15, .93], [-1.185, .985], [-1.25, 1.02], [-1.34, 1.035], [-1.79, 1.035], [-1.88, 1.02], [-1.945, .985], [-1.98, .93], [-2.015, y - .02]].map(([a, b]) => [a, b + e]); // タイヤハウスの張り出し
-    A.push(cut(skin(well.map((_, i) => i), [0, 1], (i, v) => [well[i][0], well[i][1], lerp(BED.zw - e, .78, v)]), null, { rim: false }), at(extrude(well, .012, { bevel: .003 }), 0, 0, BED.zw - e - .004));
+  const G = { body: [], liner: [] }, rib = (t, p) => smooth(-.3, .3, Math.cos(t * Math.PI * 2 / p));
+  for (const [k, e] of [['body', 0], ['liner', .007]]) { // 波板。すじは端の手前で平らに戻し、床・壁・タイヤハウスの継ぎ目をまっすぐにする
+    const yf = BED.y + (e ? .004 : -.006), zi = BED.z - e, xa = BED.x0 - e, x1 = BED.x1, top = e ? 1.3305 : 1.345, A = G[k], put = S => A.push(cut(S, null, { rim: false })), M = [0, 0, 1, 1, 0, 0], row = (b, i) => [b - .014, b, b + .03, 1.282, 1.31, top][i];
+    const xs = [xa + .016, xa, xa - .012, xa - .045, -1.6, -2.1, x1 + .045, x1 + .012, x1], fx = [0, 0, 0, 1, 1, 1, 1, 0, 0];
+    put(skin(xs, [...range(0, .5175, .0144), .53, .545, .66, zi + .016], (x, z) => [x, yf + .006 * rib(z, .115) * fx[xs.indexOf(x)] * (z < .52 ? 1 : 0), z]));
+    put(skin(range(xa + .016, x1, .0163), [0, 1, 2, 3, 4, 5, 6], (x, i) => { const b = x > -2.015 && x < -1.115 ? Math.max(yf, wellTop(x) + e) : yf; return i > 5 ? [x, top, zi + .06] : [x, row(b, i), zi + .012 * rib(x, .13) * M[i]]; }));
+    put(skin(range(0, zi + .016, .0163), [0, 1, 2, 3, 4, 5], (z, i) => [xa + .012 * rib(z, .13) * M[i], row(yf, i), z]));
+    const well = WELL_P.map(([a, b]) => [a, b + e]); put(skin(well.map((_, i) => i), [0, 1], (i, v) => [well[i][0], well[i][1], lerp(BED.zw - e + .006, .782, v)])); A.push(at(extrude(well, .024, { bevel: .008, seg: 3 }), 0, 0, BED.zw - e - .002)); // タイヤハウスの張り出し
+    if (e) A.push(at(rbox(1.44, .012, .011, .004, 1), -1.928, 1.3305, zi - .002), at(rbox(.011, .012, .776, .004, 1), xa + .002, 1.3305, .374)); // 上のふち
   }
   G.rim = [at(rbox(.045, .024, 1.62, .01, 2), BED.x0 + .02, 1.334, 0)];
-  G.hook = []; for (const s of [1, -1]) for (const x of [-1.35, -2.5]) G.hook.push(tube([[x + .035, .9, s * .752], [x + .03, .9, s * .72], [x - .03, .9, s * .72], [x - .035, .9, s * .752]], .006, { k: 8, seg: 16 }));
-  G.post = [at(rbox(.09, .52, .06, .01, 1), -2.628, 1.06, .735)];
+  G.hook = []; for (const s of [1, -1]) for (const [x, y] of [[-1.29, 1.17], [-2.5, .93]]) G.hook.push(tube([[x + .035, y, s * .752], [x + .03, y, s * .72], [x - .03, y, s * .72], [x - .035, y, s * .752]], .006, { k: 8, seg: 16 }));
+  { const g = extrude(smoothPoly([[-2.583, .795], [-2.594, .745, .012], [-2.606, .7225, .012], [-2.652, .7215, .006], [-2.658, .7035, .004], [-2.692, .7035, .003], [-2.688, .748], [-2.668, .782], [-2.63, .795]], 4), .516, { bevel: .003, seg: 1 }).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -p.getZ(i)); { const a = p.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + k]; a[i + k] = a[i + 3 + k]; a[i + 3 + k] = t; } } g.computeVertexNormals(); G.post = [at(g, 0, .829, 0)]; } // あおりの両わきの柱
   G.body = pair(merge(G.body)); G.liner = pair(merge(G.liner)); G.rim = merge(G.rim); G.hook = merge(G.hook); G.post = pair(merge(G.post));
   return G;
 }

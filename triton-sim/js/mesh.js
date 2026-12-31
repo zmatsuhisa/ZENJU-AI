@@ -32,21 +32,21 @@ export function poly(pts, r = 0) {
   const n = pts.length;
   let area = 0;
   for (let i = 0; i < n; i++) { const a = pts[i], b = pts[(i + 1) % n]; area += a[0] * b[1] - b[0] * a[1]; }
-  const P = area < 0 ? [...pts].reverse() : pts;
-  const Q = r ? insetPoly(P, r) : P;
+  const P = area < 0 ? [...pts].reverse() : pts, Q = r ? insetPoly(P, r) : P;
+  const X = new Float64Array(n), Y = new Float64Array(n), U = new Float64Array(n), V = new Float64Array(n), K = new Float64Array(n); // 何万回も呼ぶので先に計算しておく
+  for (let i = 0; i < n; i++) { const a = Q[i], b = Q[(i + 1) % n]; X[i] = a[0]; Y[i] = a[1]; U[i] = b[0] - a[0]; V[i] = b[1] - a[1]; K[i] = 1 / (U[i] * U[i] + V[i] * V[i] || 1e-12); }
   return (x, y) => {
     let best = 1e9, inside = false;
-    for (let i = 0, j = n - 1; i < n; j = i++) {
-      const [ax, ay] = Q[j], [bx, by] = Q[i], ex = bx - ax, ey = by - ay, wx = x - ax, wy = y - ay;
-      const t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey || 1e-12)), dx = wx - ex * t, dy = wy - ey * t;
-      best = Math.min(best, dx * dx + dy * dy);
-      if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside;
+    for (let i = 0; i < n; i++) {
+      const wx = x - X[i], wy = y - Y[i], ex = U[i], ey = V[i]; let t = (wx * ex + wy * ey) * K[i]; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const dx = wx - ex * t, dy = wy - ey * t, d = dx * dx + dy * dy; if (d < best) best = d;
+      if (wy < 0 !== wy - ey < 0 && wx < ex * wy / ey) inside = !inside;
     }
     const d = Math.sqrt(best);
     return (inside ? d : -d) + r;
   };
 }
-function insetPoly(P, r) { // 反時計回りの多角形を内側へrだけ縮める
+export function insetPoly(P, r) { // 反時計回りの多角形を内側へrだけ縮める
   const n = P.length, out = [];
   for (let i = 0; i < n; i++) {
     const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n];
@@ -58,10 +58,13 @@ function insetPoly(P, r) { // 反時計回りの多角形を内側へrだけ縮�
 }
 const nrm2 = (x, y) => { const l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
 export const circ = (cx, cy, r) => (x, y) => r - Math.hypot(x - cx, y - cy);
-export const both = (...f) => (x, y, z) => Math.min(...f.map(g => g(x, y, z)));
-export const any = (...f) => (x, y, z) => Math.max(...f.map(g => g(x, y, z)));
-export const not = f => (x, y, z) => -f(x, y, z);
-export const grow = (f, d) => (x, y, z) => f(x, y, z) + d;
+// 輪郭の関数は (x,y,z,u,v) を受け取る。u,v は外皮のパラメータ（車体なら道のりと高さ）
+export const both = (...f) => (x, y, z, u, v) => { let m = 1e9; for (const g of f) { const d = g(x, y, z, u, v); if (d < m) m = d; } return m; };
+export const any = (...f) => (x, y, z, u, v) => { let m = -1e9; for (const g of f) { const d = g(x, y, z, u, v); if (d > m) m = d; } return m; };
+export const not = f => (x, y, z, u, v) => -f(x, y, z, u, v);
+export const grow = (f, d) => (x, y, z, u, v) => f(x, y, z, u, v) + d;
+export const uv = f => (x, y, z, u, v) => f(u, v); // 外皮のパラメータ上の輪郭
+export const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; }; // 角をなめらかにつなぐ最小値
 
 // 曲線つき輪郭: 'M'なしで点列を与え、[x,y,'c'] の点は曲線の途中点として丸める
 export function smoothPoly(pts, seg = 6) {
@@ -92,67 +95,112 @@ export function skin(us, vs, f, flip = false) {
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1, k = (i * nv + j) * 3;
     N[k] = s * nx / l; N[k + 1] = s * ny / l; N[k + 2] = s * nz / l;
   }
-  return { nu, nv, P, N, flip };
+  return { nu, nv, P, N, flip, us, vs };
 }
 export const detail = { q: 1 }; // 1より大きいと粗く軽くなる（スマホ用）
 export const range = (a, b, step) => { if (step < .03) step *= detail.q; const n = Math.max(1, Math.round(Math.abs(b - a) / step)); return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
 
-// 外皮を輪郭 sd(x,y,z)>=0 で切り抜く。 r: 縁の丸み, depth: 縁の折り返しの深さ, lift: 法線方向への持ち上げ
-export function cut(S, sd, { r = .002, depth = .018, lift = 0, rim = true } = {}) {
-  const { nu, nv, P, N, flip } = S, M = nu * nv, D = new Float32Array(M);
-  for (let k = 0; k < M; k++) D[k] = sd ? sd(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]) : 1;
-  const pos = [], nor = [], idx = [], ao = [], vmap = new Int32Array(M).fill(-1), emap = new Map(), edge = [];
-  const V = k => {
-    if (vmap[k] < 0) { vmap[k] = pos.length / 3; const a = k * 3; pos.push(P[a] + N[a] * lift, P[a + 1] + N[a + 1] * lift, P[a + 2] + N[a + 2] * lift); nor.push(N[a], N[a + 1], N[a + 2]); }
-    return vmap[k];
+// 外皮を輪郭 sd(x,y,z)>=0 で切り抜く。境目のます目だけ細かく割るので、角や斜めの縁もなめらかに出る。
+// dir: 縁を折り返す向き（省略すると面の裏側へ）, r: 縁の丸み, depth: 縁の折り返しの深さ, lift: 法線方向への持ち上げ, step: 角の細かさ(m), tol: 直線からのずれの許し(m), join: 真を返す所は折り返しなし(部品のつなぎ目)
+export function cut(S, sd, { r = .002, depth = .018, lift = 0, rim = true, step = .005, tol = .0003, join = null, dir = null } = {}) {
+  const { nu, nv, P, N, flip, us, vs } = S, D = new Float32Array(nu * nv);
+  for (let k = 0; k < nu * nv; k++) D[k] = sd ? sd(P[k * 3], P[k * 3 + 1], P[k * 3 + 2], us[k / nv | 0], vs[k % nv]) : 1;
+  // 列・行ごとの大きさと分割数
+  const gap = (a, b) => Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]), fine = step * detail.q, div = l => sd ? clamp(Math.ceil(l / fine - .15), 1, 7) : 1;
+  const lu = [], lv = [], ku = [], kv = [], U = [0], W = [0];
+  for (let i = 0; i < nu - 1; i++) { let m = 0; for (let j = 0; j < nv; j += Math.max(1, nv >> 3)) m = Math.max(m, gap(i * nv + j, i * nv + nv + j)); lu.push(m); ku.push(div(m)); U.push(U[i] + ku[i]); }
+  for (let j = 0; j < nv - 1; j++) { let m = 0; for (let i = 0; i < nu; i += Math.max(1, nu >> 3)) m = Math.max(m, gap(i * nv + j, i * nv + j + 1)); lv.push(m); kv.push(div(m)); W.push(W[j] + kv[j]); }
+  const MV = W[nv - 1] + 1, pts = new Map(); let count = 0;
+  const pt = (i, j, a, b) => { // 細かい格子の点（ます目の中は双線形で補う）
+    const key = (U[i] + a) * MV + W[j] + b; let p = pts.get(key); if (p) return p;
+    const s = a / ku[i], t = b / kv[j], A = (i * nv + j) * 3, B = A + nv * 3, C = B + 3, E = A + 3, w = (1 - s) * (1 - t), x = s * (1 - t), y = s * t, z = (1 - s) * t, f = (Q, k) => w * Q[A + k] + x * Q[B + k] + y * Q[C + k] + z * Q[E + k];
+    let nx = f(N, 0), ny = f(N, 1), nz = f(N, 2); const l = Math.hypot(nx, ny, nz) || 1; p = { x: f(P, 0), y: f(P, 1), z: f(P, 2), nx: nx / l, ny: ny / l, nz: nz / l, n: count++, v: -1, d: 0, s: lerp(us[i], us[i + 1], s), t: lerp(vs[j], vs[j + 1], t) };
+    p.d = !sd ? 1 : w === 1 ? D[A / 3] : x === 1 ? D[B / 3] : y === 1 ? D[C / 3] : z === 1 ? D[E / 3] : sd(p.x, p.y, p.z, p.s, p.t); pts.set(key, p); return p;
   };
-  const E = (a, b) => {
-    const key = a < b ? a * M + b : b * M + a; let e = emap.get(key);
-    if (e === undefined) {
-      const t = D[a] / (D[a] - D[b]), i = a * 3, j = b * 3;
-      let nx = lerp(N[i], N[j], t), ny = lerp(N[i + 1], N[j + 1], t), nz = lerp(N[i + 2], N[j + 2], t); const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-      e = pos.length / 3; pos.push(lerp(P[i], P[j], t) + nx * lift, lerp(P[i + 1], P[j + 1], t) + ny * lift, lerp(P[i + 2], P[j + 2], t) + nz * lift); nor.push(nx, ny, nz); emap.set(key, e);
-    }
-    return e;
+  const pos = [], nor = [], idx = [], ao = [], emap = new Map(), edge = [], put = p => { pos.push(p.x + p.nx * lift, p.y + p.ny * lift, p.z + p.nz * lift); nor.push(p.nx, p.ny, p.nz); return pos.length / 3 - 1; }, V = p => p.v < 0 ? p.v = put(p) : p.v;
+  const at_ = (p, q, t) => sd(lerp(p.x, q.x, t), lerp(p.y, q.y, t), lerp(p.z, q.z, t), lerp(p.s, q.s, t), lerp(p.t, q.t, t));
+  const mid = (p, q, t) => { const nx = lerp(p.nx, q.nx, t), ny = lerp(p.ny, q.ny, t), nz = lerp(p.nz, q.nz, t), l = Math.hypot(nx, ny, nz) || 1; return { x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), z: lerp(p.z, q.z, t), nx: nx / l, ny: ny / l, nz: nz / l }; };
+  const E = (p, q) => { // 輪郭と交わる点（はさみうちで正確に求める）
+    if (p.n > q.n) [p, q] = [q, p]; const key = p.n * 67108864 + q.n; let e = emap.get(key); if (e !== undefined) return e;
+    let a = 0, b = 1, da = p.d, db = q.d, t = da / (da - db); for (let k = 0; k < 3; k++) { const d = at_(p, q, t); if (Math.abs(d) < 1e-5) break; if (d >= 0 === da >= 0) { a = t; da = d; } else { b = t; db = d; } t = a + (b - a) * clamp(da / (da - db), .04, .96); }
+    e = put(mid(p, q, t)); emap.set(key, e); return e;
   };
   const tri = (a, b, c) => {
-    const s = [a, b, c], q = []; let cutE = [];
-    for (let i = 0; i < 3; i++) {
-      const p = s[i], n = s[(i + 1) % 3], ip = D[p] >= 0, inn = D[n] >= 0;
-      if (ip) q.push(V(p));
-      if (ip !== inn) { const e = E(p, n); q.push(e); cutE.push([e, ip]); }
-    }
-    if (q.length < 3) return;
-    for (let i = 1; i + 1 < q.length; i++) idx.push(q[0], q[i], q[i + 1]);
-    if (cutE.length === 2) { const [x, y] = cutE; edge.push(x[1] ? [x[0], y[0]] : [y[0], x[0]]); } // 切り口の線分（内側が左）
+    const s = [a, b, c], q = [], ce = [];
+    for (let i = 0; i < 3; i++) { const p = s[i], n = s[(i + 1) % 3], ip = p.d >= 0; if (ip) q.push(V(p)); if (ip !== n.d >= 0) { const e = E(p, n); q.push(e); ce.push([e, ip]); } }
+    if (q.length < 3) return; for (let i = 1; i + 1 < q.length; i++) idx.push(q[0], q[i], q[i + 1]);
+    if (ce.length === 2) edge.push(ce[0][1] ? [ce[0][0], ce[1][0]] : [ce[1][0], ce[0][0]]); // 切り口の線分（内側が左）
   };
+  // ます目の仕分け 0:外 1:全部 2:細かく割る 3:まっすぐ1本で切れる
+  const kind = new Uint8Array((nu - 1) * (nv - 1)), K = (i, j) => i < 0 || j < 0 || i >= nu - 1 || j >= nv - 1 ? 0 : kind[i * (nv - 1) + j];
+  const sort = (i, j) => {
+    const n = ku[i], m = kv[j]; let some = false, all = true; for (let p = 0; p <= n; p++) for (let q = 0; q <= m; q++) if (pt(i, j, p, q).d >= 0) some = true; else all = false;
+    if (all) return 1; if (!some) return 0; const c = [pt(i, j, 0, 0), pt(i, j, n, 0), pt(i, j, n, m), pt(i, j, 0, m)], e = [];
+    for (let k = 0; k < 4; k++) { const p = c[k], q = c[(k + 1) % 4]; if (p.d >= 0 !== q.d >= 0) { let a = 0, b = 1, da = p.d, db = q.d, t = da / (da - db); for (let h = 0; h < 2; h++) { const d = at_(p, q, t); if (d >= 0 === da >= 0) { a = t; da = d; } else { b = t; db = d; } t = a + (b - a) * clamp(da / (da - db), .04, .96); } e.push({ x: lerp(p.x, q.x, t), y: lerp(p.y, q.y, t), z: lerp(p.z, q.z, t), s: lerp(p.s, q.s, t), t: lerp(p.t, q.t, t) }); } }
+    if (e.length !== 2) return 2; for (const t of [.25, .5, .75]) if (Math.abs(at_(e[0], e[1], t)) > tol) return 2; // 直線からのずれ
+    for (const [x, y] of [[0, 1], [1, 2], [3, 2], [0, 3]]) { const g = x === 0 && y === 1 || x === 3 ? n : m; let f = 0, last = c[x].d >= 0; for (let k = 1; k <= g; k++) { const q = x === 0 && y === 1 ? pt(i, j, k, 0) : x === 3 ? pt(i, j, k, m) : x === 1 ? pt(i, j, n, k) : pt(i, j, 0, k), h = q.d >= 0; if (h !== last) f++; last = h; } if (f > 1) return 2; } return 3;
+  };
+  for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nv - 1; j++) { const a = i * nv + j, d0 = D[a], d1 = D[a + nv], d2 = D[a + nv + 1], d3 = D[a + 1], m = 1.3 * Math.hypot(lu[i], lv[j]); kind[i * (nv - 1) + j] = Math.min(d0, d1, d2, d3) >= m ? 1 : Math.max(d0, d1, d2, d3) <= -m ? 0 : sort(i, j); }
   for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nv - 1; j++) {
-    const a = i * nv + j, b = a + nv, c = b + 1, d = a + 1;
-    if (D[a] < 0 && D[b] < 0 && D[c] < 0 && D[d] < 0) continue;
-    if (flip) { tri(a, c, b); tri(a, d, c); } else { tri(a, b, c); tri(a, c, d); }
+    const c = K(i, j), n = ku[i], m = kv[j]; if (!c) continue;
+    if (c === 2) { for (let a = 0; a < n; a++) for (let b = 0; b < m; b++) { const p = pt(i, j, a, b), q = pt(i, j, a + 1, b), s = pt(i, j, a + 1, b + 1), t = pt(i, j, a, b + 1); if (flip) { tri(p, s, q); tri(p, t, s); } else { tri(p, q, s); tri(p, s, t); } } continue; }
+    const L = [], side = (on, k, f) => { for (let a = 0; a < (on && k > 1 ? k : 1); a++) L.push(f(a)); }; // 隣が細かい辺は点を合わせてすき間を防ぐ
+    side(K(i, j - 1) === 2, n, a => pt(i, j, a, 0)); side(K(i + 1, j) === 2, m, a => pt(i, j, n, a)); side(K(i, j + 1) === 2, n, a => pt(i, j, n - a, m)); side(K(i - 1, j) === 2, m, a => pt(i, j, 0, m - a)); if (flip) L.reverse();
+    if (c === 1) { if (L.length === 4) { const [p, q, s, t] = L.map(V); if (flip) idx.push(q, s, t, q, t, p); else idx.push(p, q, s, p, s, t); continue; } const o = put(mid(mid(pt(i, j, 0, 0), pt(i, j, n, 0), .5), mid(pt(i, j, 0, m), pt(i, j, n, m), .5), .5)); for (let k = 0; k < L.length; k++) idx.push(o, V(L[k]), V(L[(k + 1) % L.length])); continue; }
+    const q = [], ce = []; for (let k = 0; k < L.length; k++) { const p = L[k], r = L[(k + 1) % L.length], ip = p.d >= 0; if (ip) q.push(V(p)); if (ip !== r.d >= 0) { const e = E(p, r); ce.push([e, ip, q.length]); q.push(e); } }
+    if (ce.length !== 2) continue; const h = ce[0][2]; for (let k = 1; k + 1 < q.length; k++) idx.push(q[h], q[(h + k) % q.length], q[(h + k + 1) % q.length]); edge.push(ce[0][1] ? [ce[0][0], ce[1][0]] : [ce[1][0], ce[0][0]]);
   }
   if (rim && edge.length) { // 縁の折り返し
     const T = new Map(), acc = (v, x, y, z) => { const t = T.get(v) || [0, 0, 0]; t[0] += x; t[1] += y; t[2] += z; T.set(v, t); };
+    const list = join ? edge.filter(e => !e.every(v => join(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]))) : edge;
     for (const [a, b] of edge) {
       const i = a * 3, j = b * 3, ex = pos[j] - pos[i], ey = pos[j + 1] - pos[i + 1], ez = pos[j + 2] - pos[i + 2];
       const nx = nor[i], ny = nor[i + 1], nz = nor[i + 2], tx = ey * nz - ez * ny, ty = ez * nx - ex * nz, tz = ex * ny - ey * nx;
       acc(a, tx, ty, tz); acc(b, tx, ty, tz);
     }
-    const ring = new Map();
-    for (const [v, t] of T) {
-      const l = Math.hypot(...t) || 1, tx = t[0] / l, ty = t[1] / l, tz = t[2] / l, i = v * 3, px = pos[i], py = pos[i + 1], pz = pos[i + 2], nx = nor[i], ny = nor[i + 1], nz = nor[i + 2], b = pos.length / 3, h = Math.SQRT1_2;
+    const ring = new Map(), get = v => {
+      if (ring.has(v)) return ring.get(v);
+      const t = T.get(v), l = Math.hypot(...t) || 1, tx = t[0] / l, ty = t[1] / l, tz = t[2] / l, i = v * 3, px = pos[i], py = pos[i + 1], pz = pos[i + 2], nx = nor[i], ny = nor[i + 1], nz = nor[i + 2], b = pos.length / 3, h = Math.SQRT1_2;
       pos.push(px + tx * r * .7 - nx * r * .3, py + ty * r * .7 - ny * r * .3, pz + tz * r * .7 - nz * r * .3); nor.push((nx + tx) * h, (ny + ty) * h, (nz + tz) * h);
       pos.push(px + tx * r - nx * r, py + ty * r - ny * r, pz + tz * r - nz * r); nor.push(tx, ty, tz); ao.push([b, .8], [b + 1, .4], [b + 2, .02]);
-      pos.push(px + tx * r - nx * depth, py + ty * r - ny * depth, pz + tz * r - nz * depth); nor.push(tx, ty, tz);
-      ring.set(v, b);
-    }
-    for (const [a, b] of edge) {
-      const A = [a, ring.get(a), ring.get(a) + 1, ring.get(a) + 2], B = [b, ring.get(b), ring.get(b) + 1, ring.get(b) + 2];
+      if (dir) pos.push(px + tx * r + dir[0] * depth, py + ty * r + dir[1] * depth, pz + tz * r + dir[2] * depth); else pos.push(px + tx * r - nx * depth, py + ty * r - ny * depth, pz + tz * r - nz * depth); nor.push(tx, ty, tz);
+      ring.set(v, b); return b;
+    };
+    for (const [a, b] of list) {
+      const p = get(a), q = get(b), A = [a, p, p + 1, p + 2], B = [b, q, q + 1, q + 2];
       for (let k = 0; k < 3; k++) idx.push(A[k], A[k + 1], B[k + 1], A[k], B[k + 1], B[k]);
     }
   }
   const g = geo(pos, nor, idx), A = g.attributes.ao.array; for (const [i, a] of ao) A[i] = a;
   return g;
+}
+
+// なめらかな輪郭: [x,y]は曲線が通る点、[x,y,r]は半径rの角（0なら尖ったまま）。閉じた点列を返す
+export function outline(pts, seg = 7) {
+  const s = pts.findIndex(p => p[2] !== undefined), cr = (q, closed) => { const c = new THREE.CatmullRomCurve3(q.map(p => v3(p[0], p[1], 0)), closed, 'centripetal').getPoints((q.length - (closed ? 0 : 1)) * seg).map(p => [p.x, p.y]); if (closed) c.pop(); return c; };
+  if (s < 0) return cr(pts, true);
+  const R = [...pts.slice(s), ...pts.slice(0, s), pts[s]], runs = []; let run = [R[0]]; for (let i = 1; i < R.length; i++) { run.push(R[i]); if (R[i][2] !== undefined) { runs.push(run); run = [R[i]]; } }
+  const L = runs.map(q => q.length === 2 ? q.map(p => [p[0], p[1]]) : cr(q, false)), size = q => { let l = 0; for (let i = 1; i < q.length; i++) l += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); return l; }, len = L.map(size);
+  const trim = (q, k) => { const o = [...q]; while (o.length > 1 && k > 0) { const a = o[o.length - 1], b = o[o.length - 2], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d > k) { o[o.length - 1] = [lerp(a[0], b[0], k / d), lerp(a[1], b[1], k / d)]; break; } o.pop(); k -= d; } return o; }; // 終わりからkだけ短くする
+  const cor = runs.map((q, i) => { const r = q[q.length - 1][2], j = (i + 1) % L.length; return Math.min(r, len[i] * .48, len[j] * .48); }), out = [];
+  for (let i = 0; i < L.length; i++) {
+    const k0 = cor[(i + L.length - 1) % L.length], k1 = cor[i]; let q = L[i]; if (k0) q = trim([...q].reverse(), k0).reverse(); if (k1) q = trim(q, k1); out.push(...(k1 ? q : q.slice(0, -1)));
+    if (k1) { const c = L[i][L[i].length - 1], nx = L[(i + 1) % L.length], a = q[q.length - 1], b = trim([...nx].reverse(), k1).pop(); for (let t = 1; t < 6; t++) { const u = t / 6, w = 1 - u; out.push([w * w * a[0] + 2 * w * u * c[0] + u * u * b[0], w * w * a[1] + 2 * w * u * c[1] + u * u * b[1]]); } }
+  }
+  return out;
+}
+
+// 外皮の上に置く細い帯（灯火の線や縁取り）。R,L=進む向きの右と左の縁(同じ数の点), f(u,v,off)->点, top=表面の高さ, th=厚み
+export function band(R, L, f, top, th, { closed = false, seg = .014, deep = .5 } = {}) {
+  const U = [], n = R.length, H = [-th, 0, 0, 0, 0, -th];
+  for (let i = 0; i < (closed ? n : n - 1); i++) { const a = R[i], b = R[(i + 1) % n], c = L[i], d = L[(i + 1) % n], k = Math.max(1, Math.ceil(Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(d[0] - c[0], d[1] - c[1])) / seg)); for (let j = 0; j < k; j++) { const t = j / k; U.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(c[0], d[0], t), lerp(c[1], d[1], t)]); } }
+  const e = closed ? 0 : n - 1; U.push([R[e][0], R[e][1], L[e][0], L[e][1]]);
+  const S = skin(U.map((_, i) => i), [0, 1, 2, 3, 4, 5], (i, j) => f(U[i][j < 3 ? 0 : 2], U[i][j < 3 ? 1 : 3], top + H[j])), idx = []; for (let i = 0; i < S.nu - 1; i++) for (const j of [0, 2, 4]) { const a = i * 6 + j, b = a + 6; idx.push(a, b, b + 1, a, b + 1, a + 1); }
+  const g = geo(S.P, S.N, idx), A = g.attributes.ao; for (let i = 0; i < A.count; i++) if (i % 6 === 0 || i % 6 === 5) A.setX(i, deep); return g;
+}
+// 折れ線[u,v,幅]の左右の縁を求める（角は留め継ぎ）
+export function edges(L) {
+  const R = [], Q = []; L.forEach(([x, y, w], i) => { const a = L[Math.max(0, i - 1)], c = L[Math.min(L.length - 1, i + 1)], p = i ? nrm2(x - a[0], y - a[1]) : nrm2(c[0] - x, c[1] - y), q = i < L.length - 1 ? nrm2(c[0] - x, c[1] - y) : p, m = nrm2(-p[1] - q[1], p[0] + q[0]), k = w / 2 / Math.max(.4, -m[0] * p[1] + m[1] * p[0]); Q.push([x + m[0] * k, y + m[1] * k]); R.push([x - m[0] * k, y - m[1] * k]); }); return [R, Q];
 }
 
 export function geo(pos, nor, idx, uv) {
@@ -211,6 +259,8 @@ export function rbox(w, h, d, r = .01, seg = 2) {
   return g;
 }
 
+// ふっくらしたレンズ形（x向きに出っぱる）
+export function pillow(w, h, d, e = .42) { const g = new THREE.SphereGeometry(1, 28, 9, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-Math.PI / 2), p = g.attributes.position, q = v => Math.sign(v) * Math.abs(v) ** e; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * w, q(p.getY(i)) * h / 2, q(p.getZ(i)) * d / 2); g.computeVertexNormals(); return g; }
 export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d); // 小さな部品用（12面）
 
 // 断面を道筋に沿って伸ばす。 path: Vector3[], sect(i,t)->[[a,b],...] a=横, b=上。 up: 断面の「上」
@@ -226,6 +276,14 @@ export function sweep(path, sect, { up = new THREE.Vector3(0, 1, 0), closed = fa
   for (let i = 0; i < L; i++) for (let j = 0; j < m; j++) { const a = i * m + j, b = i * m + (j + 1) % m, c = ((i + 1) % n) * m + (j + 1) % m, d = ((i + 1) % n) * m + j; idx.push(a, d, c, a, c, b); }
   if (caps && !closed) for (const e of [0, n - 1]) { let cx = 0, cy = 0, cz = 0; for (let j = 0; j < m; j++) { cx += pos[(e * m + j) * 3]; cy += pos[(e * m + j) * 3 + 1]; cz += pos[(e * m + j) * 3 + 2]; } const c = pos.length / 3; pos.push(cx / m, cy / m, cz / m); for (let j = 0; j < m; j++) { const a = e * m + j, b = e * m + (j + 1) % m; e ? idx.push(c, b, a) : idx.push(c, a, b); } }
   let g = geo(pos, null, idx); if (!soft) { g = g.toNonIndexed(); g.computeVertexNormals(); } return g;
+}
+// 断面(点の数は一定・閉じた輪)を並べて立体にする。両端はふさぐ
+export function loft(secs, { caps = true } = {}) {
+  const n = secs.length, m = secs[0].length, c = secs.map(q => { const o = [0, 0, 0]; for (const p of q) for (let k = 0; k < 3; k++) o[k] += p[k] / m; return o; }), mk = flip => skin(Array.from({ length: n }, (_, i) => i), Array.from({ length: m + 1 }, (_, i) => i), (i, j) => secs[i][j % m], flip);
+  let S = mk(false), d = 0; const h = n >> 1; for (let j = 0; j < m; j++) { const k = (h * (m + 1) + j) * 3; for (let a = 0; a < 3; a++) d += S.N[k + a] * (S.P[k + a] - c[h][a]); } if (d < 0) S = mk(true);
+  for (let i = 0; i < n; i++) { const a = (i * (m + 1)) * 3, b = a + m * 3; for (let k = 0; k < 3; k++) S.N[a + k] = S.N[b + k] = (S.N[a + k] + S.N[b + k]) / 2; } // つなぎ目の向きをそろえる
+  const g = [cut(S, null, { rim: false })]; if (caps) for (const i of [0, n - 1]) { const q = secs[i], o = c[i], w = c[i ? n - 2 : 1], out = [o[0] - w[0], o[1] - w[1], o[2] - w[2]], pos = [...o], idx = []; for (const p of q) pos.push(...p); for (let j = 0; j < m; j++) idx.push(0, j + 1, (j + 1) % m + 1); const e = geo(pos, null, idx), N = e.attributes.normal; if (N.getX(0) * out[0] + N.getY(0) * out[1] + N.getZ(0) * out[2] < 0) { const a = e.index.array; for (let k = 0; k < a.length; k += 3) { const t = a[k]; a[k] = a[k + 1]; a[k + 1] = t; } e.computeVertexNormals(); } g.push(e); }
+  return merge(g);
 }
 export const ring = (r, k = 10) => Array.from({ length: k }, (_, i) => [Math.cos(i / k * 6.28318) * r, Math.sin(i / k * 6.28318) * r]);
 export const v3 = (x, y, z) => new THREE.Vector3(x, y, z);

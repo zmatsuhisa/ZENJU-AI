@@ -4,11 +4,11 @@ import { curve, lerp, clamp, smooth, poly, smoothPoly, skin, range, cut, merge, 
 
 // タイヤの寸法(m)。R=外径の半分, W=幅, rim=リム径の半分
 export const TYRES = {
-  ht18: { R: .3875, W: .265, rim: .2286, pitch: 62, h: .0085, kind: 'ht' }, // 265/60R18 標準
-  at18: { R: .3885, W: .267, rim: .2286, pitch: 46, h: .0125, kind: 'at' }, // 265/60R18 A/T
-  at17: { R: .4015, W: .268, rim: .2159, pitch: 46, h: .0125, kind: 'at' }, // 265/70R17 A/T
-  mt17: { R: .404, W: .270, rim: .2159, pitch: 32, h: .017, kind: 'mt' }, // 265/70R17 M/T
-  at285: { R: .4155, W: .288, rim: .2159, pitch: 46, h: .013, kind: 'at' }, // 285/70R17 A/T
+  ht18: { size: '265/60R18', R: .3875, W: .265, rim: .2286, pitch: 62, h: .0085, kind: 'ht' }, // 265/60R18 標準
+  at18: { size: '265/60R18', R: .3885, W: .267, rim: .2286, pitch: 46, h: .0125, kind: 'at' }, // 265/60R18 A/T
+  at17: { size: '265/70R17', R: .4015, W: .268, rim: .2159, pitch: 46, h: .0125, kind: 'at' }, // 265/70R17 A/T
+  mt17: { size: '265/70R17', R: .404, W: .270, rim: .2159, pitch: 32, h: .017, kind: 'mt' }, // 265/70R17 M/T
+  at285: { size: '285/70R17', R: .4155, W: .288, rim: .2159, pitch: 46, h: .013, kind: 'at' }, // 285/70R17 A/T
 };
 
 const onAxis = g => g.rotateX(Math.PI / 2); // 回転体の軸(Y)をZへ。外側が+Z
@@ -19,7 +19,8 @@ export function tyre(T) {
   const prof = [[a * .72, rim + .004], [a * .8, rim + .01], [a * .9, rim + H * .13], [a * .985, rim + H * .33], [a, rim + H * .5], [a * .985, base - .052], [a * .945, base - .032], [a * .89, base - .0195], [a * .82, base - .011], [a * .6, base - .003], [a * .3, base - .0006], [0, base]];
   const c = new THREE.CatmullRomCurve3(prof.map(p => v3(p[1], p[0], 0)), false, 'centripetal').getPoints(20).map(p => [p.x, p.y]);
   const full = [...c, ...c.slice(0, -1).reverse().map(([r, y]) => [r, -y])].reverse();
-  const G = [onAxis(lathe(full, 60))];
+  const G = [onAxis(lathe(full, 60))], side = curve(c.filter(([r]) => r > rim + .006 && r < base - .004).filter((q, i, a) => !i || q[0] > a[i - 1][0] + 1e-5).map(([r, y]) => [r, y])); // side(r): 側面のふくらみ
+  for (const r of [rim + .0145, rim + H * .3, rim + H * .33, rim + H * .73, rim + H * .76]) G.push(onAxis(lathe([[r + .0016, side(r + .0016) - .0002], [r, side(r) + .0011], [r - .0016, side(r - .0016) - .0002]].reverse(), 60)));
   // トレッドの山
   const pos = [], nor = [], idx = [], tau = Math.PI * 2;
   const P = (ax, th, dr) => { const r = R - crown(Math.abs(ax)) + dr; return [Math.cos(th) * r, Math.sin(th) * r, ax]; };
@@ -34,7 +35,10 @@ export function tyre(T) {
   if (kind === 'at') for (let i = 0; i < pitch; i++) { const t = i * d; block(-.017, .017, t, t + d * .74, 2.6); for (const s of [1, -1]) { block(...ord(s * .024, s * .058), t + d * .42, t + d * 1.16, -s * 2.2); block(...ord(s * .066, s * .096), t + d * .05, t + d * .74, s * 1.5); block(...ord(s * .1, s * a * .925), t + d * .3, t + d * (i % 2 ? .92 : 1.02), 0); if (i % 2) block(...ord(s * a * .925, s * a * .99), t + d * .3, t + d * .85, 0, .007); } }
   if (kind === 'mt') for (let i = 0; i < pitch; i++) { const t = i * d; for (const s of [1, -1]) { block(...ord(s * .006, s * .046), t + (s > 0 ? 0 : d * .5), t + d * .62 + (s > 0 ? 0 : d * .5), s * 3.2); block(...ord(s * .055, s * .092), t + d * .28 + (s > 0 ? 0 : d * .5), t + d * .86 + (s > 0 ? 0 : d * .5), -s * 2); block(...ord(s * .099, s * a * .93), t + (s > 0 ? d * .5 : 0), t + d * .64 + (s > 0 ? d * .5 : 0), 0); block(...ord(s * a * .93, s * a * .998), t + (s > 0 ? d * .5 : 0), t + d * (i % 2 ? .64 : .5) + (s > 0 ? d * .5 : 0), 0, .009); } }
   G.push(geo(pos, nor, idx));
-  return merge(G);
+  // 文字を入れる帯（側面。u=1周, v=内→外）
+  const n = 96, m = 5, r0 = rim + H * .36, r1 = rim + H * .7, tp = [], tn = [], tu = [], ti = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const t = i / n * tau, r = lerp(r0, r1, j / m), k = (side(r + .002) - side(r - .002)) / .004, l = Math.hypot(1, k); tp.push(Math.cos(t) * r, Math.sin(t) * r, side(r) + .0007); tn.push(-Math.cos(t) * k / l, -Math.sin(t) * k / l, 1 / l); tu.push(1 - i / n, j / m); }
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j, b = a + m + 1; ti.push(a, a + 1, b + 1, a, b + 1, b); } const text = geo(tp, tn, ti, tu); text.userData.ratio = tau * (r0 + r1) / 2 / (r1 - r0);
+  return { rubber: merge(G), text };
 }
 const ord = (x, y) => x < y ? [x, y] : [y, x];
 
@@ -54,10 +58,15 @@ export function wheel(design, rimR = .2286) {
     const g = geo(pos, null, idx).toNonIndexed(); g.computeVertexNormals(); return at(g, 0, 0, 0, 0, 0, ang);
   };
   const disc = (R1, z, th, seg = 48) => onAxis(lathe([[0, z], [R1 - .006, z], [R1, z - .005], [R1 + .004, z - th]].reverse(), seg));
-  const nuts = (pcd = .0699, z = .062, n = 6) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + .5236 * 0; metal.push(at(onAxis(new THREE.CylinderGeometry(.0085, .0105, .026, 6)), Math.cos(a) * pcd, Math.sin(a) * pcd, z)); } };
-  if (design === 'stock') { // 純正18インチ（12本・2本ひと組）
-    for (let k = 0; k < 6; k++) for (const s of [1, -1]) paint.push(spoke(k * Math.PI / 3 + s * .235 + Math.PI / 6, [[.045, .014, .07, .03], [.085, .0135, .073, .03], [.14, .0165, .08, .032], [r - .022, .0285, .086, .036], [r - .006, .034, .084, .04]], q => -s * lerp(.012, -.004, clamp((q - .05) / .16)), .007));
-    paint.push(disc(.088, .062, .05), disc(.042, .078, .03)); nuts(.0699, .068);
+  const nuts = (pcd = .0699, z = .062, n = 6, ph = 0) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + ph, x = Math.cos(a) * pcd, y = Math.sin(a) * pcd; metal.push(at(onAxis(new THREE.CylinderGeometry(.0092, .0098, .016, 6)), x, y, z), at(onAxis(lathe([[.0088, 0], [.0082, .004], [.0055, .0085], [0, .0105]], 12)), x, y, z + .0075)); } };
+  // 左右で形の違う羽根。[r, すき間側の端, 開口側の端, 面取りの幅2つ, 前面z, 面取りの落ち2つ, 厚み]
+  const blade = (ang, st, m) => { const pos = [], idx = []; st.forEach(([q, a, b, ca, cb, z, da, db, th]) => { let L = [[a, z - th], [a, z - da], [a + ca, z], [b - cb, z], [b, z - db], [b, z - th]]; if (m < 0) L = L.map(([y, h]) => [-y, h]).reverse(); for (const [y, h] of L) pos.push(q, y, h); });
+    for (let i = 0; i < st.length - 1; i++) for (let j = 0; j < 5; j++) { const u = i * 6 + j, v = u + 6; idx.push(u, v, v + 1, u, v + 1, u + 1); } const g = geo(pos, null, idx).toNonIndexed(); g.computeVertexNormals(); return at(g, 0, 0, 0, 0, 0, ang); };
+  if (design === 'stock') { // 純正18インチ（2本ひと組×6）
+    const e = r - .2286, S = [[.03, -.002, .017, .002, .003, .062, .001, .003, .03], [.066, -.002, .0235, .002, .004, .0672, .001, .004, .032], [.084, -.002, .0275, .002, .0045, .0695, .001, .0045, .034], [.093, .0035, .0305, .002, .005, .071, .002, .005, .034], [.112, .0062, .035, .0025, .0055, .0738, .003, .006, .035], [.1185, .0066, .0415, .0025, .0125, .0748, .003, .011, .035], [.142, .0072, .0475, .0025, .0135, .0782, .003, .012, .036], [.1475, .0105, .049, .0045, .0135, .079, .006, .012, .036], [.18 + e, .0125, .0605, .005, .0145, .0838, .007, .013, .038], [r - .013, .0145, .0745, .0055, .016, .089, .007, .013, .042], [r + .001, .015, .0785, .0055, .0165, .0885, .007, .013, .044]];
+    for (let k = 0; k < 6; k++) for (const m of [1, -1]) paint.push(blade(k * Math.PI / 3 + Math.PI / 6, S, m));
+    paint.push(disc(.0885, .0635, .03)); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6, x = Math.cos(a) * .0699, y = Math.sin(a) * .0699; dark.push(at(onAxis(new THREE.CylinderGeometry(.0148, .0148, .003, 20)), x, y, .0668)); }
+    paint.push(at(onAxis(new THREE.CylinderGeometry(.0385, .044, .02, 6)), 0, 0, .067, 0, 0, Math.PI / 6), onAxis(lathe([[0, .0852], [.026, .0848], [.0315, .0832], [.0335, .0795], [.0342, .066]].reverse(), 40))); dark.push(onAxis(lathe([[.0275, .0849], [.0285, .0849]].reverse(), 40))); nuts(.0699, .076, 6, Math.PI / 6);
   } else if (design === 'six') { // 太い6本スポーク
     for (let k = 0; k < 6; k++) paint.push(spoke(k * Math.PI / 3 + Math.PI / 6, [[.03, .024, .058, .03], [.08, .0235, .062, .03], [.14, .024, .075, .032], [r - .03, .031, .087, .034], [r - .004, .044, .088, .04]], () => 0, .005));
     paint.push(disc(.092, .05, .04)); dark.push(at(onAxis(new THREE.CylinderGeometry(.034, .036, .03, 36)), 0, 0, .046)); nuts(.0699, .058);
@@ -86,19 +95,21 @@ export function brake() {
 // ---- 床下（車体と一緒に上下する部分） ----
 export function under() {
   const B = [], S = [];
-  B.push(...[1, -1].map(s => sweep([v3(2.2, .44, s * .43), v3(1.95, .44, s * .43), v3(1.2, .4, s * .43), v3(.6, .38, s * .47), v3(-1.0, .38, s * .47), v3(-1.35, .5, s * .47), v3(-1.8, .52, s * .47), v3(-2.3, .47, s * .47), v3(-2.72, .47, s * .47)], () => [[-.035, -.06], [-.035, .06], [.035, .06], [.035, -.06]], { soft: false })));
-  for (const [x, y] of [[2.0, .43], [1.1, .37], [.3, .36], [-.6, .36], [-1.2, .47], [-2.0, .5], [-2.55, .47]]) B.push(at(rbox(.09, .07, .9, .015, 1), x, y, 0));
+  B.push(...[1, -1].map(s => sweep([v3(2.2, .44, s * .43), v3(1.95, .44, s * .43), v3(1.2, .4, s * .43), v3(.6, .38, s * .47), v3(-1.0, .38, s * .47), v3(-1.35, .5, s * .47), v3(-1.8, .52, s * .47), v3(-2.3, .51, s * .47), v3(-2.64, .525, s * .47)], () => [[-.035, -.06], [-.035, .06], [.035, .06], [.035, -.06]], { soft: false })));
+  for (const [x, y] of [[2.0, .43], [1.1, .37], [.3, .36], [-.6, .36], [-1.2, .47], [-2.0, .5], [-2.5, .53]]) B.push(at(rbox(.09, .07, .9, .015, 1), x, y, 0));
   B.push(at(rbox(1.0, .28, .44, .08, 2), 1.45, .5, 0), at(rbox(.85, .22, .28, .06, 2), .45, .42, 0), at(rbox(.42, .2, .3, .05, 2), -.12, .4, .04));
   B.push(at(rbox(1.0, .22, .3, .05, 2), -.35, .46, -.28));
   const floor = merge([at(rbox(4.6, .02, 1.5, .004, 1), -.1, .56, 0)]);
-  B.push(at(rbox(.8, .02, .7, .006, 1), 1.75, .29, 0, 0, 0, -.06), at(rbox(.5, .02, .55, .006, 1), 1.15, .285, 0));
-  B.push(tube([[1.0, .34, .22], [.2, .33, .27], [-.8, .34, .3], [-1.25, .5, .33], [-1.75, .56, .3], [-2.3, .42, .55], [-2.62, .4, .62]], .03, { seg: 40, k: 10 }), at(rbox(.55, .13, .2, .05, 2), -.55, .34, .32));
-  S.push(tube([[-2.55, .4, .605], [-2.72, .395, .64]], .032, { straight: true, k: 14 }));
-  const spare = tyreSimple(.36, .22); B.push(at(spare, -2.2, .4, 0, Math.PI / 2, 0, 0)); // 荷台下のスペア
+  B.push(at(rbox(.5, .02, .55, .006, 1), 1.15, .285, 0));
+  B.push(tube([[1.0, .34, .22], [.2, .33, .27], [-.8, .34, .3], [-1.25, .5, .33], [-1.75, .56, .3], [-2.02, .5, .42], [-2.2, .455, .55], [-2.29, .43, .63]], .03, { seg: 40, k: 10 }), at(rbox(.55, .13, .2, .05, 2), -.55, .34, .32));
+  S.push(at(rbox(.01, .01, .01, .002, 1), -2.2, .5, 0)); // 排気管は右後輪の後ろで終わる
+  B.push(at(new THREE.CylinderGeometry(.0285, .0285, 1.2, 20), -2.571, .477, 0, Math.PI / 2, 0, 0)); for (const s of [1, -1]) B.push(extrudeAt([[-2.45, .54], [-2.53, .447], [-2.575, .447], [-2.6, .47], [-2.585, .54]], .012, s * .585)); // 後ろの突入防止バー
+  const spare = tyreSimple(.383, .25); B.push(at(spare, -2.095, .55, 0, Math.PI / 2, 0, 0)); // 荷台下のスペア
   // 改良後だけの部品: パフォーマンスダンパー（車体骨格の前と後ろを左右につなぐ細い筒。位置は目安）
   const D = []; for (const [x, y] of [[2.08, .5], [-2.62, .53]]) D.push(at(new THREE.CylinderGeometry(.024, .024, .46, 18), x, y, .16, Math.PI / 2, 0, 0), at(new THREE.CylinderGeometry(.012, .012, .42, 12), x, y, -.24, Math.PI / 2, 0, 0), at(rbox(.05, .07, .02, .006, 1), x, y, .4), at(rbox(.05, .07, .02, .006, 1), x, y, -.4));
   return { black: merge(B), metal: merge(S), damper: merge(D), floor };
 }
+const extrudeAt = (P, d, z) => at(extrude(P, d, {}), 0, 0, z - d / 2);
 const tyreSimple = (R, W) => onAxis(lathe([[.0, W * .3], [.2, W * .3], [.22, W * .45], [R * .8, W * .5], [R * .96, W * .42], [R, W * .25], [R, -W * .25], [R * .96, -W * .42], [R * .8, -W * .5], [.0, -W * .5]].reverse(), 36));
 
 // 車軸まわり（路面側に残る部分）。y=0が車軸の高さ。 up=車体の持ち上げ量
