@@ -101,12 +101,13 @@ export const SPACES = [
 ];
 
 export const ROUTES = [
-  { id: 'near', name: '改良後の未使用車・在庫を探す', price: '総額512.8〜535.5万円', priceNote: '2026年式GSRの掲載例', body: '改良後の足まわりがすぐ手に入ります。車両だけで551.87万円の新車より、諸費用込みで安い掲載もありました。', good: '改良後がいい人、待てない人', care: '保証が始まった日と残り期間、色と用品は選べないこと', pick: true },
-  { id: 'used', name: '改良前の中古を買う', price: '平均 約485万円', priceNote: '2026年10月の中古車平均', body: 'スタイリングバー付きのGSRや、価格を抑えたGLS、BLACK Editionはこちらだけ。赤・青・シルバーも選べます。', good: '予算優先の人、GLSや改良前だけの色が欲しい人', care: 'リコール対象かどうか、荷台の傷、改造の届け出' },
-  { id: 'wait', name: '次の改良を待つ', price: '価格は未発表', priceNote: '再開は2027年の春〜夏という報道', body: '時期も中身も公式発表はありません。担当者を決めて、受注再開の連絡を頼んでおく道です。', good: '急がない人、最初から好きな用品で作りたい人', care: '値上げの可能性、再開直後に枠が埋まる可能性' },
+  { id: 'near', name: '改良後の未使用車・在庫を探す', price: '総額455〜523万円', priceNote: '2026年登録GSRの掲載2例。用品付きは600万円台も', body: '注文の再開を待たずに乗れます。ただ、掲載からは改良後かどうかを判断できませんでした。ヤマハ製ダンパーと荷台の扉のアシストが付いているか、店に確かめてから決めてください。', good: '改良後がいい人、待てない人', care: '改良後かどうか、保証の残り、色と用品は選べない点', pick: true, links: [['カーセンサー', 'https://www.carsensor.net/usedcar/bMI/s088/optRNU1/index.html'], ['グーネット', 'https://www.goo-net.com/usedcar/brand-MITSUBISHI/car-TRITON/option-nonused/']], go: 'いまの未使用車' },
+  { id: 'used', name: '改良前の中古を買う', price: '総額480〜520万円', priceNote: '2024〜25年式GSRの掲載例', body: 'スタイリングバー付きのGSRや、価格を抑えたGLS、BLACK Editionはこちらだけ。赤・青・シルバーも選べます。', good: 'バー付きやGLS、改良前だけの色が欲しい人', care: 'リコール対象かどうか、荷台の傷、改造の届け出', links: [['カーセンサー', 'https://www.carsensor.net/usedcar/bMI/s088/f002/m001/g001/index.html'], ['グーネット', 'https://www.goo-net.com/usedcar/brand-MITSUBISHI/car-TRITON/']], go: 'いまの中古' },
+  { id: 'wait', name: '次の改良を待つ', price: '価格は未発表', priceNote: '再開は2027年の春〜夏という報道', body: '時期も中身も公式発表はありません。担当者を決めて、受注再開の連絡を頼んでおく道です。', good: '急がない人、最初から好きな用品で作りたい人', care: '値上げの可能性、再開直後に枠が埋まる可能性', links: [['展示車・試乗車の検索', 'https://map.mitsubishi-motors.co.jp/search/search.do?mode=democar']], go: '公式' },
 ];
 
 export const CHECKS = [
+  { id: 'gen', wide: true, t: '改良後かどうか', d: '2026年に登録された車でも、改良前の在庫だった可能性があります。型式（3DF-LC2T）は改良前と同じで、スタイリングバーの無い車は改良前にもありました。フレーム前後のヤマハ製ダンパーと、荷台の扉のアシストが付いているかで確かめます。' },
   { id: 'garage', t: '車庫の実測', d: '全長5,360mm・幅1,930mm・高さ1,815mm。ミラーを含む幅は約2.2m（図から読み取り）。最小回転半径6.2m。' },
   { id: 'vin', t: 'リコールの車台番号', d: '2024年7月23日〜12月13日に作られた297台が対象（LC2T-0000704〜0001909の一部）。改良前の中古は、対策済みかを確認。' },
   { id: 'one', t: '1ナンバーの決まり', d: '車検は最初2年、そのあと毎年。高速料金は中型車の区分で、休日割引の対象外。' },
@@ -135,6 +136,10 @@ export const SOURCES = [
   ['純正ホイールアーチモールの注意書き（三菱自動車）', 'https://www.mitsubishi-motors.co.jp/purchase/accessory/item/triton/triton_exterior_02.html'],
   ['純正アクセサリー一覧（三菱自動車）', 'https://www.mitsubishi-motors.co.jp/purchase/accessory/triton'],
   ['受注停止と再開時期の報道（carview!）', 'https://carview.yahoo.co.jp/article/detail/996f6356c31905d3c3d7267c8b3b6b86591ee2e9/'],
+  ['未使用車の掲載例 総額455.0万円（carview!）', 'https://ucar.carview.yahoo.co.jp/model/mitsubishi/triton/3336203296UA/'],
+  ['未使用車の掲載例 総額522.6万円（carview!）', 'https://ucar.carview.yahoo.co.jp/model/mitsubishi/triton/7999604507UA/'],
+  ['中古の相場と台数（カーセンサー）', 'https://www.carsensor.net/usedcar/souba/MI_S088/'],
+  ['改良前後で同じ型式（楽天Car）', 'https://car.rakuten.co.jp/maker/mitsubishi/triton/mi88993097746/'],
   ['リコール297台（レスポンス）', 'https://response.jp/article/2026/12/13/420141.html'],
   ['車高アップなど社外品（JAOS）', 'https://jaos.co.jp/product/type_search/triton/'],
   ['1ナンバーの自動車税（兵庫県）', 'https://web.pref.hyogo.lg.jp/kk22/2026jidousyazei.html'],
