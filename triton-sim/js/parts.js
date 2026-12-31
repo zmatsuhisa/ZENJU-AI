@@ -1,13 +1,15 @@
 // parts.js — 追加できる部品と積み荷の形。すべて実物の写真を参考にした簡略形（寸法は目安）
 import * as THREE from '../vendor/three.module.min.js';
-import { curve, lerp, clamp, smooth, poly, both, any, not, grow, shade, smoothPoly, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo } from './mesh.js';
-import { shell, bodyZ, railY, railIn, rimAt, RIM_END, SG, xRear, roofY, cabSection, cabAt, FUEL } from './body.js';
+import { curve, lerp, clamp, smooth, poly, both, any, not, grow, shade, smoothPoly, insetPoly, uv, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo } from './mesh.js';
+import { shell, sAt, bodyZ, railY, railIn, rimAt, RIM_END, SG, xRear, roofY, cabSection, cabAt, FUEL, DF, DR, WF, WR, seamB } from './body.js';
 import { BED } from './trim.js';
 import { word } from './face.js';
 
 const over = (t, k) => t <= -k ? 0 : t >= k ? t : (t + k) ** 2 / (4 * k);
 const cyl = (r, h, seg = 20) => new THREE.CylinderGeometry(r, r, h, seg);
-const railPath = (x0, x1, dz, dy, st = .06) => range(x0, x1, st).map(x => { const z = bodyZ(x, 1.345); return v3(x, railY(x) + dy, z + dz); });
+const RZ = curve([...range(-1.15, -2.5, .15), ...range(-2.54, RIM_END, .03)].map(s => rimAt(s)).reverse()), railMid = x => (railIn(x) + RZ(x)) / 2; // 荷台のふちの外の線・まん中
+const railPath = (x0, x1, dz, dy, st = .06) => range(x0, x1, st).map(x => v3(x, railY(x) + dy, railMid(x) + dz));
+const inset = (P, d) => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return insetPoly(a > 0 ? P : [...P].reverse(), d); };
 
 export const PARTS_GEO = {
   // 純正スタイリングバー＋荷台レールカバー（改良前GSR）
@@ -48,40 +50,40 @@ export const PARTS_GEO = {
   sports() {
     const G = [], B = [];
     for (const s of [1]) {
-      const legF = [[-1.27, 1.345, .8], [-1.29, 1.6, .73], [-1.33, 1.76, .64], [-1.35, 1.805, .5], [-1.355, 1.82, .25], [-1.355, 1.822, 0]]; G.push(tube(legF, .031, { seg: 46, k: 16 }));
-      G.push(tube([[-1.34, 1.785, .6], [-1.5, 1.66, .695], [-1.75, 1.47, .775], [-1.93, 1.35, .805]], .027, { seg: 36, k: 14 }));
-      G.push(tube([[-1.3, 1.52, .762], [-1.62, 1.52, .762]], .018, { straight: true }));
-      const pl = extrude(smoothPoly([[-1.31, 1.44, .02], [-1.31, 1.63, .02], [-1.49, 1.63, .02], [-1.72, 1.44, .02]]), .008, { bevel: .002, holes: [0, 1, 2].map(i => smoothPoly([[-1.345 - i * .085, 1.48, .008], [-1.345 - i * .085, 1.59 - i * .012, .008], [-1.395 - i * .085, 1.59 - i * .03, .008], [-1.395 - i * .085, 1.48, .008]])) }); const p = pl.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + .755 - (p.getY(i) - 1.45) * .3); pl.computeVertexNormals(); B.push(pl);
-      B.push(at(rbox(.85, .022, .085, .008, 2), -1.6, 1.352, .8));
+      const legF = [[-1.27, 1.345, .776], [-1.29, 1.6, .718], [-1.33, 1.76, .64], [-1.35, 1.805, .5], [-1.355, 1.82, .25], [-1.355, 1.822, 0]]; G.push(tube(legF, .031, { seg: 46, k: 16 }));
+      G.push(tube([[-1.34, 1.785, .6], [-1.5, 1.66, .695], [-1.75, 1.475, .752], [-1.912, 1.38, .769]], .027, { seg: 36, k: 14 }));
+      G.push(tube([[-1.3, 1.52, .738], [-1.655, 1.52, .738]], .018, { straight: true }));
+      const pl = extrude(smoothPoly([[-1.31, 1.44, .02], [-1.31, 1.63, .02], [-1.49, 1.63, .02], [-1.72, 1.44, .02]]), .008, { bevel: .002, holes: [0, 1, 2].map(i => smoothPoly([[-1.345 - i * .085, 1.48, .008], [-1.345 - i * .085, 1.59 - i * .012, .008], [-1.395 - i * .085, 1.59 - i * .03, .008], [-1.395 - i * .085, 1.48, .008]])) }); const p = pl.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + .741 - (p.getY(i) - 1.45) * .3); pl.computeVertexNormals(); B.push(pl);
+      B.push(sweep(railPath(-1.185, -2.02, 0, .008), () => [[-.024, -.012], [-.024, .008], [-.02, .012], [.016, .012], [.02, .008], [.02, -.012]], { soft: false }), ...[-1.27, -1.94].map(x => at(rbox(.13, .014, .05, .005, 2), x, railY(x) + .022, railMid(x) - .002)));
     }
     return { gloss: pair(merge(G)), black: pair(merge(B)) };
   },
   soft() { // ソフトトノカバー
-    const S = skin(range(BED.x0 + .005, -2.665, .02), range(0, .815, .02), (x, z) => [x, railY(x) + .016 + .012 * (1 - (z / .82) ** 4) + .0035 * Math.max(0, Math.cos((x - BED.x0) * Math.PI * 2 / .365)) ** 14 - .02 * smooth(.79, .815, z), z]);
-    const F = [sweep(railPath(-1.18, -2.665, -.022, .014), () => [[-.03, -.01], [-.03, .008], [.022, .008], [.022, -.01]], { soft: false }), at(rbox(.03, .024, .8, .006, 2), BED.x0 + .005, 1.353, .4), at(rbox(.03, .024, .78, .006, 2), -2.668, 1.375, .39)];
+    const ss = [...range(-1.185, -2.5, .0175), ...range(-2.53, RIM_END, .025)], S = skin(ss, [0, .12, .25, .38, .5, .62, .74, .84, .92, .97, 1], (s, v) => { const [x, z] = rimAt(s, -.018); return [x, railY(x) + .016 + .012 * (1 - v ** 4) + .0035 * Math.max(0, Math.cos((x - BED.x0) * Math.PI * 2 / .365)) ** 14 - .004 * v ** 12, z * v]; });
+    const side = [...range(-1.185, -2.5, .08), ...range(-2.54, RIM_END, .03)].map(s => { const [x, z] = rimAt(s, -.017); return v3(x, railY(x) + .012, z); }), F = [sweep([...side, v3(-2.6975, 1.3745, .66), v3(-2.702, 1.3745, .4), v3(-2.7035, 1.3745, 0)], () => [[-.012, -.011], [-.012, .006], [-.008, .01], [.007, .01], [.012, .004], [.012, -.011]], { soft: false }), at(rbox(.03, .024, .775, .006, 2), BED.x0 + .012, 1.353, .3875)];
     return { canvas: pair(cut(S, null, { rim: false })), black: pair(merge(F)) };
   },
   hard() { // ハードトノカバー
-    const out = poly(smoothPoly([[-1.19, -.4], [-1.19, .835, .04], [-2.69, .806, .05], [-2.7, -.4]]));
+    const out = poly([[-1.185, -.4], ...smoothPoly([[-1.185, .3], [-1.185, rimAt(-1.185, .001)[1], .025], [-1.4, rimAt(-1.4, .001)[1]]], 5).slice(1, -1), ...[...range(-1.4, -2.5, .1), ...range(-2.53, RIM_END + .02, .02)].map(s => rimAt(s, .001)), [-2.7035, .66], [-2.711, .4], [-2.7135, 0], [-2.7135, -.4]]);
     const rec = poly(smoothPoly([[-1.3, -.4], [-1.3, .69, .06], [-2.58, .67, .06], [-2.58, -.4]]));
-    const S = skin(range(-1.17, -2.72, .015), range(0, .86, .015), (x, z) => [x, railY(x) + .052 + .022 * (1 - (z / .84) ** 2) + .014 * smooth(-2.45, -2.7, x) + .01 * smooth(0, .03, rec(x, z)), z]);
-    return { black: pair(cut(S, (x, y, z) => out(x, z), { depth: .045, r: .012 })), rubber: pair(sweep(railPath(-1.18, -2.67, -.02, .008), () => [[-.02, -.01], [-.02, .012], [.02, .012], [.02, -.01]], { soft: false })), nutG: merge([at(rbox(.012, .03, .12, .005, 2), -2.703, 1.41, 0)]) };
+    const S = skin(range(-1.17, -2.72, .015), range(0, .86, .015), (x, z) => [x, railY(x) + .044 + .02 * (1 - (z / .82) ** 2) + .006 * smooth(-2.5, -2.7, x) + .01 * smooth(0, .03, rec(x, z)), z]);
+    return { black: pair(cut(S, (x, y, z) => out(x, z), { depth: .04, r: .011 })), rubber: pair(sweep(railPath(-1.18, -2.64, -.004, .006), () => [[-.016, -.01], [-.016, .012], [.016, .012], [.016, -.01]], { soft: false })), nutG: merge([at(rbox(.012, .022, .1, .004, 2), -2.7145, 1.394, 0)]) };
   },
   canopy() { // キャノピー（車体色・窓つき）
-    const zs = y => .822 - .3 * (y - 1.38) - .12 * (y - 1.38) ** 2, top = (x, z) => 1.812 + .02 * smooth(-1.2, -1.7, x) - .03 * smooth(-2.2, -2.62, x) - .085 * z * z, xb = y => -2.665 + (y - 1.38) * .3;
-    const sec = x => { let z = .66, y = 1.75; for (let i = 0; i < 20; i++) { y = top(x, z); z = zs(y); } const o = [], h = .075, w = .09, yb = railY(x) + .012; const A = [y - h, zs(y - h)], B = [top(x, z - w), z - w]; for (let i = 0; i <= 18; i++) { const q = lerp(yb, y - h, i / 18); o.push([q, zs(q)]); } for (let i = 1; i < 7; i++) { const t = i / 7, k = 1 - t; o.push([k * k * A[0] + 2 * k * t * y + t * t * B[0], k * k * A[1] + 2 * k * t * z + t * t * B[1]]); } for (let i = 0; i <= 16; i++) { const q = (z - w) * (1 - i / 16); o.push([top(x, q), q]); } return o; };
+    let zr = .8; const zs = y => zr - .004 - .3 * (y - 1.35) - .12 * (y - 1.35) ** 2, top = (x, z) => 1.812 + .02 * smooth(-1.2, -1.7, x) - .03 * smooth(-2.2, -2.62, x) - .085 * z * z, xb = y => -2.665 + (y - 1.38) * .3;
+    const sec = x => { zr = RZ(x); let z = .66, y = 1.75; for (let i = 0; i < 20; i++) { y = top(x, z); z = zs(y); } const o = [], h = .075, w = .09, yb = railY(x) + .012; const A = [y - h, zs(y - h)], B = [top(x, z - w), z - w]; for (let i = 0; i <= 18; i++) { const q = lerp(yb, y - h, i / 18); o.push([q, zs(q)]); } for (let i = 1; i < 7; i++) { const t = i / 7, k = 1 - t; o.push([k * k * A[0] + 2 * k * t * y + t * t * B[0], k * k * A[1] + 2 * k * t * z + t * t * B[1]]); } for (let i = 0; i <= 16; i++) { const q = (z - w) * (1 - i / 16); o.push([top(x, q), q]); } return o; };
     const us = range(-1.175, -2.665, .02), secs = us.map(sec), n = secs[0].length, sh = (x, y) => x + smooth(-1.9, -2.665, x) * Math.max(0, y - 1.38) * .3;
     const S = skin(us.map((_, i) => i), range(0, n - 1, 1), (i, j) => { const q = secs[i][j]; return [sh(us[i], q[0]), q[0], q[1]]; }, true);
     const win = poly(smoothPoly([[-1.27, 1.46, .035], [-1.275, 1.7, .035], [-2.36, 1.7, .04], [-2.47, 1.46, .035]])), sideOnly = f => (x, y, z) => z > .55 ? f(x, y) : -1;
     const E = secs[secs.length - 1], bk = poly([...E.map(([y, z]) => [z, y]), [-.3, E[n - 1][0]], [-.3, 1.36], [E[0][1], 1.36]]), bw = poly(smoothPoly([[-.3, 1.44], [.7, 1.44, .04], [.6, 1.725, .06], [-.3, 1.745]]));
     const B = skin(range(0, .85, .02), range(1.35, 1.85, .02), (z, y) => [xb(y) - .008 * (1 - (z / .8) ** 2), y, z]), F = skin(range(0, .85, .03), range(1.35, 1.85, .03), (z, y) => [-1.175, y, z], true), E0 = secs[0], fk = poly([...E0.map(([y, z]) => [z, y]), [-.3, E0[n - 1][0]], [-.3, 1.36], [E0[0][1], 1.36]]);
     const rail = pair(sweep([v3(-1.35, 1.795, .53), v3(-1.45, 1.825, .53), v3(-2.3, 1.812, .53), v3(-2.42, 1.765, .53)], () => [[-.014, -.012], [-.014, .012], [.014, .012], [.014, -.012]], { soft: false }));
-    return { paint: pair(merge([cut(S, sideOnlyNot(win), { depth: .012 }), cut(B, (x, y, z) => Math.min(bk(z, y), -bw(z, y)), { depth: .012, r: .006 }), cut(F, (x, y, z) => fk(z, y), { rim: false })])), glassDark: pair(merge([cut(S, sideOnly(win), { lift: .003, depth: .004 }), cut(B, (x, y, z) => bw(z, y), { lift: .003, depth: .004 })])), black: merge([rail, pair(merge([sweep(railPath(-1.18, -2.665, -.012, .006), () => [[-.03, -.008], [-.03, .012], [.022, .012], [.022, -.008]], { soft: false })])), at(rbox(.03, .03, .16, .008, 2), -2.68, 1.415, 0)]) };
+    return { paint: pair(merge([cut(S, sideOnlyNot(win), { depth: .012 }), cut(B, (x, y, z) => Math.min(bk(z, y), -bw(z, y)), { depth: .012, r: .006 }), cut(F, (x, y, z) => fk(z, y), { rim: false })])), glassDark: pair(merge([cut(S, sideOnly(win), { lift: .003, depth: .004 }), cut(B, (x, y, z) => bw(z, y), { lift: .003, depth: .004 })])), black: merge([rail, pair(merge([sweep(railPath(-1.18, -2.655, 0, .006), () => [[-.02, -.008], [-.02, .012], [.0195, .012], [.0195, -.008]], { soft: false })])), at(rbox(.03, .03, .16, .008, 2), -2.68, 1.415, 0)]) };
   },
   bedrack() { // 荷台ラック（板金＋丸穴）
-    const G = []; const panel = (x0, x1) => { const holes = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const cx = lerp(x0 - .09, x1 + .09, i / 5), cy = 1.5 + j * .06; holes.push(Array.from({ length: 10 }, (_, k) => [cx + .02 * Math.cos(k / 10 * 6.28), cy + .02 * Math.sin(k / 10 * 6.28)])); } const g = extrude([[x0, 1.455], [x0, 1.665], [x1, 1.665], [x1, 1.455]], .005, { holes }); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + .8 - (p.getY(i) - 1.38) * .2); g.computeVertexNormals(); return g; };
-    for (const x of [-1.33, -1.9, -2.5]) { G.push(sweep([v3(x, 1.36, .802), v3(x, 1.74, .725)], () => [[-.035, -.008], [-.035, .008], [.035, .008], [.035, -.008]], { up: v3(0, 0, 1), soft: false }), at(rbox(.06, .045, .75, .006, 1), x, 1.755, .375), at(rbox(.12, .012, .09, .003, 1), x, 1.356, .795)); }
-    G.push(at(rbox(1.3, .05, .035, .006, 1), -1.915, 1.755, .725), panel(-1.36, -1.87), panel(-1.93, -2.47)); for (const x of [-1.6, -2.2]) G.push(at(rbox(.05, .025, .72, .006, 1), x, 1.765, .36));
+    const G = []; const panel = (x0, x1) => { const holes = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const cx = lerp(x0 - .09, x1 + .09, i / 5), cy = 1.5 + j * .06; holes.push(Array.from({ length: 10 }, (_, k) => [cx + .02 * Math.cos(k / 10 * 6.28), cy + .02 * Math.sin(k / 10 * 6.28)])); } const g = extrude([[x0, 1.455], [x0, 1.665], [x1, 1.665], [x1, 1.455]], .005, { holes }); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + .782 - (p.getY(i) - 1.38) * .2); g.computeVertexNormals(); return g; };
+    for (const x of [-1.33, -1.9, -2.5]) { G.push(sweep([v3(x, 1.36, railMid(x) - .002), v3(x, 1.74, .708)], () => [[-.035, -.008], [-.035, .008], [.035, .008], [.035, -.008]], { up: v3(0, 0, 1), soft: false }), at(rbox(.06, .045, .734, .006, 1), x, 1.755, .367), at(rbox(.13, .012, .046, .003, 1), x, railY(x) + .007, railMid(x))); }
+    G.push(at(rbox(1.3, .05, .035, .006, 1), -1.915, 1.755, .71), panel(-1.36, -1.87), panel(-1.93, -2.47)); for (const x of [-1.6, -2.2]) G.push(at(rbox(.05, .025, .705, .006, 1), x, 1.765, .3525));
     return { black: pair(merge(G)) };
   },
   tent() { // ハードシェルのルーフテント（閉じた状態）
@@ -105,18 +107,31 @@ export const PARTS_GEO = {
     const S = skin(range(0, .47, .02), range(0, 1, .05), (z, v) => [lerp(2.41, 1.72, v), lerp(.405, .245, smooth(0, .7, v)) + .012 * smooth(.35, .47, z), z], true); const slots = any(...[0, 1, 2].map(i => poly(smoothPoly([[2.22 - i * .11, -.1], [2.22 - i * .11, .16, .015], [2.18 - i * .11, .16, .015], [2.18 - i * .11, -.1]]))));
     return { silver: pair(cut(S, (x, y, z) => -slots(x, z), { depth: .006 })) };
   },
-  doorG() { // サイドドアガーニッシュ
-    const f = (P, a, b) => cut(skin(range(a, b, .0125), range(.5, .86, .0118), (s, y) => shell(s, y, .003 + .022 * smooth(0, .03, poly(P)(s, y)))), poly(P), { depth: .02, r: .004 });
-    const F = smoothPoly([[.955, .585, .015], [.975, .745, .015], [.9, .765, .01], [.6, .765, .01], [.5, .735, .01], [-.075, .745, .01], [-.09, .56, .015], [.9, .55, .02]]), R = smoothPoly([[-.125, .56, .015], [-.112, .745, .01], [-.2, .745, .01], [-.3, .775, .01], [-.78, .785, .01], [-.915, .775, .015], [-.885, .6, .02], [-.86, .575, .02]]);
-    return { black: pair(merge([f(F, -.12, 1.0), f(R, -.95, -.09)])) };
+  doorG() { // サイドドアガーニッシュ（実車写真から。上は斜めの面、下はへこんで影になる）
+    const yT = curve([[-.95, .686], [-.7, .67], [-.24, .6575], [.48, .6575], [.9, .643], [1.05, .632]]), yB = curve([[-.95, .571], [-.9, .568], [-.814, .561], [-.6, .534], [-.5, .5325], [-.46, .536], [-.42, .5465], [-.36, .5525], [-.26, .5505], [-.0995, .547], [.075, .547], [.32, .5505], [.6, .5495], [.76, .5435], [.82, .5355], [.86, .519], [.9, .511], [1.05, .51]]);
+    const inF = poly(DF), inR = poly(DR), sz = (x, y) => shell(sAt(x), y)[2], W = [[0, -.032, .006], [0, -.004, 0], [0, -.0008, .0014], [0, 0, .004], [.25, 0, 0], [.5, 0, 0], [.75, 0, 0], [1, 0, -.004], [1, -.0006, -.0012], [1, -.0022, .0015], [2, 0, 0], [3, 0, 0]];
+    const f = (x0, x1, k) => skin(range(x0, x1, .0175), W.map((_, i) => i), (x, i) => { const [m, dz, dy] = W[i], t = yT(x), c = t - .0195, b = yB(x), s0 = sz(x, c), y = m > 2 ? t + .0015 : m > 1 ? t : lerp(b, c, m) + dy, z0 = sz(x, y), zf = s0 + .021 - (c - y) * .05 + dz; return [x, y, m > 2 ? z0 - .006 : m > 1 ? z0 + .0025 : lerp(z0 + .001, zf, k(x, y))]; });
+    const kF = (x, y) => clamp((x + .083) / lerp(.135, .08, clamp((y - .55) / .086))), kR = (x, y) => clamp((-.112 - x) / .03) * clamp((x + .925) / .052);
+    const G = [cut(f(-.09, 1.02, kF), (x, y) => inF(x, y) - .0065, { depth: .02, r: .003 }), cut(f(-.935, -.105, kR), (x, y) => inR(x, y) - .0065, { depth: .02, r: .003 })];
+    const low = cut(skin(range(-.47, .84, .03), [0, .5, 1], (x, v) => { const y = lerp(.5085 + .018 * smooth(.45, -.45, x), yB(x) + .012, v); return [x, y, sz(x, y) + .0035]; }), (x, y) => Math.max(inF(x, y), inR(x, y)) - .006, { depth: .006 });
+    return { armor: pair(merge(G)), black: pair(low) };
   },
-  fuelG() { // 給油口ガーニッシュ（左）
-    const r = poly(smoothPoly([[-1.205, 1.245, .025], [-1.195, 1.075, .02], [-1.28, 1.055, .02], [-1.515, 1.078, .02], [-1.525, 1.13, .02], [-1.47, 1.25, .02]]));
-    const S = skin(range(-1.16, -1.56, .009), range(1.02, 1.28, .009), (s, y) => shell(s, y, .004 + .012 * smooth(0, .015, r(s, y)) - .004 * Math.max(0, Math.sin(s * 210) * Math.sin(y * 210)) * smooth(.02, .03, r(s, y))), true); return { black: mirror(cut(S, r, { depth: .014, r: .003 })) };
+  fuelG() { // 給油口ガーニッシュ（左。網目のくぼみ2つと文字）
+    const P = inset(smoothPoly(FUEL, 6), .0065), r = poly(P), A = poly(smoothPoly([[-1.251, 1.2275, .004], [-1.428, 1.2345, .004], [-1.412, 1.197, .003], [-1.4, 1.184, .004], [-1.253, 1.176, .004], [-1.232, 1.189, .004]])), B = poly(smoothPoly([[-1.247, 1.1285, .004], [-1.398, 1.1355, .004], [-1.414, 1.12, .003], [-1.412, 1.0835, .004], [-1.243, 1.0745, .004], [-1.233, 1.1055, .004]])), H = (s, y) => .0025 + .0095 * smooth(0, .0045, r(s, y)) ** .7;
+    const flo = (C, y0, y1) => { // くぼみの底と、横長の六角の網
+      const h = (s, y) => H(s, y) - .0003 - .0055 * smooth(-.0008, .0042, C(s, y)), L = [shade(cut(skin(range(-1.226, -1.438, .0052), range(y0, y1, .0046), (s, y) => shell(s, y, h(s, y)), true), uv(grow(C, .0022)), { rim: false }), () => .5)];
+      const a = .0152, c = .0088, b = .0046, X = [[a, 0], [c, b], [-c, b], [-a, 0], [-c, -b], [c, -b]];
+      for (let i = 0; i < 10; i++) for (let k = 0; k < 9; k++) { const cx = -1.232 - i * (a + c), cy = y0 + .004 + (k + (i & 1) / 2) * b * 2; if (C(cx, cy) < .0052 || C(cx + a, cy) < 0 || C(cx - a, cy) < 0) continue; const g = extrude(X.map(([u, v]) => [cx + u, cy + v]), .0034, { holes: [X.map(([u, v]) => [cx + u * .8, cy + v * .6])] }), p = g.attributes.position; for (let q = 0; q < p.count; q++) { const w = shell(p.getX(q), p.getY(q), h(cx, cy) + p.getZ(q)); p.setXYZ(q, ...w); } g.computeVertexNormals(); L.push(g); }
+      return merge(L); };
+    const T = word('TRITON', .0205, .0022, .32, .0005), p = T.attributes.position, k = .188 / T.userData.w; for (let i = 0; i < p.count; i++) { const q = shell(-1.229 - p.getX(i) * k, 1.1445 + p.getY(i), .0116 + p.getZ(i)); p.setXYZ(i, q[0], q[1], -q[2]); } T.computeVertexNormals(); shade(T, () => .5);
+    const pin = [[-1.212, 1.094], [-1.217, 1.079], [-1.487, 1.105], [-1.478, 1.0905], [-1.492, 1.229], [-1.497, 1.216]].map(([s, y]) => { const q = shell(s, y, .0118); return at(new THREE.CylinderGeometry(.0036, .0036, .0016, 14).rotateX(Math.PI / 2), q[0], q[1], -q[2]); });
+    return { armor: merge([mirror(merge([cut(skin(range(-1.17, -1.545, .0105), range(1.04, 1.26, .0105), (s, y) => shell(s, y, H(s, y)), true), uv((s, y) => Math.min(r(s, y), -A(s, y), -B(s, y))), { depth: .012, r: .002, join: (x, y) => r(x, y) > .004 }), flo(A, 1.172, 1.238), flo(B, 1.07, 1.14)])), T, ...pin]) };
   },
-  visor() { // ドアバイザー
-    const f = (x0, x1, yf) => { const S = skin(range(x0, x1, .02), range(0, 1, .2), (x, v) => { const y = yf(x) + .012 - v * .062, z = bodyZ(x, 1.32) - .3 * (y - 1.32) - .24 * (y - 1.32) ** 2 + .008 + v * .026; return [x, y, z]; }, true); return cut(S, null, { rim: false }); };
-    const yF = curve([[-.12, 1.716], [.197, 1.703], [.356, 1.678], [.494, 1.618], [.613, 1.548], [.74, 1.462], [.83, 1.4]]), yR = curve([[-.95, 1.71], [-.6, 1.722], [-.14, 1.722]]); return { glassDark: pair(merge([f(.82, -.1, yF), f(-.13, -.93, yR)])) };
+  visor() { // ドアバイザー（窓わくの上に沿う）
+    const wf = poly(WF), wr = poly(WR), top = (w, a, b) => x => { let lo = x < .4 ? 1.6 : a, hi = b; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; w(x, m) > 0 ? lo = m : hi = m; } return lo; };
+    const f = (x0, x1, yf, e0, e1) => { const S = skin(range(x0, x1, .0125), [0, .06, .25, .5, .75, .94, 1], (x, v) => { const h = .064 * smooth(e0, e0 + .1, x) * lerp(1, smooth(e1, e1 - .09, x), .75) + .004, y = yf(x) + .013 - v * h; return [x, y, SG(x, y) + .0035 + .0145 * Math.sin(Math.min(1, v * 1.35) * 1.571) * smooth(0, .03, h) - (v === 1 ? .0015 : 0)]; }, true); return cut(S, null, { rim: false }); };
+    const a = top(wf, 1.392, 1.72), b = top(wr, 1.42, 1.72), YF = curve(range(-.04, .8, .04).map(x => [x, a(x)])), YR = curve(range(-.815, -.215, .05).map(x => [x, b(x)]));
+    return { glassDark: pair(merge([f(-.085, .815, x => YF(clamp(x, -.03, .8)), -.2, .84), f(-.83, -.17, x => YR(clamp(x, -.8, -.23)), -.9, 0)])) };
   },
   flapRed() { return { red: pair(merge([at(rbox(.008, .34, .28, .004, 1), -2.055, .4, .8, 0, 0, .05), at(rbox(.008, .32, .24, .004, 1), 1.05, .42, .82, 0, 0, -.04)])) }; },
   hitch() { return { black: merge([at(rbox(.08, .08, 1.0, .01, 1), -2.68, .45, 0), at(rbox(.22, .07, .07, .008, 1), -2.77, .45, 0), at(rbox(.02, .16, .12, .01, 1), -2.87, .47, 0), at(rbox(.13, .03, .07, .008, 1), -2.93, .43, 0)]), chrome: merge([at(new THREE.SphereGeometry(.0254, 22, 16), -2.96, .492, 0), at(cyl(.014, .05), -2.96, .455, 0)]) }; },
@@ -125,7 +140,7 @@ export const PARTS_GEO = {
   },
   decal() { // 側面の帯デカール
     const a = poly([[2.02, .99], [1.2, 1.0], [.6, .965], [-.2, 1.0], [-1.06, 1.1], [-1.07, 1.07], [-.2, .955], [.6, .9], [1.0, .9], [1.02, .97]]), b = poly([[.9, .885], [.6, .885], [-.2, .94], [-1.05, 1.055], [-1.05, 1.03], [-.2, .905], [.6, .855], [.82, .855]]);
-    const S = skin(range(-1.08, 1.0, .0125), range(.8, 1.12, .01), (s, y) => shell(s, y, .0014)); const gapF = (x) => Math.abs(x + .1) - .006; return { white: pair(cut(S, both(a, gapF), { rim: false })), black: pair(cut(S, both(b, gapF), { rim: false })) };
+    const S = skin(range(-1.08, 1.0, .0125), range(.8, 1.12, .01), (s, y) => shell(s, y, .0014)); const gapF = (x, y) => Math.abs(x - seamB(y)) - .006; return { white: pair(cut(S, both(a, gapF), { rim: false })), black: pair(cut(S, both(b, gapF), { rim: false })) };
   },
 };
 

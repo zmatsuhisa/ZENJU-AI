@@ -5,9 +5,9 @@ export const CHECKED = '2026年12月31日';
 export const COLORS = {
   M14: { name: 'ヤマブキオレンジメタリック', short: 'ヤマブキオレンジ', hex: '#e27e12', metal: .94, rough: .34, bg: '#f2b632', tk: 0.2, ink: '#17130c' },
   W85: { name: 'ホワイトダイヤモンド', short: 'ホワイトダイヤモンド', hex: '#dde0e4', paint: '#bfc2c6', metal: .02, rough: .34, bg: '#dd4a30', tk: 0.05, ink: '#17130c' },
-  U28: { name: 'グラファイトグレーメタリック', short: 'グラファイトグレー', hex: '#484a4d', metal: .9, rough: .36, bg: '#f09672', tk: 0.12, ink: '#17130c' },
+  U28: { name: 'グラファイトグレーメタリック', short: 'グラファイトグレー', hex: '#484a4d', paint: '#5b5e62', metal: .68, rough: .36, bg: '#f09672', tk: 0.12, ink: '#17130c' },
   X37: { name: 'ジェットブラックマイカ', short: 'ジェットブラック', hex: '#101113', metal: .7, rough: .3, bg: '#ff9d40', tk: 0.12, ink: '#17130c' },
-  U33: { name: 'ブレードシルバーメタリック', short: 'ブレードシルバー', hex: '#b4b8be', metal: .9, rough: .35, bg: '#2f62c9', tk: 0.1, ink: '#ffffff' },
+  U33: { name: 'ブレードシルバーメタリック', short: 'ブレードシルバー', hex: '#b4b8be', paint: '#babec6', metal: .6, rough: .35, bg: '#2f62c9', tk: 0.1, ink: '#ffffff' },
   P63: { name: 'レッドソリッド', short: 'レッド', hex: '#a8060e', metal: 0, rough: .38, bg: '#bfe0dc', tk: 0.1, ink: '#17130c' },
   D23: { name: 'インパルスブルーメタリック', short: 'インパルスブルー', hex: '#0d56b4', metal: .86, rough: .34, bg: '#f3d04a', tk: 0.12, ink: '#17130c' },
 };

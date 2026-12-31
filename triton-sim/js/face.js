@@ -21,9 +21,18 @@ const LET = {
   G: [1.22, [[0, .17], [0, .83], [.17, 1], [1.2, 1], [1.1, .74], [.34, .74], [.34, .26], [.88, .26], [.88, .38], [.6, .38], [.6, .6], [1.22, .6], [1.22, 0], [.17, 0]]],
   S: [1.2, [[0, 0], [.1, .26], [.86, .26], [.86, .38], [.17, .38], [0, .52], [0, .86], [.17, 1], [1.2, 1], [1.1, .74], [.34, .74], [.34, .63], [1.03, .63], [1.2, .48], [1.2, .14], [1.03, 0]]],
 };
-export function word(txt, h, depth = .004, gap = .2, bevel = 0) { // 左下が原点、xy平面
+// あおりの TRITON。高さに対してとても横長で、字と字がほとんど触れる
+const WIDE = {
+  T: [1.92, [[0, 1], [1.92, 1], [1.86, .7], [1.24, .7], [1.24, 0], [.68, 0], [.68, .7], [.03, .7]], .07],
+  R: [1.8, [[0, 0], [0, .52], [1.2, .52], [1.2, .7], [0, .7], [0, 1], [1.46, 1], [1.7, .82], [1.7, .5], [1.42, .34], [1.8, 0], [1.2, 0], [.84, .26], [.54, .26], [.54, 0]], .2],
+  I: [.66, [[0, 0], [0, 1], [.66, 1], [.66, 0]], .05],
+  O: [1.72, [[0, .2], [0, .8], [.24, 1], [1.48, 1], [1.72, .8], [1.72, .2], [1.48, 0], [.24, 0]], .16, [[.54, .27], [.54, .73], [1.18, .73], [1.18, .27]]],
+  N: [1.86, [[0, 0], [0, 1], [.7, 1], [1.32, .42], [1.32, 1], [1.86, 1], [1.86, 0], [1.24, 0], [.54, .64], [.54, 0]], 0],
+};
+function wide(txt, h, depth, bevel) { const out = []; let x = 0; for (const c of txt) { const [w, p, gap, hole] = WIDE[c], m = q => q.map(([a, b]) => [(a + x) * h, b * h]); out.push(extrude(m(p), depth, { bevel, seg: 1, holes: hole ? [m(hole)] : [] })); x += w + gap; } return merge(out); }
+export function word(txt, h, depth = .004, gap = .2, bevel = 0, sx = 1, lean = 0) { // 左下が原点、xy平面
   const out = []; let x = 0;
-  for (const c of txt) { const [w, p, hole] = LET[c]; const q = extrude(p.map(([a, b]) => [(a + x) * h, b * h]), depth, { bevel, seg: 1, holes: hole ? [hole.map(([a, b]) => [(a + x) * h, b * h])] : [] }); out.push(q); x += w + gap; }
+  for (const c of txt) { const [w, p, hole] = LET[c]; const m = q => q.map(([a, b]) => [((a + x) * sx + b * lean) * h, b * h]), q = extrude(m(p), depth, { bevel, seg: 1, holes: hole ? [m(hole)] : [] }); out.push(q); x += w + gap; }
   const g = merge(out); g.userData.w = (x - gap) * h; return g;
 }
 const onFace = (g, x, y, z, ry, rz = 0) => at(g, x, y, z, 0, ry, rz); // ry: 90°=前向き, -90°=後ろ向き
@@ -271,14 +280,20 @@ function tailLamp(add) {
 export function buildRear() {
   const G = {}, add = (k, ...g) => (G[k] ||= []).push(...g);
   // ---------------- あおり ----------------
-  const bulge = curve([[.795, .006], [.805, .0075], [.84, .0215], [.9, .022], [1, .0205], [1.2, .0195], [1.27, .02], [1.29, .0185], [1.36, .0105]]); // 中央のふくらみ
-  const field = poly(smoothPoly([[-.3, 1.2745], [.578, 1.2745, .05], [.578, .893], [.564, .893], [.31, .8036], [-.3, .8036]], 8)), low = poly([[1, .893], [.564, .893], [.31, .8036], [.31, .7], [1, .7]]), hz = poly(smoothPoly([[-.3, 1.158], [.078, 1.158, .026], [.113, 1.2, .012], [.113, 1.262, .01], [-.3, 1.262]]));
-  const fx = (z, y) => { z = Math.abs(z); return tailX(y) - bulge(y) * (1 - (z / .7) ** 2) + .0065 * smooth(-.009, .009, field(z, y)) * (1 - smooth(.42, .3, z) * smooth(.98, .85, y)) - .0065 * smooth(-.009, .009, low(z, y)) * smooth(.8, .85, y) * smooth(.36, .57, z) + .03 * smooth(0, .017, hz(z, y)); };
-  const zs = [...range(0, .06, .02), ...range(.07, .12, .0072), ...range(.14, .34, .04), ...range(.354, .54, .0145), ...range(.5535, .603, .0055), .62, .65, .68, .7], ys = [.796, .803, .812, .823, .836, .85, .862, .872, .88, .888, .896, .905, .92, .95, 1, 1.05, 1.1, 1.135, 1.15, 1.156, 1.162, 1.168, 1.175, 1.186, 1.2, 1.23, 1.25, 1.262, 1.268, 1.2735, 1.279, 1.285, 1.293, 1.305, 1.32, 1.34, 1.362];
-  const gate = skin(zs, ys, (z, y) => [fx(z, y), y, z]), gOut = poly(smoothPoly([[-.3, 1.3575], [.6965, 1.3575, .008], [.6965, .803, .008], [-.3, .803]]));
-  add('gatePaint', cut(gate, zy(gOut), { depth: .012, r: .004 }));
+  const bulge = curve([[.796, .014], [.8175, .0165], [.85, .019], [.9, .0205], [1, .0205], [1.2, .0195], [1.27, .02], [1.29, .0185], [1.36, .0105]]); // 中央のふくらみ
+  const low = curve([[.796, -2.7437], [.8175, -2.7462], [.85, -2.7488], [.9, -2.751], [.95, -2.752], [1, -2.7526]]), plain = y => y < .95 ? low(y) : tailX(y);
+  // 下の両わきの、くさび形のえぐれ。上の折れ目T・谷V・下の折れ目F
+  const gT = z => .893 + .04 * over(z - .566, .02) - .32 * over(.566 - z, .012), gV = z => .857 - .135 * over(.545 - z, .03) - .2 * over(.44 - z, .03), gF = .8175;
+  const groove = (z, y) => { const t = gT(z), v = gV(z), d = Math.max(0, (t - v) * .44), lo = v - gF > .002 ? d / (v - gF) : .4, a = (t - y) * .44, b = (y - gF) * Math.min(lo, .6), k = .0009, m = a - b, q = Math.abs(m) < k ? (a + b) / 2 - (m * m + k * k) / (4 * k) : Math.min(a, b); return over(q, .0008) * smooth(.335, .4, z); };
+  const side = z => 1 - (1 - clamp((.583 - z) / .07)) ** 2, hz = poly(smoothPoly([[-.3, 1.158], [.078, 1.158, .026], [.113, 1.2, .012], [.113, 1.262, .01], [-.3, 1.262]]));
+  const fx = (z, y) => { z = Math.abs(z); const x = plain(y) - bulge(y) * (1 - (z / .7) ** 2) + .0065 * smooth(-.009, .009, 1.2745 - y) * side(z) * smooth(.87, .98, y) + groove(z, y) + .03 * smooth(0, .017, hz(z, y)); return lerp(x, tailX(y), smooth(.625, .699, z)); };
+  const zs = [...range(0, .06, .02), ...range(.07, .12, .0072), ...range(.14, .32, .03), ...range(.335, .54, .0137), ...range(.5535, .603, .0055), .62, .635, .65, .665, .68, .6965, .7];
+  const gy = (z, t) => { if (t >= 4) return t - 4 + .95; const v = Math.max(gV(z), gF + .009), A = [.796, gF, v, Math.max(gT(z), v + .009), .95], i = Math.min(3, t | 0); return lerp(A[i], A[i + 1], t - i); }; // 格子の横線を折れ目に沿わせる
+  const ys = [0, .35, .7, .9, .97, 1.03, 1.1, 1.3, 1.6, 1.85, 1.95, 1.985, 2.015, 2.05, 2.15, 2.4, 2.7, 2.88, 2.96, 3.02, 3.08, 3.2, 3.45, 3.7, ...[.95, 1, 1.05, 1.1, 1.135, 1.15, 1.156, 1.162, 1.168, 1.175, 1.186, 1.2, 1.23, 1.25, 1.262, 1.268, 1.2735, 1.279, 1.285, 1.293, 1.305, 1.32, 1.34, 1.362].map(y => y + 3.05)];
+  const gate = skin(zs, ys, (z, t) => { const y = gy(z, t); return [fx(z, y), y, z]; }), gOut = poly(smoothPoly([[-.3, 1.3575], [.6965, 1.3575, .008], [.6965, .803, .008], [-.3, .803]]));
+  add('gatePaint', cut(gate, zy(gOut), { depth: .012, r: .004, hi: 5 }));
   const xi = y => -2.664 - .024 * (y - .83) / .525; // 内側の面
-  add('gatePaint', cut(skin(range(.806, 1.355, .04), [0, 1], (y, v) => [lerp(fx(.6965, y) + .008, xi(y), v), y, .6965], true), null, { rim: false }), cut(skin(range(0, .69, .06), [0, 1], (z, v) => [lerp(fx(z, .805) + .01, -2.662, v), .8045, z], true), null, { rim: false })); // 横と下の面
+  add('gatePaint', cut(skin([.806, .8175, .83, .845, .857, .87, .885, .897, .91, ...range(.95, 1.355, .04)], [0, 1], (y, v) => [lerp(fx(.6965, y) + .008, xi(y), v), y, .6965], true), null, { rim: false }), cut(skin(range(0, .69, .06), [0, 1], (z, v) => [lerp(fx(z, .805) + .01, -2.662, v), .8045, z], true), null, { rim: false })); // 横と下の面
   add('gateBlack', cut(skin(range(0, .692, .05), [0, 1, 2, 3, 4, 5, 6], (z, i) => { const o = fx(z, 1.3575), q = [[o + .004, 1.355], [o + .0045, 1.3595], [o + .009, 1.3615], [-2.672, 1.3615], [-2.664, 1.3595], [-2.6625, 1.355], [-2.6625, 1.33]][i]; return [q[0], q[1], z]; }), null, { rim: false })); // 上のふちの樹脂カバー
   const pan = poly([[-1, .88], [.6, .88], [.6, 1.29], [-1, 1.29]]);
   add('gateIn', cut(skin(range(0, .6965, .02), range(.805, 1.357, .02), (z, y) => [xi(y) - .012 * smooth(0, .02, pan(z, y)) * (.5 + .5 * Math.cos(z * 60)), y, z], true), null, { rim: false }));
@@ -290,13 +305,13 @@ export function buildRear() {
   add('handle', cut(hs(0, .225), both(zy(hO), zy(not(grip))), { depth: .02, r: .002, dir: [1, 0, 0] }), cut(hs(0, .08, .0012), both(zy(hO), (x, y, z) => grip(z, y) - .0022), { depth: .02, r: .0015, dir: [1, 0, 0] }));
   G.solo = [at(new THREE.CylinderGeometry(.0105, .012, .014, 20), base(.1, 1.206) - .016, 1.2065, -.1, 0, 0, Math.PI / 2 - .25)];
   // 上のブレーキランプ（白っぽいすじ入りレンズ）
-  const slot = poly(smoothPoly([[-.3, 1.305], [.131, 1.305, .0108], [.131, 1.283, .0108], [-.3, 1.283]], 8)), ns = 12;
-  add('solo2', cut(skin(range(0, .135, .0135), range(1.279, 1.309, .005), (z, y) => [base(z, y) - .0012, y, z]), zy(grow(slot, .0022)), { depth: .004, r: .001 }));
-  { const us = [], h = []; for (let i = 0; i <= ns; i++) for (const t of i ? [-.47, 0, .47] : [0, .47]) { us.push((i + t) / ns * .131); h.push(t ? 0 : .0022); } add('stop', cut(skin(us, range(1.283, 1.305, .0044), (z, y) => [base(z, y) - .003 - h[us.indexOf(z)], y, z]), zy(slot), { depth: .003, r: .0008 })); }
+  const slot = poly(smoothPoly([[-.3, 1.305], [.134, 1.306, .0108], [.134, 1.284, .0108], [-.3, 1.283]], 8)), ns = 12;
+  add('solo2', cut(skin(range(0, .138, .0138), range(1.28, 1.31, .005), (z, y) => [base(z, y) - .0012, y, z]), zy(grow(slot, .0022)), { depth: .004, r: .001 }));
+  { const us = [], h = []; for (let i = 0; i <= ns; i++) for (const t of i ? [-.47, 0, .47] : [0, .47]) { us.push((i + t) / ns * .134); h.push(t ? 0 : .0022); } add('stop', cut(skin(us, range(1.284, 1.306, .0044), (z, y) => [base(z, y) - .003 - h[us.indexOf(z)], y, z]), zy(slot), { depth: .003, r: .0008 })); }
   // 文字。あおりのふくらみに沿わせる
   const wrap = (g, z0, y0, off = 0, f = fx) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = z0 + p.getX(i), y = y0 + p.getY(i); p.setXYZ(i, f(z, y) - off - p.getZ(i), y, z); } g.computeVertexNormals(); return g; };
-  G.badge = [wrap(word('TRITON', .0365, .0062, .2, .0012), -.592, .932, -.001)]; G.badgeGsr = [wrap(word('GSR', .0165, .0022, .24, .0004), .5535, .9385, .0036, base)]; G.badgePlate = [wrap(extrude(smoothPoly([[0, 0, .004], [.098, 0, .004], [.098, .026, .004], [0, .026, .004]]), .004, { bevel: .001 }), .5365, .9335, 0, base)];
-  G.load = merge([wrap(new THREE.PlaneGeometry(.098, .0165, 6, 1), .5855, .9165, .0008, base)]);
+  G.badge = [wrap(wide('TRITON', .0262, .0058, .0014), -.618, .9258, -.001)]; G.badgeGsr = [wrap(word('GSR', .0145, .002, .22, .0004, 1.62, .3), .4965, .9352, .0034, base)]; G.badgePlate = [wrap(extrude(smoothPoly([[0, 0, .002], [.146, 0, .002], [.146, .0225, .002], [0, .0225, .002]]), .0032, { bevel: .0008 }), .474, .931, 0, base)];
+  G.load = merge([wrap(new THREE.PlaneGeometry(.087, .019, 6, 1), .5475, .9128, .0008, base)]);
   tailLamp(add);
   rearBumper(add);
   const one = ['badge', 'badgeGsr', 'badgePlate']; for (const k of Object.keys(G)) if (k !== 'load') G[k] = one.includes(k) || k === 'solo' ? merge(G[k]) : pair(merge(G[k]));
