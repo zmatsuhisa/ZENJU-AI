@@ -11,6 +11,7 @@ const S = { mode: 'cmp', cmp: 'year', year: 'after', gradeB: 'GSR', colB: 'M14',
   est: { base: 'list', own: 5250000, aft: 0, off: 0, trade: 0, fee: 60000, month: 0, down: 600000, rate: 4.9, times: 60, left: 0 }, cost: { km: 10000, fuel: 165, eco: 10.15, ins: 100000, shaken: 40000, wear: 50000, park: 0 } };
 S.mail = ''; // 手直しした問い合わせ文（空なら自動で作る）
 S.mailFor = ''; // 手直しした時点の仕様（あとで仕様が変わったら知らせる）
+const narrow = matchMedia('(max-width: 1020px)'), flat = matchMedia('(max-width: 1020px) and (orientation: landscape) and (max-height: 520px)'), stacked = () => narrow.matches && !flat.matches; // flat: スマホの横向き（3Dと操作を左右に並べる）
 let stage = null, Sim = null; const thisMonth = () => new Date().getMonth() + 1;
 
 // ================= 仕様の組み立て =================
@@ -75,7 +76,7 @@ function sync3D() {
   labels(rise); caps(); pads();
 }
 function refit() { if (stage) { stage.fit(); stage.invalidate(); } }
-function pads() { const w = stage.w, m = w < 700, c = S.mode === 'cmp'; stage.pad = m ? { t: c ? 112 : 62, b: 100, l: 8, r: 8 } : { t: c ? 122 : 78, b: 118, l: 26, r: 26 }; stage.fit(); stage.invalidate(); }
+function pads() { const w = stage.w, m = w < 700 || narrow.matches, c = S.mode === 'cmp'; stage.pad = m ? { t: 58, b: 100, l: 8, r: 8 } : { t: c ? 122 : 78, b: 118, l: 26, r: 26 }; stage.fit(); stage.invalidate(); }
 function caps() {
   const [a, b] = sides(), txt = (s, tag) => { const p = price(s.y, s.o), g = grade(s.y), c = D.COLORS[s.o.color || colorOf(s.y)]; return { c, h: `<b>${tag || (s.y === 'after' ? '改良後' : '改良前')} ${g.short || g.label}</b><em>${yen(p.total)}<small>円${p.ask.length ? '<i class="wide">＋要見積り</i><i class="slim">＋α</i>' : ''}</small></em><span>${c.short}</span>` }; };
   const L = $('#capL'), R = $('#capR'), cm = S.mode === 'cmp', cu = cm && S.cmp === 'custom'; const put = (el, q) => { el.innerHTML = q ? q.h : ''; if (q) el.style.setProperty('--c', S.night ? '#ffffff' : q.c.ink); };
@@ -121,7 +122,7 @@ function panel() {
   }
   if (S.tab === 'foot') {
     const A = Sim ? Sim.angles(g.model, S.tyre, S.lift) : null;
-    h += `<div class="grp"><h3>車高</h3><div class="opts" role="radiogroup">${D.LIFT.map(l => opt('radio', 'lift', l.id, S.lift === l.id, l.name + (l.maker ? `<small>${l.maker}</small>` : ''), pr(l.price, l.id === 'none' ? '標準' : ''), l.note)).join('')}</div></div>`;
+    h += `<div class="grp"><h3>車高</h3><div class="opts" role="radiogroup">${D.LIFT.map(l => opt('radio', 'lift', l.id, S.lift === l.id, l.name.replace(/\+/g, '\u2060+') + (l.maker ? `<wbr><small>${l.maker}</small>` : ''), pr(l.price, l.id === 'none' ? '標準' : ''), l.note)).join('')}</div></div>`;
     h += `<div class="grp"><h3>タイヤ</h3><div class="opts" role="radiogroup">${D.TYRE.map(t => opt('radio', 'tyre', t.id, S.tyre === t.id, `${t.name}<small>${t.size}</small>`, pr(0, t.id === 'ht18' ? '標準' : '要見積り'), t.note)).join('')}</div></div>`;
     h += `<div class="grp"><h3>ホイール</h3><div class="opts" role="radiogroup">${D.WHEEL.map(w => opt('radio', 'wheel', w.id, S.wheel === w.id, w.name, pr(0, w.id === 'stock' ? '標準' : '要見積り'))).join('')}</div></div>`;
     if (S.wheel !== 'stock') h += `<div class="grp"><h3>ホイールの色</h3><div class="sw dots" role="radiogroup">${D.WHEELCOL.map(c => `<label><input type="radio" name="wcol" value="${c.id}" ${S.wcol === c.id ? 'checked' : ''}><i style="background:${c.c}"></i>${c.name}</label>`).join('')}</div><p>1ナンバーはJWL-T刻印のあるホイールが必要です。</p></div>`;
@@ -198,6 +199,8 @@ function estimate() {
   const e = S.est, y = single(), p = price(y), own = e.base === 'own', mon = e.month || thisMonth(), left = mon >= 4 ? 15 - mon : 3 - mon, tax = Math.floor(16000 * left / 12 / 100) * 100, legal = tax + TAXW + JIBAI + RECY; const g = grade(y), car = g.price + (g.colors[colorOf(y)] || 0);
   const total = Math.max(0, own ? e.own + p.acc + e.aft - e.trade : car + p.acc + e.aft - e.off + legal + e.fee - e.trade), P = Math.max(0, total - e.down), i = e.rate / 1200, n = e.times, B = Math.min(e.left, P), m = i ? (P - B / (1 + i) ** n) * i / (1 - (1 + i) ** -n) : (P - B) / n; return { p, own, car, legal, tax, total, P, B, m, n, interest: Math.max(0, m * n + B - P), y, g };
 }
+let sums = {}, here = ''; // スマホの下の帯: 入力中も合計が見えるようにする
+function dock() { const e = $('#docksum'); e.hidden = !sums[here]; e.innerHTML = sums[here] || ''; for (const a of $$('#dock a')) if (a.hash === '#' + here) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); }
 function bill() {
   const q = estimate(), e = S.est, ln = (a, b, s = '') => `<div class="ln"><span>${a}${s ? `<small>${s}</small>` : ''}</span><b>${b < 0 ? '−' : ''}${yen(Math.abs(b))}円</b></div>`;
   $('#bill').innerHTML = `<h3>支払総額（概算）</h3><p class="tot">${yen(q.total)}<small>円</small></p>${q.own ? ln('見つけた車の総額', e.own) : ln(`車両 ${q.p.rows[0][0]}`, q.car, `色 ${D.COLORS[colorOf(q.y)].short}を含む`)}${q.p.acc ? ln(`用品 ${q.p.n}点`, q.p.acc, q.p.rows.filter(r => !r[0].startsWith('色') && r !== q.p.rows[0]).map(r => r[0]).join('、')) : ''}${e.aft ? ln('社外品と工賃の予算', e.aft) : ''}${!q.own && e.off ? ln('値引き', -e.off) : ''}${q.own ? '' : ln('税金・保険・リサイクル', q.legal, `自動車税${yen(q.tax)}、重量税2年${yen(TAXW)}、自賠責25か月${yen(JIBAI)}、リサイクル${yen(RECY)}`) + ln('登録などの手数料', e.fee)}${e.trade ? ln('下取り', -e.trade) : ''}
@@ -205,6 +208,7 @@ function bill() {
     ${missing(q.y).length ? `<p class="ask"><b>この車には付かないので外したもの</b><br>${missing(q.y).join('、')}</p>` : ''}
     <div class="loan"><h3>ローンなら月々</h3><p class="tot">${yen(q.m)}<small>円 × ${q.n}回</small></p>${ln('借りる額', q.P, `頭金${yen(e.down)}円`)}${q.B ? ln('最後に払う残価', q.B) : ''}${ln('利息の合計', q.interest)}</div>`;
   const c = S.cost, L = [['燃料', c.km / Math.max(1, c.eco) * c.fuel, `${yen(c.km / Math.max(1, c.eco))}L`], ['任意保険', c.ins], ['オイル・タイヤなど', c.wear], ['車検の基本料と点検', c.shaken], ['自賠責保険', 17930, '12か月分'], ['自動車税', 16000], ['重量税', 12300], ['駐車場', c.park * 12]].filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]), T = L.reduce((a, r) => a + r[1], 0);
+  sums = { est: `支払総額 <b>${yen(q.total)}</b>円　月々 <b>${yen(q.m)}</b>円`, cost: `1か月あたり <b>${yen(T / 12)}</b>円　1年 <b>${yen(T)}</b>円` }; dock();
   $('#costbill').innerHTML = `<h3>1か月あたり</h3><p class="tot">${yen(T / 12)}<small>円</small></p>${ln('<b style="font:900 15px/1.4 inherit">1年の合計</b>', T)}${L.map(r => ln(r[0], r[1], r[2])).join('')}<p class="ask">最初の2年は車検がなく、重量税と自賠責は買うときにまとめて払います。3年目からの1年分としてならした金額です。</p>`;
 }
 function letter() {
@@ -228,10 +232,18 @@ function pages() {
 }
 let lit = false; // 夜にする前のライト
 const MAXV = { 'e-rate': 30, 'c-eco': 99, 'c-km': 300000, 'c-fuel': 1000 }, amount = v => { const t = String(v).normalize('NFKC').replace(/[^\d.万]/g, ''), [a, b] = t.split('万'); return (t.includes('万') ? (+a || 0) * 10000 + (+b || 0) : +t) || 0; }; // 全角の数字と「20万」も読む
+function place() { // 狭い画面では、3Dに重ねていたボタンを3Dの下へ移す
+  const n = narrow.matches; if (n) $('#strip').append($('#acts'), $('#cmpseg')); else { $('.modes').append($('#cmpseg')); $('.under').append($('#acts')); }
+}
+function follow() { // いま読んでいる所
+  new IntersectionObserver(([e]) => $('#dock').classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0)).observe($('#sim'));
+  const io = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { here = e.target.id; dock(); } }, { rootMargin: '-40% 0px -59% 0px' }); for (const s of $$('#sim, .sec')) io.observe(s);
+}
+const grow = () => { const m = $('#mail'); if (m.offsetParent) { m.style.height = 'auto'; m.style.height = m.scrollHeight + 6 + 'px'; } }; // 問い合わせ文は全文を見せる
 const toStage = () => $('#sim').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
 function events() {
   $$('input[name=mode]').forEach(r => r.addEventListener('change', () => setMode(r.value))); $$('input[name=cmp]').forEach(r => r.addEventListener('change', () => { S.cmp = r.value; if (r.value === 'color') S.tab = 'look'; if (r.value === 'custom' && !S.parts.length && S.tyre === 'ht18' && S.wheel === 'stock' && S.lift === 'none') { S.tab = 'ext'; note('パーツを選ぶと、右半分だけ変わります'); } setMode('cmp'); }));
-  $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { S.tab = b.dataset.tab; ui(); if (innerWidth <= 1020) { const t = $('#panel').getBoundingClientRect().top - $('#stage').offsetHeight; if (t < 0) scrollBy({ top: t, behavior: 'auto' }); } else $('#panel').scrollTop = 0; } });
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { S.tab = b.dataset.tab; ui(); if (stacked()) { const t = $('#tabp').getBoundingClientRect().top - $('#stage').offsetHeight - $('#tabs').offsetHeight; if (t < 0) scrollBy({ top: t, behavior: 'auto' }); } else $('#panel').scrollTop = 0; } });
   $('#tabs').addEventListener('keydown', e => { const i = TABS.findIndex(t => t[0] === S.tab), n = TABS.length, to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); S.tab = TABS[to][0]; ui(); $('#panel').scrollTop = 0; $('#tab-' + S.tab).focus(); });
   $('#tabp').addEventListener('change', e => { const t = e.target; if (t.dataset.own) { t.value = clamp(+t.value || 0, +t.min, +t.max); own(t); return; } if (t.name) { mark(); pick(t.name, t.value, t.checked); update(); } });
   const own = t => { S.own[t.dataset.own] = +t.value; sync3D(); $('#fitres').innerHTML = fitres(); save(); }; // 入力欄は作り直さない（次の欄へ移る操作が途切れるため）
@@ -247,11 +259,11 @@ function events() {
     if (r) { const k = r.dataset.route; Object.assign(S.est, k === 'near' ? { base: 'own', own: 5250000 } : k === 'used' ? { base: 'own', own: 4950000 } : { base: 'list' }); setMode(k === 'used' ? 'before' : 'after'); forms(); bill(); $('#est').scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); } });
   for (const [id, pre, o] of [['#estform', 'e-', 'est'], ['#costform', 'c-', 'cost']]) { const el = $(id); el.addEventListener('input', e => { const t = e.target; if (!t.id?.startsWith(pre)) return; S[o][t.id.slice(2)] = Math.min(MAXV[t.id] || 1e8, amount(t.value)); bill(); save(); }); el.addEventListener('focusin', e => { if (e.target.type === 'text') e.target.select(); }); el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.type === 'text') e.target.blur(); });
     el.addEventListener('change', e => { const t = e.target; if (t.name === 'eyear') { mark(); if (S.mode === 'cmp') { S.year = t.value; update(); } else setMode(t.value); } else if (t.name === 'base') { S.est.base = t.value; $('#ownbox').hidden = t.value !== 'own'; bill(); save(); } else if (t.type === 'text') { const v = S[o][t.id.slice(2)]; t.value = v >= 1000 ? yen(v) : v; } }); }
-  $('#checks').addEventListener('change', e => { S.checks = $$('#checks input:checked').map(i => i.value); save(); }); $('#mail').addEventListener('input', e => { S.mail = e.target.value; S.mailFor = letter(); $('#copied').textContent = ''; save(); }); $('#mail').addEventListener('blur', () => save());
+  $('#checks').addEventListener('change', e => { S.checks = $$('#checks input:checked').map(i => i.value); save(); }); $('#mail').addEventListener('input', e => { grow(); S.mail = e.target.value; S.mailFor = letter(); $('#copied').textContent = ''; save(); }); $('#mail').addEventListener('blur', () => save());
   $('#shot').addEventListener('click', e => { const q = $('#shot').getBoundingClientRect(); if (e.target.id === 'shot' && (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom)) $('#shot').close(); }); $('#remake').addEventListener('click', () => { S.mail = ''; save(); $('#copied').textContent = '作り直しました'; });
   $('#copy').addEventListener('click', async () => { const t = $('#mail'); try { await navigator.clipboard.writeText(t.value); $('#copied').textContent = 'コピーしました'; } catch { t.focus(); t.select(); $('#copied').textContent = '全文を選びました。そのままコピーしてください'; } });
   const gal = $('#gal'), go = d => gal.scrollTo({ left: gal.scrollLeft + d * (gal.firstElementChild.offsetWidth + 12), behavior: still ? 'auto' : 'smooth' }), strip = () => { gal.tabIndex = gal.scrollWidth > gal.clientWidth + 4 ? 0 : -1; }; $('.galnav').addEventListener('click', e => { const b = e.target.closest('[data-gal]'); if (b) go(+b.dataset.gal); }); gal.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && gal.tabIndex === 0) { e.preventDefault(); go(d); } }); strip();
-  let pw = innerWidth; addEventListener('resize', () => { if (stage && Math.abs(innerWidth - pw) > 2) { pw = innerWidth; pads(); strip(); } });
+  let pw = innerWidth; addEventListener('resize', () => { if (stage && Math.abs(innerWidth - pw) > 2) { pw = innerWidth; pads(); strip(); grow(); } }); narrow.addEventListener('change', () => { place(); if (stage) pads(); }); place(); follow();
 }
 
 // ================= 画像（仕様と金額を書きこむ） =================
@@ -267,7 +279,7 @@ function saver() { // 保存ボタンは、使える環境でだけ出す
 }
 
 // ================= 保存と起動 =================
-function save() { const m = $('#mail'), t = S.mail || letter(); if (m.value !== t && document.activeElement !== m) m.value = t; $('#stale').hidden = !(S.mail && S.mailFor && S.mailFor !== letter()); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
+function save() { const m = $('#mail'), t = S.mail || letter(); if (m.value !== t && document.activeElement !== m) { m.value = t; grow(); } $('#stale').hidden = !(S.mail && S.mailFor && S.mailFor !== letter()); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
 function load(o) { if (!o || typeof o !== 'object') return; const fits = (a, b) => typeof a === typeof b && a !== null && Array.isArray(a) === Array.isArray(b) && !(typeof a === 'number' && !Number.isFinite(a)); for (const k in S) if (has(o, k) && fits(o[k], S[k])) { if (typeof S[k] === 'object' && !Array.isArray(S[k])) { for (const j in S[k]) if (has(o[k], j) && fits(o[k][j], S[k][j])) S[k][j] = o[k][j]; } else S[k] = o[k]; } normalize(); lastMiss = missing(single()).join('・'); Object.assign(S, { xray: false, night: false, light: false, gate: false }); }
 async function start(data) {
   try { load(JSON.parse(localStorage.getItem(KEY))); } catch {} load(data?.S || data); pages(); forms(); events(); saver(); $('#cmpseg').hidden = $('#wipe').hidden = S.mode !== 'cmp'; sync3D(); ui();
@@ -275,7 +287,7 @@ async function start(data) {
   try {
     const coarse = matchMedia('(pointer: coarse)').matches || innerWidth < 700; detail.q = coarse ? 1.28 : 1; const [m, s] = await Promise.all([import('./stage.js'), import('./sim.js')]); Sim = s; stage = window.__stage = new m.Stage($('#cv'), { coarse, still });
     stage.onview = v => { viewNow = v; for (const b of $$('#views [data-view]')) { const on = b.dataset.view === v, u = b.closest('.under'); b.setAttribute('aria-pressed', on); if (on && u.scrollWidth > u.clientWidth + 4) u.scrollTo({ left: b.offsetLeft - (u.clientWidth - b.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' }); } }; stage.onframe.push(st => { const w = $('#wipe'); w.style.left = st.split * 100 + '%'; w.setAttribute('aria-valuenow', Math.round(st.split * 100)); if (S.mode === 'cmp') { $('#capL').style.opacity = st.split < .2 ? 0 : 1; $('#capR').style.opacity = st.split > .8 ? 0 : 1; } else $('#capL').style.opacity = 1; for (const l of st.labels) { const p = st.project(l.p); l.el.style.transform = `translate(${clamp(p.x, 70, st.w - 70).toFixed(1)}px, ${clamp(p.y - 10, 70, st.h - 110).toFixed(1)}px) translate(-50%, -100%)`; } });
-    stage.split = S.mode === 'before' ? 1 : S.mode === 'cmp' ? .5 : 0; lastSpace = lastLoad = ''; sync3D(); stage.goto('front34', { dur: .01 }); if (S.mode === 'cmp' && !still) { stage.split = .9; stage.wipe(.5, 1.3); } ui(); $('#stage').classList.add('ready'); document.fonts?.ready.then(() => stage.redrawPlates()); document.fonts?.load?.('700 50px "Zen Kaku Gothic New"', 'トライトン改良前後').then(() => stage.redrawPlates()).catch(() => {});
+    stage.split = S.mode === 'before' ? 1 : S.mode === 'cmp' ? .5 : 0; lastSpace = lastLoad = ''; sync3D(); stage.goto('front34', { dur: .01 }); if (S.mode === 'cmp' && !still) { stage.split = .9; stage.wipe(.5, 1.3); } ui(); $('#stage').classList.add('ready'); document.fonts?.ready.then(() => { stage.redrawPlates(); grow(); }); document.fonts?.load?.('700 50px "Zen Kaku Gothic New"', 'トライトン改良前後').then(() => stage.redrawPlates()).catch(() => {});
     $('#cv').addEventListener('webglcontextlost', e => e.preventDefault()); $('#cv').addEventListener('webglcontextrestored', () => stage.invalidate(true));
   } catch (err) { console.error(err); const l = $('#loading'); l.classList.add('fail'); l.innerHTML = '<span>この端末では3Dを表示できませんでした。<br>下の見積もりと写真はそのまま使えます。</span>'; }
 }
