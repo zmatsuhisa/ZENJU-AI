@@ -1,7 +1,7 @@
 // face.js — 前まわり（グリル・灯火・前バンパー）と後ろまわり（あおり・テールランプ・後バンパー）
 import * as THREE from '../vendor/three.module.min.js';
 import { curve, lerp, clamp, smooth, poly, both, any, not, grow, uv, smoothPoly, insetPoly, outline, band, edges, skin, range, cut, merge, mirror, pair, at, rbox, pillow, box, sweep, tube, extrude, v3, geo, shade } from './mesh.js';
-import { shell, SR, tailOut, tailShape, tailX, RBUMP, rbS, rbump, archF, archSkin, archHi, notBand, onBand, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, FOLD, foldY, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
+import { shell, SR, tailOut, tailShape, TAIL_P, sAt, tailX, RBUMP, rbS, rbump, archF, archSkin, archHi, notBand, onBand, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, FOLD, foldY, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
 
 const angle = (s, y) => { const p = shell(s, y), q = shell(s, y, 1); return Math.atan2(q[0] - p[0], q[2] - p[2]); }; // 外皮の向き（上から見た角度）
 
@@ -180,7 +180,8 @@ const flat = (...q) => { const g = geo(q.flatMap(([a, b, c, d]) => [...a, ...b, 
 
 // ---------------- 後バンパー（実車写真2枚と外観図の線を突き合わせた位置） ----------------
 const PLATE = .4; // ナンバーは上が前へ倒れて付く
-function rearBumper(add) {
+function rearBumper(put) {
+  const add = (k, ...g) => put(k, ...g.map(q => at(q, 0, 0, 0, 0, 0, 0, [1, 1, .985]))); // 車体の幅に合わせて少しすぼめる
   const L = RBUMP.len, X = rbS, Z = z => L - z; // 位置は「道のりと高さ」で書く。X=横から見た位置, Z=後ろから見た位置
   const line = (P, n = 8) => { const c = new THREE.CatmullRomCurve3(P.map(p => v3(p[0], p[1], 0)), false, 'centripetal'), m = (P.length - 1) * n; return Array.from({ length: m + 1 }, (_, i) => { const q = c.getPoint(i / m); return [q.x, q.y]; }); };
   // 角のふち: 上の辺から前の辺へまわる細い面。O=外の線, I=内の線
@@ -220,6 +221,53 @@ function rearBumper(add) {
   add('rbDark', at(box(.02, .27, .76), -2.635, .665, .38), at(box(.08, .06, .13), -2.655, .822, .772), at(box(.12, .008, .72), -2.71, .557, .36));
   for (const z of [.43, .7312]) { const q = rbump(Z(z), .678, -.0031), n = rbump(Z(z), .678, .0069); add('rbSensor', at(new THREE.TorusGeometry(.0116, .0007, 5, 30), 0, 0, 0, 0, Math.atan2(n[0] - q[0], n[2] - q[2]), 0).translate(...q)); } // 駐車センサーのふち
 }
+// ---------------- テールランプ（後ろから側面へ回り込む） ----------------
+// 中の部品は、レンズの奥の折れた面に並ぶ。u=たての光る帯の前の縁からの道のり, y=高さ, d=手前への張り出し
+const TLF = curve([[.85, -2.5], [.874, -2.4875], [.908, -2.508], [.947, -2.533], [.987, -2.5435], [1.09, -2.543], [1.28, -2.5395]]), TLX = curve([[.87, -2.6185], [.93, -2.617], [1.11, -2.6085], [1.18, -2.6], [1.25, -2.592]]), TLZ = curve([[.87, .86], [.93, .8595], [1.11, .8555], [1.18, .85], [1.25, .844]]), TLU = [0, .06, .1127, .2043, .2288], TLR = [.007, .012, .016, .006], tlRow = new Map();
+function tlRowAt(y) {
+  let r = tlRow.get(y); if (r) return r; const c = clamp(y, .87, 1.25), F = shell(TLF(y), y, -.0045, true), k = smooth(1.06, 1.15, y);
+  const P = [[F[0], F[2]], [TLX(c), TLZ(c)], [lerp(-2.656, -2.644, k), lerp(.831, .824, k)], [-2.7065, .8145], [-2.737, .728], [-2.738, .7035]], D = [], L = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]);
+  for (let i = 0; i < 5; i++) { const l = i ? TLU[i] - TLU[i - 1] : L; D.push([(P[i + 1][0] - P[i][0]) / l, (P[i + 1][1] - P[i][1]) / l]); } r = { A: P[1], D, L }; tlRow.set(y, r); return r;
+}
+function tl(u, y, d = 0) {
+  const { A, D } = tlRowAt(y); let x = A[0] + D[0][0] * u, z = A[1] + D[0][1] * u, tx = D[0][0], tz = D[0][1];
+  for (let i = 0; i < 4; i++) { const r = TLR[i], t = (u - TLU[i]) / r; if (t <= -1) break; const g = r * (t >= 1 ? t : (t + 1) ** 2 / 4), h = t >= 1 ? 1 : (t + 1) / 2, a = D[i + 1][0] - D[i][0], b = D[i + 1][1] - D[i][1]; x += a * g; z += b * g; tx += a * h; tz += b * h; }
+  const l = Math.hypot(tx, tz); return [x + tz / l * d, y, z - tx / l * d];
+}
+function tailLamp(add) {
+  const S = (us, vs, d) => skin(us, vs, typeof d === 'function' ? (u, y) => tl(u, y, d(u, y)) : (u, y) => tl(u, y, d), true), uz = z => TLU[2] + (.8145 - z) / .0865 * .0916, W = .0115, O = grow(tailOut, -.0025); // 後ろの面の位置z→u
+  const T = (P, o = {}, d = 0) => { const Q = smoothPoly(P), a = Q.map(p => p[0]), b = Q.map(p => p[1]); return cut(S(range(Math.min(...a) - .001, Math.max(...a) + .001, .0105), range(Math.min(...b) - .001, Math.max(...b) + .001, .012), d), uv(poly(Q)), { depth: W, r: .002, ...o }); };
+  const swell = curve([[-2.69, 0], [-2.665, .0025], [-2.645, .0055], [-2.622, .0105], [-2.602, .0125], [-2.582, .0112], [-2.56, .0085], [-2.544, .0055], [-2.52, .003], [-2.48, .0015]]), lens = (s, y, o = 0) => { const q = shell(s, y, 0, true), e = 1 - clamp((tailShape(q[0], y) - .002) / .011); return shell(s, y, o + swell(s) * smooth(1.265, 1.12, y) * (1 - e * e), true); };
+  const lg = [[...range(-2.44, -2.62, .009), ...range(-2.6315, SR + .69, .0115)], range(.842, 1.287, .0112)];
+  add('tailLens', cut(skin(...lg, (s, y) => lens(s, y), true), O, { rim: false }));
+  { // レンズのふちの黒い枠: 輪郭に沿って、内側へ細く、奥へ深く折り返す
+    const Q = [], e = sB(.7035, 1.06), ln = (a, b) => x => a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0]), side = TAIL_P.filter(p => p[0] > -2.575), top = side[0][1] > 1.1 ? side : [...side].reverse(), t = top[0], b = top.at(-1), yt = ln(t, [-2.9, 1.2795]), yb = ln(b, [-2.9, .8545]);
+    for (const s of range(e, sAt(t[0]) - .012, .02)) Q.push([s, yt(shell(s, 1.27, 0, true)[0])]); for (const p of top) Q.push([sAt(p[0]), p[1]]); for (const s of range(sAt(b[0]) - .012, e, .02)) Q.push([s, yb(shell(s, .86, 0, true)[0])]);
+    const N = Q.map((p, i) => { const a = Q[Math.max(0, i - 1)], c = Q[Math.min(Q.length - 1, i + 1)], x = c[0] - a[0], y = c[1] - a[1], l = Math.hypot(x, y); return [y / l, -x / l]; }), sg = N[Q.length >> 1][0] > 0 ? -1 : 1, V = [[1, -.03], [1, -.0026], [.75, -.0016], [0, -.0012], [0, -.03]];
+    add('tailDark', cut(skin(Q.map((_, i) => i), V.map((_, j) => j), (i, j) => { const w = .0026 + V[j][0] * lerp(.0048, .008, smooth(1.2, 1.262, Q[i][1])); return lens(Q[i][0] + sg * N[i][0] * w, Q[i][1] + sg * N[i][1] * w, V[j][1]); }), null, { rim: false })); }
+  // 奥の暗い箱と、口までの壁
+  const us = range(-.165, TLU[4], .012), sOf = curve([[-.165, -2.4], [-.1, -2.47], [-.04, -2.543], [0, -2.612], [.06, -2.668], [.1127, -2.745], [.2043, -2.8615], [.2288, sB(.7035, 1)]]);
+  add('tailDark', shade(cut(S(us, [...range(.852, 1.0725, .0245), 1.0735, 1.0745, 1.099, 1.1005, 1.1025, 1.1155, 1.1175, 1.132, 1.15, ...range(1.17, 1.28, .022)], -W), (x, y) => tailShape(x, y) - .005, { rim: false }), (x, y) => 1 - .62 * smooth(1.0995, 1.102, y) * smooth(1.1185, 1.116, y))); // 2つのL字のすき間は奥が暗い
+  for (const y of [.8565, 1.2765]) add('tailDark', shade(cut(skin(us, [0, 1, 2], (u, v) => { const s = sOf(u), q = shell(s, y, -.0012, true), e = tl(u, y, -W); return [lerp(q[0], e[0], v / 2), y, lerp(q[2], e[2], v / 2)]; }), null, { rim: false }), () => .7));
+  add('tailDark', cut(skin(range(.857, 1.276, .03), [0, 1], (y, v) => shell(sB(.7035, y), y, -.0012 - .045 * v, true)), null, { rim: false })); // あおり側の端の壁
+  // 光る帯: 上下に向かい合うL字。角をまわって後ろの面まで伸びる
+  const R = uz(.724), c = TLU[1];
+  add('tailRed', T([[R, 1.1165, .003], [R, 1.1375, .003], [c + .004, 1.1375, .005], [c, 1.2475, .003], [.021, 1.2475, .004], [0, 1.2225, .004], [0, 1.1165, .002]]), T([[R, 1.0735, .003], [R, 1.1015, .003], [0, 1.1015, .002], [0, .889, .004], [.013, .8705, .004], [c, .8705, .004], [c, 1.0735, .005]]));
+  add('tailRed', T([[uz(.805), 1.163, .012], [uz(.7255), 1.163, .012], [uz(.7255), 1.2445, .012], [uz(.805), 1.2445, .012]], {}, -.003), T([[c + .031, .8705, .004], [uz(.733), .8705, .004], [uz(.733), .8965, .004], [c + .031, .8965, .004]], {}, -.004));
+  { const w = .0058, n = 23, a = [], h = []; for (let i = 0; i < n; i++) for (const t of [.04, .5, .96]) { a.push(-.0016 - w * (i + t)); h.push(t === .5 ? -.0008 : -.0034); } a.reverse(); h.reverse(); // 側面はたてのすじ入り
+    add('tailSide', cut(S(a, range(.853, 1.25, .0125), (u, y) => h[a.indexOf(u)] * smooth(.86, .885, y) - .001), (x, y, z, u) => Math.min(tailShape(x, y) - .0045, 1.2475 - y, -u - .0016), { rim: false })); }
+  // 透明レンズ2つ。外よりのところは粒、残りは細い横すじ。8の字の銀の枠の中に収まる
+  const u0 = TLU[2] + .0012, u1 = uz(.7275), m = .0078, F = smoothPoly([[u0 - m + .009, .8995, .002], [u1 + m - .009, .8995, .003], [u1 + m, .9085, .003], [u1 + m, .974, .002], [u1 + m - .0085, .9825, .002], [u1 + m, .991, .002], [u1 + m, 1.0555, .003], [u1 + m - .009, 1.0645, .003], [u0 - m + .009, 1.0645, .002], [u0 - m, 1.0555, .002], [u0 - m, .9915, .002], [u0 - m + .009, .9825, .002], [u0 - m, .9735, .002], [u0 - m, .9085, .002]], 2), Fc = areaOf(F) > 0 ? F : [...F].reverse();
+  add('tailGrey', shade(cut(S(range(u0 - m, u1 + m, .0105), range(.8995, 1.0645, .012), -.0085), uv(grow(poly(F), -.0008)), { rim: false }), () => .8));
+  add('tailGrey', band(insetPoly(Fc, .0011), insetPoly(Fc, -.0009), (u, y, o) => tl(u, y, o), .0012, .0125, { closed: true, deep: .25 }));
+  for (const [a, b] of [[.986, 1.057], [.907, .978]]) {
+    const P = smoothPoly([[u0 + .008, a, .002], [u1 - .005, a, .003], [u1, a + .005, .003], [u1, b - .005, .003], [u1 - .005, b, .003], [u0 + .008, b, .002], [u0, b - .008, .002], [u0, a + .008, .002]], 2), xs = [], hx = [], ys = [], hy = [], e = u0 + (u1 - u0) * .34, nx = 4, ny = 11;
+    for (let i = 0; i < nx; i++) for (const t of [.05, .5, .95]) { xs.push(lerp(u0, e, (i + t) / nx)); hx.push(t === .5 ? .0011 : 0); } for (const t of [.05, .35, .68, 1]) { xs.push(lerp(e, u1 + .0004, t)); hx.push(.0004); } xs[0] = u0 - .0004;
+    for (let i = 0; i < ny; i++) for (const t of [.05, .5, .95]) { ys.push(lerp(a - .0004, b + .0004, (i + t) / ny)); hy.push(t === .5 ? .0011 : 0); }
+    add('tailClear', shade(cut(S(xs, ys, (u, y) => -.0045 + hx[xs.indexOf(u)] + hy[ys.indexOf(y)]), uv(poly(P)), { depth: .005, r: .0009 }), (x, y, z) => { const t = clamp((.8145 - z) / .087); return lerp(.66 + .34 * Math.abs(Math.sin(z * 431 + Math.floor((y - a) / .0065) * 2.4)), lerp(.98, .8, t), smooth(.3, .42, t)) * lerp(.86, 1, smooth(a, b, y)); })); }
+  add('tailClear', shade(cut(skin(range(c + .003, R, .0105), [0, 1], (u, v) => tl(u, v ? 1.1475 : 1.1385, v ? -.0112 : -.0012), true), null, { rim: false }), () => .72)); // 上のL字の上に見える銀の段
+  add('tailClear', shade(T([[uz(.7205), 1.0695, .001], [uz(.7135), 1.0695, .001], [uz(.7135), 1.137, .001], [uz(.7205), 1.137, .001]], { depth: .008, r: .0008 }, -.0015), () => .72));
+}
 export function buildRear() {
   const G = {}, add = (k, ...g) => (G[k] ||= []).push(...g);
   // ---------------- あおり ----------------
@@ -249,21 +297,7 @@ export function buildRear() {
   const wrap = (g, z0, y0, off = 0, f = fx) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = z0 + p.getX(i), y = y0 + p.getY(i); p.setXYZ(i, f(z, y) - off - p.getZ(i), y, z); } g.computeVertexNormals(); return g; };
   G.badge = [wrap(word('TRITON', .0365, .0062, .2, .0012), -.592, .932, -.001)]; G.badgeGsr = [wrap(word('GSR', .0165, .0022, .24, .0004), .5535, .9385, .0036, base)]; G.badgePlate = [wrap(extrude(smoothPoly([[0, 0, .004], [.098, 0, .004], [.098, .026, .004], [0, .026, .004]]), .004, { bevel: .001 }), .5365, .9335, 0, base)];
   G.load = merge([wrap(new THREE.PlaneGeometry(.098, .0165, 6, 1), .5855, .9165, .0008, base)]);
-  // ---------------- テールランプ（後ろから側面へ回り込む） ----------------
-  const B = (z, y, r) => r === undefined ? [sB(z, y), y] : [sB(z, y), y, r], tail = (off, k = 1) => skin(range(-2.44, SR + .69, .0115 * k), range(.842, 1.287, .0112 * k), (s, y) => shell(s, y, off, true), true), O = grow(tailOut, -.0025);
-  add('tailLens', cut(tail(0), O, { rim: false })); add('tailDark', cut(tail(-.017, 1.6), O, { rim: false }));
-  for (const f of [false, true]) add('tailDark', cut(skin(range(.857, 1.276, .03), [0, 1], (y, v) => shell(sB(.7035, y), y, -.0012 - .03 * v, true), f), null, { rim: false })); // あおり側の端の壁
-  const c0 = sB(.827, 1), c1 = c0 + .047, T = (P, o = {}) => cut(tail(-.0065), uv(poly(P)), { depth: .0105, r: .0022, ...o }); // c0-c1: たての光る帯
-  const e = (y, d = 0) => sB(.7215 + d, y);
-  add('tailRed', T(smoothPoly([[e(1.111), 1.1115, .003], [c1, 1.1115, .002], [c1, 1.243, .004], [c0 + .012, 1.243, .006], [c0, 1.232, .006], [c0, 1.143, .003], [e(1.143), 1.143, .004]])), T(smoothPoly([[e(1.068), 1.068, .004], [c0, 1.068, .003], [c0, .88, .006], [c0 + .008, .869, .006], [c1, .869, .002], [c1, 1.0985, .002], [e(1.0985), 1.0985, .003]])));
-  add('tailRed', T(smoothPoly([B(.7235, 1.1605, .012), B(.7905, 1.1605, .012), B(.7905, 1.2395, .012), B(.7235, 1.2395, .012)])), T(smoothPoly([B(.7165, .8705, .005), B(.812, .8705, .005), B(.812, .8945, .005), B(.7165, .8945, .005)])));
-  { const us = [], h = [], w = .0082, n = Math.round((-2.47 - c1) / w); for (let i = 0; i < n; i++) for (const t of [.04, .5, .96]) { us.push(c1 + .0012 + w * (i + t)); h.push(t === .5 ? .0026 : 0); } // 側面はたてのすじ入り
-    add('tailSide', cut(skin(us, range(.862, 1.25, .0125), (s, y) => shell(s, y, -.0105 + h[us.indexOf(s)], true)), (x, y, z, s) => Math.min(tailShape(x, y) - .0125, 1.243 - y, y - .869, s - c1 - .0012), { depth: .006, r: .0012 })); }
-  for (const [a, b] of [[.9875, 1.0535], [.908, .977]]) { // 透明レンズ2つ
-    const P = smoothPoly([B(.7275, a, .007), B(.783, a, .003), B(.7915, a + .011, .003), B(.7915, b - .009, .003), B(.784, b, .003), B(.7275, b, .007)], 3), s0 = P.reduce((m, p) => Math.min(m, p[0]), 1), s1 = P.reduce((m, p) => Math.max(m, p[0]), -9), us = [], h = [], n = 9; for (let i = 0; i < n; i++) for (const t of [.06, .5, .94]) { us.push(lerp(s0 - .001, s1 + .001, (i + t) / n)); h.push(t === .5 ? .0014 : 0); }
-    add('tailClear', cut(skin(us, range(a - .002, b + .002, .0115), (s, y) => shell(s, y, -.008 + h[us.indexOf(s)], true)), uv(poly(P)), { depth: .008, r: .0012 }));
-    const c = areaOf(P) > 0 ? P : [...P].reverse(); add('tailGrey', band(insetPoly(c, -.0058), insetPoly(c, -.0012), (s, y, o) => shell(s, y, o, true), -.0085, .008, { closed: true, deep: .3 })); }
-  { const [r, l] = edges([[...B(.7125, 1.064), .0028], [...B(.7125, 1.148), .0028], [...B(.722, 1.1535), .0022], [...B(.8, 1.1535), .0016]]); add('tailGrey', band(r, l, (s, y, o) => shell(s, y, o, true), -.0095, .007, { deep: .3 })); }
+  tailLamp(add);
   rearBumper(add);
   const one = ['badge', 'badgeGsr', 'badgePlate']; for (const k of Object.keys(G)) if (k !== 'load') G[k] = one.includes(k) || k === 'solo' ? merge(G[k]) : pair(merge(G[k]));
   G.gateBlack = merge([G.gateBlack, G.solo, G.solo2]); G.plateR = at(at(new THREE.PlaneGeometry(.33, .165), 0, 0, 0, 0, -Math.PI / 2, 0), -2.68, .685, 0, 0, 0, -PLATE);
