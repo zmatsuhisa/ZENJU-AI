@@ -166,6 +166,8 @@ function readCells(texts) {
  * 点線（通り芯など）の短い線を取り除く。
  * 縦か横の短い線で、同じ線の上に少しすき間をあけて別の短い線が並んでいるもの。
  * 記号の上を点線が通っていても、記号の形だけを比べられるようにする。
+ * 両端がほかの線の端につながっている短い線（丸を細かい線で描いたときの真上・真横、柱の四角の辺）は、
+ * 点線の間隔に合っても図形の一部なので残す（消すと丸が割れて、中の三角だけの別の記号に見えてしまう）。
  */
 export function dropDashes(segs, { maxDash = 5, minGap = 0.3, maxGap = 4 } = {}) {
   const key = (v) => Math.round(v * 20); // 0.05pt 単位で同じ線とみなす
@@ -176,7 +178,7 @@ export function dropDashes(segs, { maxDash = 5, minGap = 0.3, maxGap = 4 } = {})
     const k = (horiz ? 'h' : 'v') + key(horiz ? s[1] : s[0]);
     const a = horiz ? Math.min(s[0], s[2]) : Math.min(s[1], s[3]);
     const b = horiz ? Math.max(s[0], s[2]) : Math.max(s[1], s[3]);
-    const it = { a, b };
+    const it = { a, b, horiz };
     if (!lines.has(k)) lines.set(k, []);
     lines.get(k).push(it);
     return it;
@@ -189,7 +191,26 @@ export function dropDashes(segs, { maxDash = 5, minGap = 0.3, maxGap = 4 } = {})
       if (gap >= minGap && gap <= maxGap) { dash.add(list[i]); dash.add(list[i - 1]); }
     }
   }
-  return segs.filter((_, i) => !info[i] || !dash.has(info[i]));
+  if (!dash.size) return segs.slice();
+  // 端が、向きの違うほかの線の端と同じ点にあるか（点線どうし・重ねて描いた同じ線は「つながり」と数えない）
+  const ends = new Map();
+  const at = (x, y) => Math.round(x * 20) + ',' + Math.round(y * 20);
+  segs.forEach((s) => {
+    const flat = Math.abs(s[1] - s[3]) < 0.02, up = Math.abs(s[0] - s[2]) < 0.02;
+    const dir = flat && up ? 0 : flat ? 1 : up ? 2 : 4; // 1 横・2 縦・4 斜め
+    if (dir) for (const k of [at(s[0], s[1]), at(s[2], s[3])]) ends.set(k, (ends.get(k) || 0) | dir);
+  });
+  const joined = (x, y, horiz) => {
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      if ((ends.get(`${Math.round(x * 20) + i},${Math.round(y * 20) + j}`) || 0) & (horiz ? 6 : 5)) return true;
+    }
+    return false;
+  };
+  return segs.filter((s, i) => {
+    const it = info[i];
+    if (!it || !dash.has(it)) return true;
+    return joined(s[0], s[1], it.horiz) && joined(s[2], s[3], it.horiz);
+  });
 }
 
 /**
@@ -436,26 +457,51 @@ export function countByKey(marks) {
 }
 
 /**
+ * ページごとの壁の表を1つにまとめる（1階と2階の柱伏図のそれぞれに表があり、使わない行（斜線）や行の数がページで違う）。
+ * どのページでも斜線の行だけを「使わない」とする。ページごとの表は tables に残す。
+ */
+export function mergeWallLegends(tables) {
+  if (!tables.length) return null;
+  if (tables.length === 1) return { ...tables[0], tables };
+  const rows = [];
+  for (const t of tables) for (const r of t.rows) {
+    const o = rows.find((q) => q.key === r.key);
+    if (!o) rows.push({ ...r }); else o.struck = o.struck && r.struck;
+  }
+  return { ...tables[0], rows, tables };
+}
+
+/** そのページの壁の表（なければ、いちばん近い前のページの表） */
+const wallLegendOn = (wallLegend, page) => {
+  const tables = wallLegend.tables || [wallLegend];
+  return tables.find((t) => t.page === page) || [...tables].reverse().find((t) => t.page < page) || tables[0];
+};
+
+/** 斜線の壁が図面にあるところ（その記号があるページの表で見る） */
+export const struckWalls = (wallLegend, marks) => marks.filter((m) => wallLegendOn(wallLegend, m.page).rows.find((r) => r.key === m.key)?.struck);
+
+/**
  * 壁の記号の塗るもの（core.js の buildPaint と同じ形。丸の代わりに記号を囲む楕円）
  * @param colorHex 色の id → 色
  */
 export function buildWallPaint(wallLegend, marks, colors, colorHex) {
   const out = [];
-  const rowOf = new Map(wallLegend.rows.map((r) => [r.key, r]));
   const pad = 2.6; // 記号のまわりの色の幅（ひとまわり大きく）
-  for (const r of wallLegend.rows) {
+  for (const t of wallLegend.tables || [wallLegend]) for (const r of t.rows) {
     const hex = colorHex(colors[r.key]);
-    if (!hex) continue;
+    // 斜線の行は塗らない（どのページでも斜線の壁に、あえて色を選んだときだけ塗る）
+    if (!hex || (r.struck && !wallLegend.rows.find((q) => q.key === r.key)?.struck)) continue;
     const b = r.symbol.box;
-    out.push({ kind: 'band', page: wallLegend.page, hex, x0: wallLegend.box.x0 + 1, x1: wallLegend.box.x1 - 1, y0: r.y0 + 0.8, y1: r.y1 - 0.8 });
-    out.push({ kind: 'legend', page: wallLegend.page, hex, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, rx: (b.x1 - b.x0) / 2 + pad, ry: (b.y1 - b.y0) / 2 + pad });
+    out.push({ kind: 'band', page: t.page, hex, x0: t.box.x0 + 1, x1: t.box.x1 - 1, y0: r.y0 + 0.8, y1: r.y1 - 0.8 });
+    out.push({ kind: 'legend', page: t.page, hex, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, rx: (b.x1 - b.x0) / 2 + pad, ry: (b.y1 - b.y0) / 2 + pad });
   }
+  const struck = new Set(struckWalls(wallLegend, marks));
   for (const m of marks) {
     const hex = colorHex(colors[m.key]);
     // 細い記号でも色が見えるように、輪は少し丸みを持たせる
     const rx = Math.max((m.box.x1 - m.box.x0) / 2 + pad, 4.8), ry = Math.max((m.box.y1 - m.box.y0) / 2 + pad, 4.8);
     if (hex) out.push({ kind: 'mark', page: m.page, hex, cx: m.cx, cy: m.cy, rx, ry });
-    if (rowOf.get(m.key)?.struck) out.push({ kind: 'warn', page: m.page, hex: '#E0001B', cx: m.cx, cy: m.cy, rx: rx + 2, ry: ry + 2 });
+    if (struck.has(m)) out.push({ kind: 'warn', page: m.page, hex: '#E0001B', cx: m.cx, cy: m.cy, rx: rx + 2, ry: ry + 2 });
   }
   return out;
 }

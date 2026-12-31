@@ -2,19 +2,17 @@
 // 流れ：1 図面を選ぶ → 2 金物リスト・壁の表で記号ごとの色を決める（設定）→ 3 図面全体の同じ記号に同じ色をつけて、PDFで保存
 import * as pdfjs from '../vendor/pdf.min.mjs';
 import * as PDFLib from '../vendor/pdf-lib.esm.min.js';
-import { PALETTE, NONE, colorHex, countBySymbol, defaultColors, buildPaint, ALPHA, WALL_ORDER, colorGroup } from './core.js';
-import { countByKey, buildWallPaint } from './walls.js';
-import { kisoRows, buildKisoPaint, kisoKey } from './kiso.js';
+import { PALETTE, NONE, colorHex, countBySymbol, ALPHA, ORDER, RECTS, colorGroup } from './core.js';
+import { countByKey } from './walls.js';
 import { analyze } from './pdfread.js';
 import { paintPdf } from './paint.js';
-import { upperPaint } from './upper.js';
+import { initialColors, foundationRows, upperRows, paintAll } from './coloring.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdf.worker.min.mjs', import.meta.url).href;
 const PDF_OPTS = {
   cMapUrl: new URL('../vendor/cmaps/', import.meta.url).href, cMapPacked: true,
   standardFontDataUrl: new URL('../vendor/standard_fonts/', import.meta.url).href,
 };
-const UPPER_KEY = 'up:2F';
 const STORE = 'gran-kanamono.colors.v3'; // v3：現場で決めた色（フック青・シナだいだい・オメガ15緑・20黄・Hi-28桃・ハイパーハード濃い水色）
 const PLAN_SCALE = 2.2; // 図面の下書き表示の細かさ（拡大しても記号が読める程度）
 
@@ -29,19 +27,6 @@ function loadSaved() {
 function saveColors() {
   try { localStorage.setItem(STORE, JSON.stringify({ ...loadSaved(), ...st.colors })); } catch { /* 保存できなくても動かす */ }
 }
-function initialColors(saved) {
-  const c = {};
-  if (st.legend) Object.assign(c, defaultColors(st.legend.rows, saved));
-  if (st.walls) Object.assign(c, defaultColors(st.walls.legend.rows, saved, WALL_ORDER));
-  if (st.upper) c[UPPER_KEY] = saved[UPPER_KEY] && (saved[UPPER_KEY] === NONE || colorHex(saved[UPPER_KEY])) ? saved[UPPER_KEY] : 'brown';
-  // 基礎：現場の手書きに合わせたはじめの色（人通口＝だいだい、開口補強＝桃、ホールダウン＝赤、FG1＝水色…）
-  for (const r of kisoAllRows()) {
-    const sv = saved[r.key];
-    c[r.key] = sv && (sv === NONE || colorHex(sv)) ? sv : (r.struck ? NONE : r.def);
-  }
-  return c;
-}
-
 function status(text, warn = false) {
   $('sync-text').textContent = text;
   $('sync-dot').classList.toggle('warn', warn);
@@ -84,12 +69,12 @@ async function openFile(file) {
       return;
     }
     st.legend = legend; st.found = found; st.walls = walls; st.kiso = kiso; st.firstFloor = firstFloor || []; st.upper = upper;
-    st.colors = initialColors(loadSaved());
+    st.colors = initialColors(st, loadSaved());
     st.open = null;
     drop.classList.add('has');
     drop.querySelector('.drop-main').textContent = '別の図面を選ぶ';
     const found1 = [legend && `金物リスト（${legend.page + 1}ページ目）`, walls && `壁の表（${walls.legend.page + 1}ページ目）`,
-      kiso?.planPages.length && `基礎伏図（${kiso.planPages.map((p) => p + 1).join('・')}ページ目）`, kiso?.list && `基礎リスト（${kiso.list.page + 1}ページ目）`].filter(Boolean).join('・');
+      kiso?.planPages.length && `基礎伏図（${kiso.planPages.map((p) => p + 1).join('・')}ページ目）`, kiso?.lists.length && `基礎リスト（${kiso.lists.map((l) => l.page + 1).join('・')}ページ目）`].filter(Boolean).join('・');
     fileMsg(`「${file.name}」（${st.doc.numPages}ページ）を読みました。${found1}を見つけました。`, 'done');
     await showLegends();
     await showPlan();
@@ -130,8 +115,7 @@ function drawView(view, paint) {
   c.width = view.base.width; c.height = view.base.height;
   const ctx = c.getContext('2d');
   ctx.drawImage(view.base, 0, 0);
-  const order = { band: 0, outer: 0, outline: 0, legend: 1, mark: 2, ring: 3, warn: 3, dim: 4, label: 4 };
-  for (const p of paint.filter((q) => q.page === view.pageIndex).sort((a, b) => order[a.kind] - order[b.kind])) {
+  for (const p of paint.filter((q) => q.page === view.pageIndex).sort((a, b) => ORDER[a.kind] - ORDER[b.kind])) {
     ctx.save();
     ctx.globalAlpha = ALPHA[p.kind];
     if (p.kind === 'dim') {
@@ -146,12 +130,19 @@ function drawView(view, paint) {
       if (!p.open) ctx.closePath();
       ctx.strokeStyle = p.hex; ctx.lineWidth = p.width * view.scale; ctx.lineJoin = 'miter';
       ctx.stroke();
+    } else if (p.kind === 'area') {
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.beginPath();
+      p.points.forEach(([x, y], k) => { const [a, b] = view.at(x, y); if (k) ctx.lineTo(a, b); else ctx.moveTo(a, b); });
+      ctx.closePath(); ctx.fillStyle = p.hex; ctx.fill();
     } else if (p.kind === 'label') {
       const [x, y] = view.at(p.x, p.y);
       ctx.fillStyle = p.hex;
       ctx.font = `bold ${(p.size || 6) * view.scale}px Poppins, Arial, sans-serif`;
-      ctx.fillText(p.text, x, y);
-    } else if (p.kind === 'band' || p.kind === 'outer') {
+      ctx.translate(x, y);
+      if (p.turn) ctx.rotate(-Math.PI / 2);
+      ctx.fillText(p.text, 0, 0);
+    } else if (RECTS.has(p.kind)) {
       ctx.globalCompositeOperation = 'multiply';
       const [ax, ay] = view.at(p.x0, p.y0), [bx, by] = view.at(p.x1, p.y1);
       ctx.fillStyle = p.hex;
@@ -167,25 +158,8 @@ function drawView(view, paint) {
   }
 }
 
-function currentPaint() {
-  const out = [];
-  if (st.legend) out.push(...buildPaint(st.legend, st.found.marks, st.colors, { firstFloor: st.firstFloor }));
-  if (st.walls) out.push(...buildWallPaint(st.walls.legend, st.walls.marks, st.colors, colorHex));
-  if (st.upper) out.push(...upperPaint(st.upper, colorHex(st.colors[UPPER_KEY])));
-  if (st.kiso) out.push(...buildKisoPaint(st.kiso, st.colors, colorHex));
-  return out;
-}
-
-/** 基礎の行（凡例のホールダウン・人通口、図面にある開口補強・梁符号・スラブ・独立基礎、基礎リストの鉄筋の本数） */
-function kisoAllRows() {
-  if (!st.kiso) return [];
-  const rows = kisoRows(st.kiso.legend, st.kiso.marks, st.kiso.list, st.kiso.outer, st.kiso.spans);
-  if (st.kiso.list) {
-    const n = st.kiso.list.rebars.filter((r) => !r.panel?.unused).length;
-    rows.push({ key: kisoKey('rebar', ''), kind: 'rebar', text: '2-D13', name: '鉄筋の本数（基礎リスト）', struck: false, n, def: 'red', ring: true });
-  }
-  return rows;
-}
+const currentPaint = () => paintAll(st, st.colors);
+const kisoAllRows = () => foundationRows(st.kiso);
 function redrawAll() {
   const paint = currentPaint();
   for (const v of st.views) drawView(v, paint);
@@ -207,14 +181,14 @@ function groups() {
     out.push({
       id: 'kabe', head: '壁（筋かい・面材）', page: L.page, title: L.title, box: L.box, rowH: L.rowH,
       rows: [...L.rows.map((r) => ({ src: r, key: r.key, symbol: r.symbol, name: r.label || '（名前なし）', sub: r.rate != null ? `壁倍率 ${r.rate}` : '', struck: r.struck, n: cnt.get(r.key) || 0 })),
-        ...(st.upper ? [{ src: { name: '2階の耐力壁' }, key: UPPER_KEY, text: '2階', small: true, name: '2階の耐力壁の位置（1階の図面に線で落とす）', sub: `${st.upper.from + 1}ページ目 → ${st.upper.page + 1}ページ目`, struck: false, n: st.upper.walls.length }] : [])],
+        ...upperRows(st.upper).map((r) => ({ src: r, key: r.key, text: '2階', small: true, name: r.name, sub: `${st.upper.from + 1}ページ目 → ${st.upper.page + 1}ページ目`, struck: false, n: r.n }))],
     });
   }
   if (st.kiso) {
     const L = st.kiso.legend;
     const subOf = { span: '立上りの間に赤い寸法（mm）', outer: '外まわりの壁に沿って帯', hd: 'ホールダウン（番号付き）', w: '人通口', kaiko: '開口補強', fg: '梁符号', slab: 'スラブ', dok: '独立基礎', rebar: '断面の鉄筋の本数に輪' };
     out.push({
-      id: 'kiso', head: '基礎（基礎伏図・基礎リスト）', page: L ? L.page : st.kiso.list.page, title: L ? L.title : '基礎リスト', box: L ? L.box : null, rowH: 20,
+      id: 'kiso', head: '基礎（基礎伏図・基礎リスト）', page: L ? L.page : (st.kiso.planPages[0] ?? st.kiso.lists[0]?.page ?? 0), title: L ? L.title : '基礎', box: L ? L.box : null, rowH: 20,
       rows: kisoAllRows().map((r) => ({ src: r, key: r.key, text: r.text, small: true, name: r.name, sub: subOf[r.kind] || '', struck: r.struck, n: r.n, nLabel: r.kind === 'rebar' ? '基礎リストに' : '図面に' })),
     });
   }
@@ -296,7 +270,7 @@ $('legend-groups').addEventListener('click', (e) => {
 });
 $('reset-colors').addEventListener('click', () => {
   try { localStorage.removeItem(STORE); } catch { /* なにもしない */ }
-  st.colors = initialColors({});
+  st.colors = initialColors(st);
   renderRows(); redrawAll(); renderSummary();
   toast('はじめの色に戻しました');
 });
@@ -311,14 +285,14 @@ async function showPlan() {
   for (const m of st.walls?.marks || []) wcnt[m.page] = (wcnt[m.page] || 0) + 1;
   const kcnt = {};
   for (const m of st.kiso?.marks || []) kcnt[m.page] = (kcnt[m.page] || 0) + 1;
-  if (st.kiso?.list) kcnt[st.kiso.list.page] = kcnt[st.kiso.list.page] || 0;
+  for (const l of st.kiso?.lists || []) kcnt[l.page] = kcnt[l.page] || 0;
   const pagesWith = [...new Set([...Object.keys(cnt), ...Object.keys(wcnt), ...Object.keys(kcnt)].map(Number))].sort((a, b) => a - b);
   const wrap = $('pages');
   wrap.innerHTML = pagesWith.length ? '' : '<p class="muted small">色をつける記号がありませんでした。</p>';
   for (const pi of pagesWith) {
     const box = document.createElement('div');
     box.className = 'pagebox';
-    const parts = [cnt[pi] && `金物 ${cnt[pi]} か所`, wcnt[pi] && `壁 ${wcnt[pi]} か所`, kcnt[pi] && `基礎 ${kcnt[pi]} か所`, st.kiso?.list?.page === pi && '基礎リスト'].filter(Boolean).join('・');
+    const parts = [cnt[pi] && `金物 ${cnt[pi]} か所`, wcnt[pi] && `壁 ${wcnt[pi]} か所`, kcnt[pi] && `基礎 ${kcnt[pi]} か所`, st.kiso?.lists.some((l) => l.page === pi) && '基礎リスト'].filter(Boolean).join('・');
     box.innerHTML = `<p class="ph"><b>${pi + 1}ページ目</b>　${parts}</p><div class="pageview"><canvas aria-label="${pi + 1}ページ目の図面"></canvas></div>`;
     wrap.append(box);
     const v = await renderView(pi, PLAN_SCALE);
@@ -366,8 +340,8 @@ function renderSummary() {
     const hdBad = rows.filter((r) => r.kind === 'hd' && r.struck && r.n);
     issues += hdBad.length;
     for (const r of hdBad) w.push(['bad', `凡例で斜線のホールダウン ${r.text} が、図面に ${r.n} か所あります。赤い輪のところを確かめてください。`]);
-    if (kiso.list) {
-      const unused = kiso.list.panels.filter((p) => p.unused).map((p) => p.code);
+    if (kiso.lists.length) {
+      const unused = kiso.lists.flatMap((l) => l.panels).filter((p) => p.unused).map((p) => p.code);
       if (unused.length) w.push(['', `基礎リストで×の断面（使わない）：${[...new Set(unused)].join('・')}。塗っていません。`]);
     }
     if (!kiso.legend) w.push(['', '基礎伏図の「●凡例」の表が見つからなかったので、ホールダウンは表と照らし合わせていません。']);

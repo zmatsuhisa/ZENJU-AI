@@ -2,10 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toGlyph } from '../public/js/core.js';
-import { mergeWords, findKisoLegend, findKisoMarks, findKisoList, kisoRows, buildKisoPaint, kisoKey, fgColor, hdColor, defaultSlab } from '../public/js/kiso.js';
+import { mergeWords, splitLabels, findKisoLegend, findKisoMarks, findKisoList, kisoRows, buildKisoPaint, kisoKey, fgColor, hdColor, hdWord, defaultSlab, linkOpenings, totalPlace } from '../public/js/kiso.js';
 
 // 横書きの字（1行分）
 const H = (str, x, y, size = 6) => toGlyph({ str, transform: [size, 0, 0, size, x, y], width: size * [...str].length * 0.6 });
+// 横書きの字。幅を実物に近くしたもの（漢字・かなは字の大きさと同じ幅、英数字はその 0.55 倍）
+const HW = (str, x, y, size) => toGlyph({ str, transform: [size, 0, 0, size, x, y], width: size * [...str].reduce((n, ch) => n + (/[ -~]/.test(ch) ? 0.55 : 1), 0) });
 // 縦書きの字（1字ずつ、下から上へ）
 const V = (str, x, y, size = 4.8) => [...str].map((ch, i) => toGlyph({ str: ch, transform: [0, size, -size, 0, x, y + i * size], width: size }));
 const hex = (id) => ({ yellow: '#ff0', brown: '#c85', blue: '#47f', red: '#f00', orange: '#f90', pink: '#f9c', sky: '#3cf', green: '#4c5', lime: '#bf3', purple: '#b7f' }[id] || null);
@@ -66,14 +68,14 @@ test('図面の記号：ホールダウン・人通口・開口補強・梁符�
   assert.equal(count(kisoKey('dok', 'F')), 1);
   assert.ok(marks.every((m) => m.cx < 900)); // 凡例の中の 15kN・W600 は拾わない
 
-  const rows = kisoRows(lg, marks, null);
+  const rows = kisoRows({ legend: lg, marks });
   const r15 = rows.find((r) => r.key === kisoKey('hd', '15kN'));
   assert.equal(r15.n, 2); assert.equal(r15.def, 'green');
   assert.equal(rows.find((r) => r.key === kisoKey('hd', '20kN')).struck, true);
   assert.equal(rows.find((r) => r.key === kisoKey('fg', 'FG3')).def, 'yellow');
 
   const colors = Object.fromEntries(rows.map((r) => [r.key, r.struck ? 'none' : r.def]));
-  const paint = buildKisoPaint({ legend: lg, marks, list: null }, colors, hex);
+  const paint = buildKisoPaint({ legend: lg, marks }, colors, hex);
   // ホールダウンに番号 1・2、凡例の行に ×2（15kN）・×0（Hi-28：凡例では使うのに図面にない）・×2（人通口）
   const labels = paint.filter((p) => p.kind === 'label').map((p) => p.text).sort();
   assert.deepEqual(labels, ['1', '2', '×0', '×2', '×2']);
@@ -92,88 +94,92 @@ test('梁符号・ホールダウンのはじめの色（FG1 桃・FG2 水色・
   assert.equal(hdColor('Hi28'), 'pink');
 });
 
-test('基礎リスト：×が描かれた断面は使わない。鉄筋の本数はいちばん近い見出しの断面に属させる', () => {
-  const g = [H('基礎部材リスト', 50, 800, 8), H('FG1', 150, 780, 8), H('FG2', 450, 780, 8), H('S200', 150, 480, 8),
-    H('FG1:2-D13', 120, 700, 5), H('FG2：2-D13', 430, 700, 5), H('2-D16', 140, 600, 5)];
-  const segs = [[380, 770, 560, 520], [560, 770, 380, 520]]; // FG2 の断面に×
-  const list = findKisoList(mergeWords(g), segs, 0);
+// 表のます目（横線・縦線）
+const grid = (xs, ys, w = 0.48) => [...ys.map((y) => [xs[0], y, xs[xs.length - 1], y, w]), ...xs.map((x) => [x, ys[0], x, ys[ys.length - 1], w])];
+
+test('基礎リスト：ます目の斜線（1本でも2本でも）の断面は使わない。並べた見出しは、線で消していない名前だけを塗る', () => {
+  // 3つのます目が2段。上：FG1・FG1B（FG1B は横線で消してある）／FG2（斜線2本）／FG4（斜線1本）、下：S200／FG5(立上部)／独立基礎詳細図
+  const g = [H('基礎部材リスト', 50, 820, 8), H('FG1・FG1B', 130, 782, 11), H('FG2', 390, 782, 11), H('FG4', 650, 782, 11),
+    H('S200', 140, 532, 11), H('FG5(立上部)', 380, 532, 11), H('独立基礎詳細図', 620, 532, 11),
+    H('上端筋 2-D13', 120, 700, 8), H('1-D10', 125, 680, 8), H('D13@200', 200, 660, 8), H('下端筋 2-D13', 400, 640, 8), H('2-D16', 660, 640, 8), H('D13', 400, 400, 8), H('3-D16', 660, 400, 8)];
+  const segs = [...grid([50, 310, 570, 830], [300, 550, 800]), [310, 550, 570, 770, 0.24], [570, 550, 310, 770, 0.24], [570, 550, 830, 770, 0.24]];
+  const words = mergeWords(g), t = words.find((w) => w.s === 'FG1・FG1B');
+  segs.push([t.box.x0 + (t.box.x1 - t.box.x0) * 0.52, t.cy, t.box.x1 + 2, t.cy, 0.48]); // 「FG1B」の上の横線
+  const list = findKisoList(words, segs, 0);
   assert.ok(list);
-  assert.deepEqual(list.panels.map((p) => `${p.code}${p.unused ? '×' : ''}`).sort(), ['FG1', 'FG2×', 'S200']);
-  const rb = Object.fromEntries(list.rebars.map((r) => [r.s, r.panel?.code]));
-  assert.equal(rb['FG1:2-D13'], 'FG1');
-  assert.equal(rb['FG2：2-D13'], 'FG2');
-  assert.equal(rb['2-D16'], 'FG1');
-  const rows = kisoRows(null, [], list);
-  assert.equal(rows.find((r) => r.key === kisoKey('fg', 'FG2')).struck, true);
-  const colors = { [kisoKey('fg', 'FG1')]: 'sky', [kisoKey('fg', 'FG2')]: 'green', [kisoKey('slab', 'S200')]: 'pink', [kisoKey('rebar', '')]: 'red' };
-  const paint = buildKisoPaint({ legend: null, marks: [], list }, colors, hex);
-  assert.equal(paint.filter((p) => p.kind === 'mark').length, 2); // FG1・S200（×の FG2 は塗らない）
-  assert.equal(paint.filter((p) => p.kind === 'ring').length, 2); // ×の断面の鉄筋は輪を付けない
+  assert.deepEqual(list.panels.map((p) => `${p.parts.map((k) => (k.struck ? `~${k.code}~` : k.code)).join('・')}${p.unused ? '×' : ''}`).sort(), ['F', 'FG1・~FG1B~', 'FG2×', 'FG4×', 'FG5', 'S200'].sort());
+  // 鉄筋は同じます目の見出しのもの。細い 1-D10 や、間隔で書く D13@200 は拾わない
+  assert.deepEqual(list.rebars.map((r) => `${r.s.replace(/\s/g, '')}→${r.code}`).sort(), ['2-D16→FG4', '3-D16→F', 'D13→FG5', '上端筋2-D13→FG1', '下端筋2-D13→FG2'].sort());
+
+  const rows = kisoRows({ lists: [list] }), by = (c) => rows.find((r) => r.key === kisoKey('fg', c));
+  assert.equal(by('FG2').struck, true);
+  assert.equal(by('FG1B').struck, true);
+  assert.equal(by('FG1').def, 'pink');
+  const colors = Object.fromEntries(rows.map((r) => [r.key, r.struck ? 'none' : r.def]));
+  const cells = buildKisoPaint({ marks: [], lists: [list] }, colors, hex).filter((p) => p.kind === 'cell');
+  // FG1 の見出しと鉄筋＝桃、FG5 の見出しと鉄筋＝青。×の断面・図面にない独立基礎・ふつうのスラブ S200 は塗らない
+  assert.deepEqual(cells.map((p) => p.hex).sort(), ['#47f', '#47f', '#f9c', '#f9c']);
+  const head = cells.find((p) => p.hex === '#f9c' && p.y1 - p.y0 > 10);
+  assert.ok(head.x1 < t.box.x0 + (t.box.x1 - t.box.x0) * 0.5, '消してある FG1B には色が付かない');
 });
 
-test('外周の基礎：平行な2本の線の壁だけで建物の外まわりを求め、寸法線・三角の記号は含めない', async () => {
-  const { findOuterBand, wallLines } = await import('../public/js/kiso.js');
-  const segs = [];
-  // L 字の建物：外の線と、7pt 内側の線（壁の厚み）。柱の四角で線がところどころ切れている
-  const outer = [[100, 100], [400, 100], [400, 250], [250, 250], [250, 350], [100, 350]];
-  const inner = [[107, 107], [393, 107], [393, 243], [243, 243], [243, 343], [107, 343]];
-  for (const poly of [outer, inner]) for (let i = 0; i < poly.length; i++) {
-    const [a, b] = [poly[i], poly[(i + 1) % poly.length]];
-    segs.push([...a, ...b]);
-  }
-  segs.push([420, 100, 420, 250]);              // 寸法線（1本だけ）
-  segs.push([100, 180, 90, 175], [90, 175, 90, 185], [90, 185, 100, 180]); // 左の壁の外に付いた三角（耐力壁の印）
-  const kept = wallLines(segs, { x0: 0, x1: 500, y0: 0, y1: 500 });
-  assert.ok(!kept.some((s) => s[0] === 420), '寸法線は壁ではない');
-  const pts = [[150, 150], [300, 200], [180, 300], [200, 120]];
-  // 壁の外にくっついた小さな四角（文字の枠など。幅 7pt）は外周の角に入れない
-  segs.push([250, 350, 250, 357], [250, 357, 265, 357], [265, 357, 265, 350]);
-  const ol = findOuterBand(segs, pts, { thick: 6 });
-  assert.ok(ol);
-  // L 字の外周は角 6 つ（地縄寸法図と同じく角だけの多角形）
-  assert.equal(ol.corners.length, 6);
-  const xs = ol.corners.map((p) => p[0]), ys = ol.corners.map((p) => p[1]);
-  assert.ok(Math.min(...xs) > 98 && Math.max(...xs) < 402, `角の x ${Math.min(...xs)}〜${Math.max(...xs)}`);
-  assert.ok(Math.min(...ys) > 98 && Math.max(...ys) < 352, `角の y ${Math.min(...ys)}〜${Math.max(...ys)}`);
-  // 帯の中心線は外の縁から 3pt 内側
-  assert.equal(ol.path.length, 6);
-  assert.ok(Math.abs(Math.min(...ol.path.map((p) => p[0])) - 103) < 1.6);
+test('基礎リスト：人通口の補強の詳細（開口補強 a・b・c）は、×のものと図面にない種類を塗らない', () => {
+  const g = [HW('基礎リスト', 50, 820, 8), HW('FG1', 100, 782, 11), HW('※開口補強', 600, 520, 8), HW('a(', 646, 520, 8), HW('一般部', 656, 520, 8), HW(')', 681, 520, 8), HW('補強筋 1-D13', 640, 440, 6),
+    HW('※開口補強', 600, 380, 8), HW('b(特記ある部分)', 646, 380, 8), HW('補強筋', 640, 300, 6), HW('2-D16', 662, 300, 6), HW('※開口補強', 600, 240, 8), HW('c(特記ある部分)', 646, 240, 8), HW('補強筋 3-D16', 640, 180, 6)];
+  const segs = [[600, 120, 800, 232], [800, 120, 600, 232]]; // c の図に×
+  const list = findKisoList(mergeWords(g), segs, 2);
+  assert.deepEqual(list.kaiko.map((k) => `${k.code}${k.unused ? '×' : ''}${k.bars.length}`), ['a1', 'b1', 'c×0']);
+  assert.ok(list.kaiko[0].box.x1 > 684, '「a(」「一般部」「)」と分かれていても、かっこの終わりまで');
+  const mark = (kind, code) => ({ key: kisoKey(kind, code), kind, code, s: '', page: 0, box: { x0: 0, x1: 10, y0: 0, y1: 5 }, cx: 5, cy: 2 });
+  const colors = { [kisoKey('w', 'W')]: 'orange', [kisoKey('kaiko', 'b')]: 'purple', [kisoKey('kaiko', 'c')]: 'purple' };
+  const cells = (marks) => buildKisoPaint({ marks, lists: [list] }, colors, hex).filter((p) => p.kind === 'cell' && p.page === 2).map((p) => p.hex).sort();
+  assert.deepEqual(cells([mark('w', 'W'), mark('kaiko', 'b'), mark('kaiko', 'c')]), ['#b7f', '#b7f', '#f90', '#f90']);
+  assert.deepEqual(cells([mark('w', 'W')]), ['#f90', '#f90']); // 図面に b がなければ b は塗らない
 });
 
-test('外周の角を通り芯に合わせる（地縄寸法図と同じく芯で角を出す）。通り芯に乗らない小さな凸凹は消える', async () => {
-  const { snapToGrid, gridLines } = await import('../public/js/kiso.js');
-  // 通り芯：x=100・400、y=100・300（点線）
-  const dashes = [];
-  for (const x of [100, 400]) for (let y = 50; y < 350; y += 4) dashes.push([x, y, x, y + 2]);
-  for (const y of [100, 300]) for (let x = 50; x < 450; x += 4) dashes.push([x, y, x + 2, y]);
-  const grid = gridLines(dashes);
-  assert.deepEqual(grid.xs, [100, 400]);
-  assert.deepEqual(grid.ys, [100, 300]);
-  // 壁の外の縁（芯から 3pt 外）に、左の壁の外側へ 5pt の小さな凸凹がある（左回り）
-  const face = [[97, 97], [403, 97], [403, 303], [97, 303], [97, 220], [92, 220], [92, 200], [97, 200]];
-  const pts = snapToGrid(face, grid, 3, 8);
-  assert.deepEqual(pts.map((p) => p.join(',')).sort(), ['100,100', '100,300', '400,100', '400,300']);
+test('基礎リストの鉄筋：1つのます目に断面がいくつもあるときは、説明まで含めた見出しの真ん中に近い断面のもの', () => {
+  const g = [HW('基礎部材リスト', 40, 820, 8), HW('外周部立上がり断面詳細図', 60, 780, 11), HW('FG6A', 200, 780, 11), HW('外周部立上がり断面詳細図', 400, 780, 11), HW('FG8', 540, 780, 11), HW('2-D13', 370, 600, 7), HW('2-D16', 180, 600, 7)];
+  const list = findKisoList(mergeWords(g), grid([30, 1100], [90, 800]), 1);
+  assert.deepEqual(list.rebars.map((r) => `${r.s}→${r.code}`).sort(), ['2-D13→FG8', '2-D16→FG6A']);
 });
 
-test('空きスパン：通り芯の上の立上りどうしの間を、寸法の数字（なければ縮尺）で mm にする', async () => {
-  const { wallsOnGrid, findSpans, gridMm, mmPerPt } = await import('../public/js/kiso.js');
-  // 通り芯 x=100・137・211、y=100・174（1pt＝24.6mm ほど。910・1820 の寸法の数字がある）
-  const grid = { xs: [100, 137, 211], ys: [100, 174] };
-  const words = mergeWords([H('910', 118.5 - 5.4, 60), H('1820', 174 - 7.2, 60), H('基礎伏図 S:1/70', 300, 40)]);
-  const mp = mmPerPt(words);
-  assert.ok(Math.abs(mp - 24.69) < 0.01);
-  const pos = gridMm(grid, words, mp);
-  assert.equal(pos.x.get(211), 2730);
-  // 立上り（平行な2本の線、通り芯から ±3pt）：外まわりの4辺と、x=137 の縦の壁
-  const segs = [];
-  const wall = (x0, y0, x1, y1) => {
-    if (y0 === y1) segs.push([x0, y0 - 3, x1, y0 - 3], [x0, y0 + 3, x1, y0 + 3]);
-    else segs.push([x0 - 3, y0, x0 - 3, y1], [x0 + 3, y0, x0 + 3, y1]);
-  };
-  wall(100, 100, 211, 100); wall(100, 174, 211, 174); wall(100, 100, 100, 174); wall(211, 100, 211, 174); wall(137, 100, 137, 174);
-  const w = wallsOnGrid(segs, grid, { x0: 97, x1: 214, y0: 97, y1: 177 });
-  assert.equal(w.V.length, 3); assert.equal(w.H.length, 2);
-  const sp = findSpans(w, mp, { pos });
-  assert.deepEqual(sp.filter((s) => s.dir === 'x').map((s) => s.mm).sort((a, b) => a - b), [910, 1820]);
-  assert.equal(sp.filter((s) => s.dir === 'x').length, 2); // 上と下の壁で同じスパンは1回だけ
+test('ホールダウンの字：注記が続いていても読む。寸法や高さは読まない', () => {
+  assert.equal(hdWord('15kN'), '15kN');
+  assert.equal(hdWord('１５ｋＮ'), '15kN');
+  assert.equal(hdWord('15kN偏芯'), '15kN');
+  assert.equal(hdWord('Hi-28'), 'Hi-28');
+  assert.equal(hdWord('20kN/m2'), null);
+  assert.equal(hdWord('910'), null);
+});
+
+test('1つのまとまりで入っている「W600 235」は、記号と寸法に分ける。となりに書いてある数字はつながない', () => {
+  const list = splitLabels([toGlyph({ str: 'W600 235', transform: [6, 0, 0, 6, 100, 200], width: 8 * 3.6 })]);
+  assert.deepEqual(list.map((g) => g.s), ['W600', '235']);
+  assert.ok(list[1].cx > list[0].cx + 10);
+  assert.deepEqual(splitLabels([H('外周部 詳細', 0, 0)]).length, 1);
+  assert.deepEqual(mergeWords([H('455', 100, 200), H('105', 100 + 6 * 3 * 0.6 + 1, 200)]).map((w) => w.s).sort(), ['105', '455']);
+});
+
+test('人通口は開口そのものを塗る。「開口補強」の字は、いちばん近い開口の補強とみなす', () => {
+  const words = mergeWords([H('W600', 100, 210, 5), H('W600', 300, 210, 5), H('開口補強b', 100, 180, 5), H('開口補強c', 600, 500, 5)]);
+  const marks = findKisoMarks(words, null), w = marks.filter((m) => m.kind === 'w');
+  // 立上り y=200 に、幅 600mm（1pt = 25mm → 24pt）の開口が2つ
+  const openings = w.map((m) => ({ word: words.find((k) => k.cx === m.cx && k.cy === m.cy), mm: 600, dir: 'H', line: [m.cx - 12, 200, m.cx + 12, 200] }));
+  linkOpenings(marks, openings, 6, 25);
+  assert.equal(w[0].kaiko, kisoKey('kaiko', 'b'));
+  assert.equal(w[1].kaiko, undefined);
+  assert.equal(w[0].hole.length, 4);
+  assert.deepEqual([Math.min(...w[0].hole.map((p) => p[1])), Math.max(...w[0].hole.map((p) => p[1]))], [197, 203]);
+  const paint = buildKisoPaint({ marks }, { [kisoKey('w', 'W')]: 'orange', [kisoKey('kaiko', 'b')]: 'purple', [kisoKey('kaiko', 'c')]: 'purple' }, hex);
+  assert.deepEqual(paint.filter((p) => p.kind === 'area').map((p) => p.hex).sort(), ['#b7f', '#f90']);
+  assert.equal(paint.filter((p) => p.kind === 'mark').length, 1); // 近くに開口のない「開口補強c」の字だけは、そのまま塗る
+});
+
+test('ホールダウンの合計は、図面の中の題名「基礎伏図」（表題欄でないほう）のそばの、字と重ならない所に書く', () => {
+  const words = mergeWords([H('基礎伏図', 700, 40, 11), H('基 礎 伏 図', 500, 120, 11), H('縮尺 1/70', 560, 118, 8)]);
+  const at = totalPlace(words, [[480, 114, 600, 114]]);
+  assert.ok(at.y > 80, '表題欄ではなく図面の題名のそば');
+  const box = { x0: at.x, x1: at.x + at.size * 3, y0: at.y, y1: at.y + at.size * 0.75 };
+  assert.ok(words.every((w) => w.box.x1 < box.x0 || w.box.x0 > box.x1 || w.box.y1 < box.y0 || w.box.y0 > box.y1));
+  assert.equal(totalPlace(mergeWords([H('2階柱伏図', 500, 120, 11)]), []), null);
 });
