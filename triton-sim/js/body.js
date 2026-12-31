@@ -152,7 +152,8 @@ export const FACE = poly(outline([[SF - .2, .7286, 0], Z(.8526, .7286, .004), Z(
 export const LAMP_P = outline([Z(.5795, .908, .006), X(2.1916, .908, .006), X(2.1916, .9845), X(2.1817, 1.0108), X(2.1553, 1.0358), X(2.1205, 1.0565, .006), X(2.1165, 1.0675, .006), Z(.76, 1.066), Z(.69, 1.0615), Z(.607, 1.0525, .03), Z(.5795, 1.02, .02)]), LAMP = poly(LAMP_P); // ヘッドライト
 
 // ---- キャビンの側面 ----
-const TOPW = curve([[-1.2, .021], [-.85, .02], [-.7, .018], [-.5, .016], [-.3, .014], [-.1, .0125], [0, .011], [.2, .0075], [.4, .003], [.5, 0], [.6, 0]]), SG = (x, y) => { // 側面ガラス面のz。後ろへ行くほど幅が広い
+const TOPW = curve([[-1.2, .021], [-.85, .02], [-.7, .018], [-.5, .016], [-.3, .014], [-.1, .0125], [0, .011], [.2, .0075], [.4, .003], [.5, 0], [.6, 0]]);
+export const SG = (x, y) => { // 側面ガラス面のz。後ろへ行くほど幅が広い
   const d = Math.max(0, y - 1.32); return .805 - .3 * d - .24 * d * d + lerp(x < -.45 ? UP(x) : 0, x < .5 ? TOPW(x) : 0, smooth(1.32, 1.6, y)) - .01 * smooth(.6, 1.1, x) - .021 * smooth(1.0, 1.2, x);
 };
 const cabZ = (x, y) => shell(x, y, 0, false)[2];
@@ -189,9 +190,9 @@ export function hoodY(x, z) {
 const TW = curve([[-1.2, 1.74], [-1.1, 1.758], [-1.05, 1.776], [-.95, 1.789], [-.7, 1.797], [-.3, 1.797], [.05, 1.791], [.2, 1.783], [.305, 1.773], [.36, 1.763], [.43, 1.746], [.5, 1.7235], [.62, 1.67], [.802, 1.565], [.985, 1.45], [1.188, 1.306], [1.3, 1.225], [1.6, 1]]);
 const SWEEP = curve([[.7, .118], [.85, .096], [1, .062], [1.1, .032], [1.2, .006], [1.3, 0]]);
 export const roofY = (x, z) => { const k = smooth(.15, .5, x); return TW(x + SWEEP(x) * k * (z / .7) ** 2) - .095 * z * z * (1 - k * .75); }; // 裾ほどまわり込みが浅い
-const xRear = y => -1.137 + Math.max(0, y - 1.31) * .112; // キャビン後端は上ほど前
+export const xRear = y => -1.137 + Math.max(0, y - 1.31) * .112; // キャビン後端は上ほど前
 const ROWS = [0, .007, .018, .036, .06, .09, .122, .16, ...range(.2, 1, .0471)], YB = x => x > -.3 ? 1.2 : lerp(1.2, HY(x), smooth(-.3, -.54, x)); // 横線の1本目は後ドアの肩の線に沿わせる
-function cabSection(x) { // 断面: 側面の下端→屋根中央。[y,z]の列(個数一定)
+export function cabSection(x) { // 断面: 側面の下端→屋根中央。[y,z]の列(個数一定)
   let z = .65, y = 1.6; for (let i = 0; i < 40; i++) { y = roofY(x, z); z = lerp(z, sideZ(x, y), .7); }
   const yb = YB(x), h = clamp((y - 1.2) * .5, .004, .045), w = lerp(.085, .035, smooth(.25, .6, x)), out = [];
   const A = [y - h, sideZ(x, y - h)], B = [roofY(x, z - w), z - w], C = [y, z];
@@ -200,6 +201,9 @@ function cabSection(x) { // 断面: 側面の下端→屋根中央。[y,z]の列
   for (let i = 0; i <= 17; i++) { const q = (z - w) * (1 - i / 17); out.push([roofY(x, q), q]); }
   return out;
 }
+
+const shear = (x, y) => x < -.85 ? x + smooth(-.85, -1.137, x) * Math.max(0, y - 1.31) * .112 : x;
+export const cabAt = (x, i) => { let u = x, q; for (let k = 0; k < 9; k++) { q = cabSection(u)[i]; u += x - shear(u, q[0]); } return q; }; // 断面のi番目の線が、前後位置xで通る [y,z]
 
 // 窓・ドアの輪郭（横から見た x,y）。[x,y]は曲線が通る点、[x,y,r]は角
 const SEAM = [[-.133, 1.62], [-.1185, 1.31], [-.108, 1.1], [-.0995, .9], [-.095, .68]]; // 前後ドアの境目は上ほど後ろへ傾く
@@ -230,7 +234,6 @@ export function buildBody() {
   const LOW = [.42, .45, .48, .51, .54, .57, .6, .63, .65, .6582, .6618, .6654, .674, .69, .706, .719, .7285, .7345, .7405, .749, .76, .772, .7815, .7862, .791, .799, .807, .825, .85, .88, .915, .95, .985, 1.02, 1.05, 1.0715, 1.0885, 1.1035, 1.117, 1.129, 1.14, 1.1495, 1.158, 1.166, 1.174, 1.182, 1.1895, 1.1965]; // 格子の横線を折れ線に沿わせる
   const secs = new Map(), sec = x => { let q = secs.get(x); if (!q) secs.set(x, q = cabSection(x)); return q; };
   const nT = cabSection(0).length, tix = Array.from({ length: nT }, (_, i) => i), nL = LOW.length, six = Array.from({ length: nT + nL }, (_, i) => i);
-  const shear = (x, y) => x < -.85 ? x + smooth(-.85, -1.137, x) * Math.max(0, y - 1.31) * .112 : x;
   const sideF = (u, i) => { const k = Math.min(six.length - 1, i | 0), f = i - k; if (f && k >= nL - 1) return null; // 屋根の側は点の間の式がない
     if (k >= nL) { const q = sec(u)[k - nL]; return [shear(u, q[0]), q[0], q[1]]; } const t = f ? lerp(LOW[k], LOW[k + 1], f) : LOW[k], x = lean(u, t), e = t > 1.05 ? 1.05 + (t - 1.05) * (YB(x) - 1.05) / .15 : slant(x, t); return [shear(x, e), e, cabZ(x, e)]; };
   const side = skin(cabU, six, sideF, true);
@@ -275,18 +278,16 @@ export function buildBody() {
   G.hood = cut(hood, (x, y, z) => hoodOut(x, z) - GAP * .6, { depth: .02, r: .004, hi: 6, step: .0062 });
   // --- 荷台の外板 ---
   // 横線は折れ目に沿わせる: 0 下端 →1 下の鋭い線 →2 溝の底 →3 上の鋭い線 →4 肩の線 →5 上のふち →9 丸めて内側へ
-  const RU = .008, S0 = -2.5, S1 = SR + .69, rTop = s => railY(s < S0 ? te(s)[0] : s) - RU;
   const rows = [...range(0, .94, .047), .97, .988, 1, 1.03, 1.08, ...range(1.18, 1.9, .144), 1.95, 2, 2.35, 2.75, 3, 3.012, 3.035, ...range(3.075, 3.7, .0391), ...range(3.72, 3.98, .026), 3.992, 4, 4.06, 4.2, 4.4, 4.6, 4.8, 5, 6, 7, 8, 9];
   const rowY = (s, t) => { const x = Math.max(s, -2.74), T = bedHi(Math.max(s, -2.72)), k = t | 0, Y = [.42, bedLo(Math.max(s, -2.72)), T - .008 - .021 * clamp((-2.06 - x) / .43), T, HY(x), rTop(s)]; return k > 4 ? Y[5] : lerp(Y[k], Y[k + 1], t - k); };
-  const q0 = shell(S0, rTop(S0), 0, true)[2], TE = track([[S0, q0], [-2.56, q0 - .0018], [-2.6, q0 - .005], [-2.63, q0 - .0095], [-2.652, q0 - .0175], [-2.672, q0 - .0335], [-2.687, q0 - .0535], [-2.6975, .7]]), te = s => TE.at((S0 - s) / (S0 - S1) * TE.len), rim_ = (s, o) => { if (s > S0) { const q = shell(s, rTop(s), o, true); return [q[0], q[2]]; } const q = te(s); return [q[0] + q[3] * o, q[1] - q[2] * o]; }; // 後ろの角の上から見た線
-  const bedS = skin([...range(-.97, S0, .0165), ...range(-2.5115, -2.6625, .0125), ...range(-2.67, -2.82, .0072), ...range(-2.832, S1, .0125)], rows, (s, t) => { if (t > 5) { const a = (t - 5) * Math.PI / 8, q = rim_(s, -RU * (1 - Math.cos(a))); return [q[0], rTop(s) + RU * Math.sin(a), q[1]]; }
+  const bedS = skin([...range(-.97, S0, .0165), ...range(-2.5115, -2.6625, .0125), ...range(-2.67, -2.82, .0072), ...range(-2.832, S1, .0125)], rows, (s, t) => { if (t > 5) { const a = (t - 5) * Math.PI / 8, q = rimAt(s, -RU * (1 - Math.cos(a))); return [q[0], rTop(s) + RU * Math.sin(a), q[1]]; }
     const y = rowY(s, t), q = shell(s, y, 0, true), h = HY(Math.max(s, -2.74)); if (s < S0 && y > h) { const f = clamp((y - h) / (rTop(s) - h)), w = f * f * (1.6 - .6 * f), p = shell(s, rTop(s), 0, true), e = te(s); q[0] += (e[0] - p[0]) * w; q[2] += (e[1] - p[2]) * w; } return q; }, true);
   const bedLow = (x, y) => y - (x > -1.3 ? .44 : lerp(.487, .5315, clamp((-2.03 - x) / .39)) + .0215 * smooth(-2.42, -2.495, x));
   G.bedSide = merge([cut(archSkin(false, true), both((x, y) => gapX(y) - x - GAPB, not(archR), bedLow), { depth: .024, step: .006, hi: archHi(false) }), cut(bedS, both((x, y) => gapX(y) - x - GAPB, notBand, bedLow, (x, y, z) => x < -2.3 ? -tailOut(x, y, z) : 1, (x, y, z) => x < -2.6 ? z - .703 : 1, (x, y) => x < -2.4 ? -RBUMP_SIDE(x, y) - .0035 : 1), { depth: .024, hi: 6, step: .0062, join: (x, y) => y > railY(x) - .002 || onBand(x, y) })]);
   { const us = range(0, 1, .25), y0 = .738, P = (s, y, o) => shell(s, y, o, true), sP = (() => { let a = SR, b = -2.5; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; shell(m, .8, 0, true)[2] > .7035 ? b = m : a = m; } return (a + b) / 2; })(); // 後ろの角の柱: あおりの下、バンパーの段まで下りる
     G.bedSide = merge([G.bedSide, cut(skin(range(sP, sP + .03, .006), range(y0, .812, .0123), (s, y) => P(s, Math.max(y, .7985), -.0004).map((v, i) => i === 1 ? y : v)), null, { rim: false }), cut(skin(us, [y0, .806], (u, y) => { const q = P(sP, .7985, -.0004); return [q[0] + u * .055, y, q[2]]; }, true), null, { rim: false })]); }
   // 荷台のふち（上面）
-  { const L = [...range(-1.1, S0, .02), ...range(-2.505, S1, .006), SR + .7].map(s => rim_(s, -RU + .0004)), rail = poly([...L, [-2.7, .7035], [-2.658, .7035], [-2.652, .7215], [-2.606, .7225], [-2.594, .741], [-2.582, .7535], ...range(-2.56, -1.1, .05).map(x => [x, railIn(x)])]); // 上から見たふちの形（後ろの角の柱の上面まで）
+  { const L = [...range(-1.1, S0, .02), ...range(-2.505, S1, .006), SR + .7].map(s => rimAt(s, -RU + .0004)), rail = poly([...L, [-2.7, .7035], [-2.658, .7035], [-2.652, .7215], [-2.606, .7225], [-2.594, .741], [-2.582, .7535], ...range(-2.56, -1.1, .05).map(x => [x, railIn(x)])]); // 上から見たふちの形（後ろの角の柱の上面まで）
     G.bedRail = cut(skin([...range(-1.13, -2.56, .055), ...range(-2.575, -2.715, .012)], range(.69, .85, .016), (x, z) => [x, railY(x) - .0006, z]), both((x, y, z) => rail(x, z), (x, y) => gapX(1.36) - x - GAPB), { r: .003, depth: .007 }); }
   // --- 内側の暗い面（すき間から向こうが見えないように） ---
   const inner = skin(range(-1.25, 1.95, .05), range(.45, 1.2, .05), (s, y) => shell(s, y, -.032)), gapIn = skin(range(-1.24, -1.0, .04), range(1.17, 1.33, .04), (s, y) => shell(s, y, -.032));
@@ -299,6 +300,11 @@ export function buildBody() {
 export const seamF = poly([[1.8, .2], [1.8, .835], ...up([[1.85, .874], [1.908, .943], [1.965, 1.011], [2.022, 1.0785]]), [2.022, 1.4], [.5, 1.4], [.5, .2]]);
 export const railIn = curve([[-2.6, .7532], [-2.4, .757], [-2, .763], [-1.1, .7745]]); // 上のふちの内側の線
 export const railY = x => 1.337 + clamp((-1.144 - x) / 1.55) * .026;
+// 荷台の上のふちの線（上から見た形）。後ろの角をまわって、あおりとのすき間まで続く
+const RU = .008, S0 = -2.5, S1 = SR + .69, rTop = s => railY(s < S0 ? te(s)[0] : s) - RU;
+const q0 = shell(S0, rTop(S0), 0, true)[2], TE = track([[S0, q0], [-2.56, q0 - .0018], [-2.6, q0 - .005], [-2.63, q0 - .0095], [-2.652, q0 - .0175], [-2.672, q0 - .0335], [-2.687, q0 - .0535], [-2.6975, .7]]);
+function te(s) { return TE.at((S0 - s) / (S0 - S1) * TE.len); }
+export const RIM_END = S1, rimAt = (s, o = 0) => { if (s > S0) { const q = shell(s, rTop(s), o, true); return [q[0], q[2]]; } const q = te(s); return [q[0] + q[3] * o, q[1] - q[2] * o]; };
 export const TAIL_P = outline([[-2.9, .8545, 0], [-2.502, .8505, .016], [-2.4825, .874, .012], [-2.505, .908], [-2.531, .947], [-2.542, .987], [-2.5415, 1.09], [-2.538, 1.19], [-2.5375, 1.2715, .03], [-2.9, 1.2795, 0]]), tailShape = poly(TAIL_P);
 export const tailOut = (x, y, z) => Math.min(tailShape(x, y), z - .7);
 

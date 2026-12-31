@@ -1,25 +1,48 @@
 // parts.js — 追加できる部品と積み荷の形。すべて実物の写真を参考にした簡略形（寸法は目安）
 import * as THREE from '../vendor/three.module.min.js';
-import { curve, lerp, clamp, smooth, poly, both, any, not, grow, smoothPoly, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo } from './mesh.js';
-import { shell, bodyZ, railY } from './body.js';
+import { curve, lerp, clamp, smooth, poly, both, any, not, grow, shade, smoothPoly, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo } from './mesh.js';
+import { shell, bodyZ, railY, railIn, rimAt, RIM_END, SG, xRear, roofY, cabSection, cabAt, FUEL } from './body.js';
 import { BED } from './trim.js';
 import { word } from './face.js';
 
+const over = (t, k) => t <= -k ? 0 : t >= k ? t : (t + k) ** 2 / (4 * k);
 const cyl = (r, h, seg = 20) => new THREE.CylinderGeometry(r, r, h, seg);
 const railPath = (x0, x1, dz, dy, st = .06) => range(x0, x1, st).map(x => { const z = bodyZ(x, 1.345); return v3(x, railY(x) + dy, z + dz); });
 
 export const PARTS_GEO = {
   // 純正スタイリングバー＋荷台レールカバー（改良前GSR）
-  styling() {
-    const G = [], T = [];
-    const prof = [[-.012, -.03], [-.02, .012], [-.012, .058], [.004, .072], [.075, .074], [.088, .064], [.09, -.01], [.06, -.012], [.055, .0], [0, .0]];
-    const pth = railPath(-1.17, -2.66, .004, 0, .05); G.push(sweep(pth, (i, t) => { const e = 1 - .55 * smooth(.93, 1, t); return prof.map(([a, b]) => [a * 1 - .0, b > 0 ? b * e : b]); }, { soft: false }));
-    // 横から見た形を押し出して、断面ごとに内側へ倒す
-    const out = smoothPoly([[-1.172, 1.41], [-1.185, 1.74, .02], [-1.24, 1.8, .04], [-1.33, 1.812, .03], [-1.375, 1.79, .03], [-1.50, 1.6], [-1.6, 1.41, .01]]), hole = smoothPoly([[-1.265, 1.5, .012], [-1.27, 1.68, .02], [-1.335, 1.7, .02], [-1.455, 1.5, .012]]);
-    const side = extrude(out, .05, { holes: [hole], bevel: .008 }), p = side.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, p.getZ(i) + .795 - (y - 1.4) * .4 - (y - 1.4) ** 2 * .22); } side.computeVertexNormals(); G.push(side);
-    T.push(at(rbox(.2, .07, .012, .004, 1), -1.4, 1.455, .826, -.42, 0, 0));
-    const cross = skin(range(0, .665, .03), range(0, 1, .125), (z, v) => { const a = v * Math.PI * 1.2 - .3; return [-1.275 - .105 * Math.cos(a), 1.776 + .024 * Math.sin(a) - .06 * z * z, z]; }, true); G.push(cut(cross, null, { rim: false }), cut(skin(range(0, .665, .05), [0, 1], (z, v) => [lerp(-1.18, -1.36, v), 1.757 - .06 * z * z, z]), null, { rim: false }));
-    return { gloss: pair(merge(G)), titan: pair(merge(T)) };
+  styling() { // 形は、前ななめと後ろななめの実車写真2枚から割り出した
+    const G = [], T = [], zf = curve([[1.4, .789], [1.438, .777], [1.515, .75], [1.6, .719], [1.66, .6965], [1.714, .6765], [1.78, .649]]); // 横の板の外の面
+    const xf = curve([[1.33, -1.153], [1.45, -1.1373], [1.55, -1.1185], [1.645, -1.0975], [1.72, -1.0855], [1.78, -1.082]]), xo = y => -1.383 - (1.714 - y) * .866, xi = curve([[1.42, -1.6935], [1.447, -1.6637], [1.5213, -1.5821], [1.6213, -1.486], [1.7059, -1.4047], [1.73, -1.3815]]); // 前の縁 / 後ろの折れ目 / 後ろの端
+    const top = z => 1.757 - .0045 * (z / .5) ** 2 - .05 * over(z - .56, .04), xt = z => -1.315 - .03 * (z / .585) ** 2, Y0 = 1.44, YH = 1.664, yw = (w, e) => w < .75 ? lerp(Y0, YH, w / .75) : lerp(YH, e, (w - .75) * 4);
+    // 断面の線: w=0→1 横の板, 1→2 角の丸み, 2→3 屋根の側（まん中まで）
+    const sec = (yR, zS, h, wd) => { let z = .64, y = 1.74; for (let i = 0; i < 40; i++) { y = yR(z); z = lerp(z, zS(y), .7); } const a = [y - h, zS(y - h)], b = [yR(z - wd), z - wd]; return w => { if (w <= 1) { const q = yw(w, a[0]); return [q, zS(q)]; } if (w >= 2) { const q = b[1] * (3 - w); return [yR(q), q]; } const t = w - 1, k = 1 - t; return [k * k * a[0] + 2 * k * t * y + t * t * b[0], k * k * a[1] + 2 * k * t * z + t * t * b[1]]; }; };
+    const xc = w => lerp(xf(YH), -1.082, smooth(.75, 2, w)), nR = cabSection(-1.06).length - 23, cs = Array.from({ length: nR + 23 }, (_, i) => i < nR - 1 ? null : cabAt(i > nR + 5 ? -1.082 : xc(.75 + (i - nR + 1) / 4.8), i));
+    const cA = cs[nR - 1], cB = cs[nR + 5], cC = [0, 1].map(k => 2 * cs[nR + 2][k] - .5 * (cA[k] + cB[k])), q0 = clamp((YH - cA[0]) / (cs[nR][0] - cA[0])) / 6; // 角の丸みの曲線と、横の板の上の端(YH)に当たる位置
+    const A = w => { if (w <= .75) { const y = yw(w, YH); return [y, SG(-1.06, y) + .004]; } const k = clamp((w - .75) / 1.25); let y, z; if (w < 2) { const t = lerp(q0, 1, k), h = 1 - t; [y, z] = [0, 1].map(n => h * h * cA[n] + 2 * h * t * cC[n] + t * t * cB[n]); } else { const q = nR + 5 + (w - 2) * 17, i = Math.min(q | 0, cs.length - 2); y = lerp(cs[i][0], cs[i + 1][0], q - i); z = lerp(cs[i][1], cs[i + 1][1], q - i); } return [lerp(y, Math.max(y + .004, top(z) + .002), smooth(.1, 1, k)), z + .004 * (1 - k)]; }, B = sec(top, zf, .036, .08), C = sec(z => top(z) - .026, y => zf(y) - .045, .032, .05), D = sec(z => 1.713 - .03 * (z / .6) ** 2, y => zf(y) - .056, .032, .05);
+    const xB = w => { const [y, z] = B(w); return w <= 1 ? xo(y) : w >= 2 ? xt(z) : lerp(xo(y), xt(z), smooth(1, 2, w)); }, xC = w => { const [y, z] = C(w); return w <= 1 ? xi(y) : w >= 2 ? xt(z) - .004 : lerp(xi(y), xt(z) - .004, smooth(1, 2, w)); };
+    const dent = (x, y) => { const q = Math.min(1, (y - 1.5145) / .148), e = lerp(-1.27, -1.2055, q), k = lerp(.0298, .014, q); return y > YH || y < 1.488 ? 0 : .0105 * clamp((e + k - x) / k) * (1 - smooth(.004, .1, e - x)) * smooth(YH, 1.6605, y); }; // 前よりの、浅い段になったくぼみ
+    const face = (w, t) => { const a = A(w), b = B(w), k = smooth(0, .5, t), x = lerp(w <= .75 ? xf(a[0]) : xc(w), xB(w), t), y = lerp(a[0], b[0], k); return [x, y, lerp(a[1], b[1], k) - (w < 1 ? dent(x, y) : 0)]; };
+    const ws = [...range(0, 1, .0555), ...range(1.125, 1.875, .125), ...range(2, 3, .1)], fw = [0, .045, .05, .1, .15, .2, .24, .2545, .2572, .28, .32, ...range(.365, .7, .042), .725, .7385, .7415, .7445, .7475, .75, .78, .815, .85, .9, .95, 1], ts = [0, .02, .055, .105, ...range(.16, .62, .0287), .68, .75, .83, .91, 1], block = poly(smoothPoly([[-1.2675, 1.4, 0], [-1.2675, 1.444, .003], [-1.2415, 1.5005, .003], [-1.2765, 1.5155, .003], [-2.2, 1.5155, 0], [-2.2, 1.4, 0]])), half = (x, y) => Math.min(y - 1.4545, -block(x, y));
+    G.push(cut(skin([...fw, ...ws.filter(w => w > 1)], ts, face), (x, y, z, w, t) => Math.min(half(x, y), (t - .003) * .2), { depth: .046, r: .002, hi: 6, join: (x, y, z) => z < .001 }));
+    const bev = skin(ws, [0, .5, 1], (w, t) => { const b = B(w), c = C(w); return [lerp(xB(w), xC(w), t), lerp(b[0], c[0], t), lerp(b[1], c[1], t)]; }), into = skin(ws, [0, .3, .7, 1], (w, t) => { const c = C(w), d = D(w); return [lerp(xC(w), w <= 1 ? xRear(d[0]) - .034 : -1.148, t), lerp(c[0], d[0], t), lerp(c[1], d[1], t)]; });
+    G.push(cut(bev, (x, y) => y - 1.5155, { rim: false }), shade(cut(into, null, { rim: false }), (x, y) => lerp(.55, .22, smooth(1.55, 1.72, y))));
+    // 後ろの足もとの、つや消しの台
+    const foot = poly(smoothPoly([[-1.2705, 1.4458, .003], [-1.2455, 1.499, .003], [-1.2775, 1.5115, .003], [-1.9, 1.5115, 0], [-1.9, 1.4458, 0]])), base = (w, t) => { const q = face(w, t); return [q[0], q[1], zf(q[1])]; };
+    T.push(cut(skin(range(0, .4, .05), range(.2, 1, .05), base), (x, y) => foot(x, y), { depth: .012, r: .002, join: (x, y) => x < xo(y) + .002 }), cut(skin(range(0, .4, .05), [0, .5, 1], bev.f), (x, y) => foot(x, y), { depth: .012, r: .002, join: (x, y) => x > xo(y) - .003 }));
+    G.push(shade(cut(skin(range(0, .4, .1), range(.13, .97, .12), (w, t) => { const q = base(w, t); return [q[0], q[1], q[2] - .014]; }), null, { rim: false }), () => .12)); // すき間の奥
+    // 後ろの窓のまわりの黒い板
+    const loop = [...range(0, 1, .1), 1.25, 1.5, 1.75, ...range(2, 3, .25)].map(w => { const d = D(w); return [d[1] + .004, d[0] + .004]; }), pan = poly([...loop, [-.3, loop.at(-1)[1]], [-.3, 1.3575], [.612, 1.3575], [.634, 1.338], [.765, 1.338], [.765, 1.436]]), hole = poly(smoothPoly([[-.3, 1.651], [0, 1.654], [.2, 1.651], [.4, 1.6425], [.5695, 1.629, .055], [.6255, 1.3498, .062], [.4, 1.3432], [.2, 1.34], [-.3, 1.3385]]));
+    G.push(cut(skin(range(0, .8, .04), range(1.33, 1.73, .025), (z, y) => [xRear(y) - .0405 - .012 * (1 - (z / .7) ** 2), y, z]), (x, y, z) => Math.min(pan(z, y), -hole(z, y)), { depth: .008, r: .002 }));
+    // 荷台のふちのカバー。下の縁は荷台の角に沿い、上は角ばって前へ倒れる
+    const KS = [-2.64, -2.66, -2.74, RIM_END], seg = (P, s) => { let i = 0; while (i < 2 && s < KS[i + 1]) i++; const t = (s - KS[i]) / (KS[i + 1] - KS[i]); return [lerp(P[i][0], P[i + 1][0], t), lerp(P[i][1], P[i + 1][1], t)]; };
+    const hi = (s, e) => s > KS[0] ? rimAt(s, -.0325 - e) : seg([rimAt(KS[0], -.0325 - e), [-2.5865 + .21 * e, .7478 - e], [-2.5945 + .666 * e, .7448 - .804 * e], [-2.63 + 1.2 * e, .6905]], s), lo = s => { const q = rimAt(s, .0012); if (s > -2.66) return q; const c = seg([q, rimAt(-2.66, .0012), rimAt(-2.74, .0012), rimAt(RIM_END, .0012)], s); return [lerp(q[0], c[0], .55), lerp(q[1], c[1], .55)]; };
+    const ss = [-1.117, -1.135, -1.16, -1.19, -1.225, -1.255, -1.2675, -1.2715, ...range(-1.32, -2.5, .08), ...range(-2.54, -2.62, .02), -2.64, -2.654, -2.6585, -2.6615, -2.666, ...range(-2.68, -2.72, .02), -2.734, -2.7385, -2.7415, -2.746, ...range(-2.76, RIM_END, .02)], yb = s => railY(rimAt(s)[0]) + .0052, yt = s => { const x = rimAt(s)[0]; return x > -1.27 ? 1.4515 : 1.4435 - (x + 1.27) * .0037; };
+    const pro = [[0, .22, s => yb(s) - .0075], [0, .2, s => yb(s) + .0012], [0, 0, yb], [0, 0, s => yb(s) + .002], [0, 0, s => yb(s) + .0042], [1, -.0045, s => yt(s) - .0155], [1, -.0018, s => yt(s) - .0122], [1, .006, s => yt(s) - .0022], [1, .0105, yt], [1, .026, yt], [1, .0305, s => yt(s) - .0015], [1, .0325, s => yt(s) - .006], [1, .0125, s => yb(s) + .004], [1, .0055, s => yb(s) - .034]];
+    const capAt = (s, j) => { const [k, e, y] = pro[j], a = lo(s), b = hi(s, k ? e : 0), q = k ? b : [lerp(a[0], b[0], e), lerp(a[1], b[1], e)], Y = y(s); if (s < -1.3) return [q[0], Y, q[1]]; const f = clamp((s + 1.2675) / .1505), c = SG(-1.06, Y) + .004 - (j < 9 ? 0 : .04); return [lerp(q[0], xf(Y), f * f), Y, j > 1 && j < 12 ? lerp(q[1], c, smooth(0, 1, f)) : q[1]]; };
+    G.push(shade(cut(skin(ss, pro.map((_, j) => j), capAt, true), null, { rim: false }), (x, y) => y < railY(x) + .008 ? .12 : 1));
+    for (const [s, f] of [[ss[0], false], [ss.at(-1), true]]) { const P = pro.map((_, j) => capAt(s, j)), g = []; for (let i = 1; i + 1 < P.length; i++) g.push(...(f ? [P[0], P[i + 1], P[i]] : [P[0], P[i], P[i + 1]])); const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.flat(), 3)); b.computeVertexNormals(); G.push(b); }
+    return { gloss: pair(merge(G)), satin: pair(merge(T)) };
   },
   // 純正スポーツバー
   sports() {
