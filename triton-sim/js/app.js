@@ -8,7 +8,7 @@ const KEY = 'triton-sim-1', still = matchMedia('(prefers-reduced-motion: reduce)
 
 const S = { mode: 'cmp', cmp: 'year', year: 'after', gradeB: 'GSR', colB: 'M14', colA: 'M14', link: true, col2: 'W85', parts: [], tyre: 'ht18', wheel: 'stock', wcol: 'black', lift: 'none', extras: [], tab: 'look',
   light: false, night: false, gate: false, xray: false, angle: false, space: '', own: { d: 5.5, w: 3.0, h: 0 }, load: 'none', n: 1, checks: [],
-  est: { base: 'list', own: 5250000, aft: 0, off: 0, trade: 0, fee: 60000, month: 0, down: 600000, rate: 4.9, times: 60, left: 0 }, cost: { km: 10000, fuel: 165, eco: 10.7, ins: 100000, shaken: 40000, wear: 50000, park: 0 } };
+  est: { base: 'list', own: 5250000, aft: 0, off: 0, trade: 0, fee: 60000, month: 0, down: 600000, rate: 4.9, times: 60, left: 0 }, cost: { km: 10000, fuel: 165, eco: 10.15, ins: 100000, shaken: 40000, wear: 50000, park: 0 } };
 S.mail = ''; // 手直しした問い合わせ文（空なら自動で作る）
 let stage = null, Sim = null; const thisMonth = () => new Date().getMonth() + 1;
 
@@ -144,7 +144,7 @@ function forms() {
     <div class="w" id="ownbox" ${e.base === 'own' ? '' : 'hidden'}>${num('e-own', '見つけた車の支払総額', e.own, '円', '税金や登録費用まで含んだ金額を入れてください。')}</div>
     ${num('e-aft', '社外品と工賃の予算', e.aft, '円', '「要見積り」の分をここに。')}${num('e-off', '値引き', e.off, '円')}${num('e-trade', '下取り', e.trade, '円')}${num('e-fee', '登録などの手数料', e.fee, '円', '店によって違う。6万円は目安。')}
     ${sel('e-month', '登録する月', e.month, [[0, `今月（${thisMonth()}月）`], ...Array.from({ length: 12 }, (_, i) => [i + 1, `${i + 1}月`])])}<h3>ローン</h3>${num('e-down', '頭金', e.down, '円')}${num('e-rate', '実質年率', e.rate, '%', '4.9%は公式の支払例と同じ率。')}${sel('e-times', '回数', e.times, [36, 48, 60, 72, 84].map(n => [n, `${n}回（${n / 12}年）`]))}${num('e-left', '最後に残す額（残価）', e.left, '円', '0なら残価なし。')}`;
-  $('#costform').innerHTML = `${num('c-km', '1年に走る距離', c.km, 'km')}${num('c-eco', '実際の燃費', c.eco, 'km/L', 'カタログ値は11.3。10.7は実燃費の一例。')}${num('c-fuel', '軽油の値段', c.fuel, '円/L', '165円は2026年12月の全国平均ごろ。')}${num('c-ins', '任意保険', c.ins, '円/年', '年齢と等級で大きく変わる。')}${num('c-shaken', '車検の基本料と点検', c.shaken, '円/年', '3年目から毎年。目安。')}${num('c-wear', 'オイル・タイヤなどの積立', c.wear, '円/年', '尿素水（AdBlue）も含めた目安。')}${num('c-park', '駐車場', c.park, '円/月')}`;
+  $('#costform').innerHTML = `${num('c-km', '1年に走る距離', c.km, 'km')}${num('c-eco', '実際の燃費', c.eco, 'km/L', 'カタログ値は11.3。10.15はみんカラ約195件の平均。')}${num('c-fuel', '軽油の値段', c.fuel, '円/L', '165円は2026年12月の全国平均ごろ。')}${num('c-ins', '任意保険', c.ins, '円/年', '年齢と等級で大きく変わる。')}${num('c-shaken', '車検の基本料と点検', c.shaken, '円/年', '3年目から毎年。目安。')}${num('c-wear', 'オイル・タイヤなどの積立', c.wear, '円/年', '尿素水（AdBlue）も含めた目安。')}${num('c-park', '駐車場', c.park, '円/月')}`;
 }
 const TAXW = 24600, JIBAI = 30710, RECY = 11330; // 重量税2年分・自賠責25か月・リサイクル料金
 function estimate() {
