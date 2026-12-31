@@ -1,7 +1,7 @@
 // trim.js — 外まわりの小物（モール・ミラー・取っ手・ステップ・ルーフレール）と荷台の内側、室内
 import * as THREE from '../vendor/three.module.min.js';
 import { curve, lerp, clamp, smooth, poly, ray, both, any, not, uv, grow, smoothPoly, outline, band, edges, loft, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo, shade } from './mesh.js';
-import { dipY, shell, flareSoft, FOS, ROS, arch, railY, railIn, bodyZ, roofY, hoodRear, hoodY, HANDLES } from './body.js';
+import { cupFloor, dipY, shell, flareSoft, FOS, ROS, arch, railY, railIn, bodyZ, roofY, hoodRear, hoodY, HANDLES } from './body.js';
 
 const up = P => P.map(([x, y]) => [x, y + dipY(x)]); // 横の図の点 → 作るときの高さ（組み立てで前下がりに傾ける分）
 // フェンダーモールの外形・段の線（外観図から）
@@ -62,21 +62,27 @@ export function buildTrim() {
   }
   // ---- 取っ手（くぼみをまたぐ棒） ----
   for (const [hx, hy] of HANDLES) {
-    const P = range(-1, 1, .085).map(t => { const x = hx + .003 + t * .1335, e = 1 - Math.abs(t) ** 4.5; return v3(x, hy + .002, bodyZ(x, hy) - .003 + .04 * e); });
-    add('handle', sweep(P, (i, t) => { const u = Math.abs(t * 2 - 1), k = 1 - .3 * u ** 4; return [[-.0065, -.016 * k], [.002, -.0205 * k], [.0085, -.0165 * k], [.0115, -.004 * k], [.0105, .0125 * k], [.004, .0195 * k], [-.0065, .0165 * k]]; }, { up: v3(0, 1, 0) }));
-    add('handle', at(rbox(.036, .036, .02, .009, 2), hx - .1255, hy + .002, bodyZ(hx - .1255, hy) + .0035), at(rbox(.03, .034, .018, .008, 2), hx + .1305, hy + .002, bodyZ(hx + .13, hy) + .0015)); // 両端の台座
+    add('handleBase', cut(skin(range(hx + .06, hx - .06, .008), range(hy - .05, hy + .045, .006), (x, y) => cupFloor(x, y, .0025), true), poly(outline([[-.046, -.041, .008], [.046, -.041, .008], [.058, -.004, .01], [.05, .0365, .008], [-.05, .0365, .008], [-.058, -.004, .01]]).map(p => [p[0] + hx, p[1] + hy])), { depth: .003, r: .001 })); // くぼみの奥の黒い板
+    const P = range(-1, 1, .085).map(t => { const x = hx + t * .1295, e = 1 - Math.abs(t) ** 4.5; return v3(x, hy + .0025, bodyZ(x, hy) - .003 + .04 * e); });
+    add('handle', sweep(P, (i, t) => { const u = Math.abs(t * 2 - 1), k = 1 - .12 * u ** 4; return [[-.0075, -.0125 * k], [.001, -.017 * k], [.0085, -.0135 * k], [.012, -.003 * k], [.011, .0105 * k], [.004, .0165 * k], [-.0075, .013 * k]]; }, { up: v3(0, 1, 0) }));
+    for (const [P, d] of [[[[.1335, -.021, .012], [.1335, .024, .012], [.092, .027, .006], [.079, .017, .004], [.079, -.013, .004], [.092, -.024, .006]], .011], [[[-.1335, -.0235, .012], [-.1335, .0275, .012], [-.082, .0305, .006], [-.067, .018, .004], [-.067, -.0135, .004], [-.082, -.0265, .006]], .013]]) { // 両端の台座
+      const g = extrude(outline(P), .024, { bevel: .003, seg: 2 }), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = hx + p.getX(i), y = hy + p.getY(i); p.setXYZ(i, x, y, bodyZ(x, y) - .024 + d + p.getZ(i)); } g.computeVertexNormals(); add('handleBase', g); }
   }
   // ---- ドアミラー（図面の正面・上面・側面から） ----
-  { const xf = curve([[.838, .775], [.848, .808], [.865, .832], [.89, .845], [.92, .838], [.95, .816], [.98, .787], [1.02, .742], [1.05, .704], [1.07, .668], [1.082, .634]]), xr = z => .706 - Math.max(0, z - .885) * .575 + .045 * smooth(.885, .838, z);
-    const yt = curve([[.838, 1.372], [.844, 1.402], [.856, 1.427], [.878, 1.4435], [.91, 1.449], [.98, 1.4445], [1.03, 1.4365], [1.06, 1.423], [1.074, 1.407], [1.082, 1.388]]), yb = curve([[.838, 1.335], [.848, 1.312], [.868, 1.302], [1.06, 1.304], [1.074, 1.308], [1.082, 1.322]]);
-    const zs = [.838, .8405, .845, .852, .862, .876, .893, .912, .935, .96, .985, 1.01, 1.033, 1.052, 1.066, 1.075, 1.08, 1.082];
-    add('mirror', loft(zs.map(z => { const a = xf(z), b = xr(z), t = yt(z), d = yb(z), w = a - b, h = t - d, k = Math.min(1, h / .14); return smoothPoly([[b, d + .002, .007 * k], [a - .006 * k, d, .014 * k], [a, t - .031 * k, .0085 * k], [a - w * .34, t - .001, w * .3], [b + .002, t - .003, .01 * k]], 4).map(([x, y]) => [x, y, z]); })));
+  { const xf = curve([[.838, .786], [.848, .822], [.865, .8475], [.89, .857], [.92, .847], [.95, .823], [.98, .791], [1.02, .743], [1.05, .704], [1.07, .668], [1.082, .634], [1.0852, .62], [1.0872, .607], [1.088, .597]]), xr = z => .706 - Math.max(0, z - .885) * .575 + .045 * smooth(.885, .838, z);
+    const yt = curve([[.838, 1.372], [.844, 1.402], [.856, 1.427], [.878, 1.4435], [.91, 1.449], [.98, 1.4445], [1.03, 1.4365], [1.06, 1.423], [1.074, 1.407], [1.082, 1.388], [1.0852, 1.375], [1.0872, 1.362], [1.088, 1.352]]), yb = curve([[.838, 1.337], [.846, 1.322], [.86, 1.3185], [.884, 1.3165], [.898, 1.307], [.912, 1.303], [1.05, 1.303], [1.068, 1.306], [1.082, 1.322], [1.0852, 1.331], [1.0872, 1.342], [1.088, 1.35]]);
+    const zs = [.838, .8405, .845, .852, .862, .874, .883, .8865, .89, .894, .9, .912, .935, .96, .985, 1.01, 1.033, 1.052, 1.066, 1.075, 1.08, 1.0828, 1.0852, 1.0872, 1.088], face = z => xf(z) + .0032 * smooth(.884, .8945, z) * smooth(1.08, 1.045, z);
+    const yc = (z, t) => z < .9 ? t - .035 : Math.min(t - .005, 1.4135 + (z - .9) * .02); // 上の面取りの下の線はほぼ水平
+    add('mirror', loft(zs.map(z => { const a = face(z), b = xr(z), t = yt(z), d = yb(z), w = a - b, h = t - d, k = Math.min(1, h / .14); return smoothPoly([[b, d + .002, .007 * k], [a - .0045 * k, d, .0055 * k], [a + .0026 * k, d + h * .42, .07 * k], [a - .0012 * k, yc(z, t), Math.min(.0085, (t - yc(z, t)) * .4)], [a - w * .34, t - .001, w * .3], [b + .002, t - .003, .01 * k]], 4).map(([x, y]) => [x, y, z]); })));
     // 鏡
-    const gl = extrude(outline([[.893, 1.318, .02], [1.06, 1.319, .016], [1.05, 1.424, .022], [.893, 1.432, .03]]), .004, { bevel: .0012, seg: 1 }), q = gl.attributes.position; for (let i = 0; i < q.count; i++) { const z = q.getX(i), y = q.getY(i), t = q.getZ(i); q.setXYZ(i, xr(z) - t * .87 + .001, y, z - t * .5); } gl.computeVertexNormals(); { const a = gl.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + k]; a[i + k] = a[i + 3 + k]; a[i + 3 + k] = t; } gl.computeVertexNormals(); } add('mirrorGlass', gl);
+    const gl = extrude(outline([[.893, 1.321, .02], [1.053, 1.323, .016], [1.043, 1.415, .022], [.893, 1.429, .03]]), .004, { bevel: .0012, seg: 1 }), q = gl.attributes.position; for (let i = 0; i < q.count; i++) { const z = q.getX(i), y = q.getY(i), t = q.getZ(i); q.setXYZ(i, xr(z) - t * .87 + .001, y, z - t * .5); } gl.computeVertexNormals(); { const a = gl.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + k]; a[i + k] = a[i + 3 + k]; a[i + 3 + k] = t; } gl.computeVertexNormals(); } add('mirrorGlass', gl);
     // 方向指示の細い帯
-    const S = (z, y, o) => { const m = (xf(z + .004) - xf(z - .004)) / .008, l = Math.hypot(1, m); return [xf(z) + o / l, y, z - o * m / l]; }, Z = range(.967, 1.0795, .0141); add('mirrorTurn', band([...Z].reverse().map(z => [z, 1.3495 + (z - .967) * .03]), [...Z].reverse().map(z => [z, 1.3645 + (z - .967) * .03]), S, .0016, .004));
+    const way = [...range(.996, 1.0735, .0097).map(z => [face(z) + .002, z]), [.6385, 1.0828], [.629, 1.0857], [.618, 1.0885]], far = [0]; for (let i = 1; i < way.length; i++) far.push(far[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1])); // 外の端で横へ回りこむ
+    const wx = curve(far.map((l, i) => [l, way[i][0]])), wz = curve(far.map((l, i) => [l, way[i][1]])), S = (u, y, o) => { const dx = wx(u + .001) - wx(u - .001), dz = wz(u + .001) - wz(u - .001), l = Math.hypot(dx, dz) || 1; return [wx(u) + o * dz / l, y, wz(u) - o * dx / l]; }, U = range(.0011, far.at(-1) - .0011, .0062).reverse();
+    add('handleBase', band(U.map(u => [u, 1.3395 + u * .075]), U.map(u => [u, 1.361 + u * .075]), S, .0009, .004)); // 灯火のまわりの黒い縁
+    add('mirrorTurn', band(U.map(u => [u, 1.342 + u * .075]), U.map(u => [u, 1.3585 + u * .075]), S, .0016, .004));
     // 台座と腕（ざらっとした黒）
-    const arm = [[.785, .7, .872, 1.25, 1.318], [.812, .712, .892, 1.2495, 1.3185], [.835, .726, .898, 1.2505, 1.317], [.856, .74, .892, 1.2525, 1.31], [.872, .745, .881, 1.254, 1.3015], [.89, .748, .866, 1.2555, 1.2965], [.912, .742, .848, 1.257, 1.2965], [.935, .7, .826, 1.2585, 1.299], [.96, .674, .802, 1.26, 1.3], [.99, .652, .77, 1.2625, 1.301], [1.02, .634, .735, 1.2655, 1.302], [1.045, .62, .702, 1.27, 1.303], [1.06, .612, .676, 1.276, 1.303], [1.068, .612, .655, 1.284, 1.302]];
+    const arm = [[.785, .7, .872, 1.25, 1.318], [.812, .712, .892, 1.2495, 1.3185], [.832, .724, .8985, 1.2505, 1.3185], [.843, .731, .895, 1.2512, 1.3172], [.85, .735, .89, 1.252, 1.313], [.858, .738, .882, 1.253, 1.309], ...[[.87, 1.254], [.89, 1.2555], [.912, 1.257], [.935, 1.2585], [.96, 1.26], [.99, 1.2625], [1.02, 1.2655], [1.045, 1.271], [1.06, 1.278], [1.07, 1.287], [1.0765, 1.297]].map(([z, y]) => [z, Math.min(.742, xr(z) + .005), xf(z) - .0015 + .0022 * smooth(.88, .9, z), y, yb(z) + .006])];
     add('mirrorBase', loft(arm.map(([z, a, b, c, d]) => smoothPoly([[a, c + .004, .012], [b - .004, c, .02], [b, d - .002, .009], [a + .003, d, .007]], 4).map(([x, y]) => [x, y, z])))); }
   // ---- サイドステップ（側面図の線と公式写真から。踏み面は外へ向けて下がる） ----
   { const yT = x => .4395 - (x - .55) * .0148, yL = x => .395 - (x - .55) * .0141, yA = x => .3805 - (x - .55) * .0142, yB = x => .3535 - (x - .55) * .0129;
@@ -84,10 +90,12 @@ export function buildTrim() {
     const nose = x => x > .845 ? lerp(yL(.845), .395, e1(x)) : x < -.845 ? lerp(yL(-.845), .421, e2(x)) : yL(x), low = x => x > .845 ? lerp(yA(.845), .3885, e1(x)) : x < -.845 ? lerp(yA(-.845), .4145, e2(x)) : yA(x);
     const xs = [1.069, 1.065, 1.05, 1.0, .95, .9, .845, .5, 0, -.5, -.845, -.9, -.95, -1.0, -1.035, -1.047, -1.051];
     add('step', loft(xs.map((x, i) => { const q = i === 0 || i === xs.length - 1 ? .004 : 0, k = x > .95 ? .2 : x < -.95 ? -.12 : 0; return smoothPoly([[.8, yT(x) - q, .004], [zo(x) - .013 - q, nose(x) - q, .005], [zo(x) - q, low(x), .004], [zo(x) - .005 - q, yB(x) + q, .005], [.81, yB(x) + .008 + q, .004]], 4).map(([z, y]) => [x + (y - .39) * k, y, z]); })));
-    // すべり止め: 外の縁からの距離 w で並べる
-    const W = skin([...range(-1.0, -.86, .035), ...range(-.845, .845, .0563), ...range(.86, 1.03, .034)], [0, .03, .06, .09, .12], (x, w) => { const z0 = zo(x) - .013, y0 = nose(x), dz = .8 - z0, dy = yT(x) - y0, l = Math.hypot(dz, dy); return [x, y0 + dy / l * w, z0 + dz / l * w]; }), pads = [];
-    for (let k = -1; k < 16; k++) { const a = k < 0 ? w => .84 + w * .7 : () => .7655 - .104 * k, b = k > 14 ? w => -.835 - w * .86 : () => .7905 - .104 * (k + 1); for (const [w0, w1] of [[.005, .021], [.0255, .108]]) pads.push(uv(poly(smoothPoly([[b(w0), w0, .0025], [a(w0), w0, .0025], [a(w1), w1, .0025], [b(w1), w1, .0025]], 2)))); }
-    for (const p of pads) add('stepPad', cut(W, p, { lift: .0028, depth: .004, r: .0011 }));
+    // すべり止め: 外の縁からの距離 w の列に、短い溝を互い違いに並べる
+    const W = (x, w, o = 0) => { const z0 = zo(x) - .013, y0 = nose(x), dz = .8 - z0, dy = yT(x) - y0, l = Math.hypot(dz, dy); return [x, y0 + dy / l * w - dz / l * o, z0 + dz / l * w + dy / l * o]; };
+    const slots = { p: [], n: [], i: [] }, slot = (a, b, c, d, o = .0007) => { const k = slots.p.length / 3; for (const [x, w] of [a, b, c, d]) { const q = W(x, w, o), u = W(x, w, o + 1); slots.p.push(...q); slots.n.push(u[0] - q[0], u[1] - q[1], u[2] - q[2]); } slots.i.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+    for (let r = 0; r < 6; r++) for (let x = .83 + r * .0085 - (r & 1) * .0315; x > -.82 - r * .009; x -= .063) { const w = .0125 + r * .0168; slot([x + .0125, w], [x - .0125, w], [x - .0125, w + .0062], [x + .0125, w + .0062]); }
+    slot([.849, 0], [.845, 0], [.925, .117], [.929, .117]); slot([-.838, 0], [-.842, 0], [-.945, .117], [-.941, .117]);
+    add('stepSlot', geo(slots.p, slots.n, slots.i));
     // 縁の飾り。下半分は3か所でへこむ
     const A = skin([...range(-.86, .86, .0573)], [0, .0135, .027], (x, h) => { const t = h / .027; return [x, lerp(yB(x), yA(x), t), zo(x) - .005 * (1 - t)]; }), rec = (x0, x1) => uv(not(poly(smoothPoly([[x0 - .012, -.01, 0], [x1 + .012, -.01, 0], [x1, .0148, .002], [x0, .0148, .002]], 2))));
     add('stepAccent', cut(A, both(uv(poly([[-.852, .0015], [.845, .0015], [.822, .0262], [-.83, .0262]])), rec(.345, .748), rec(-.279, .154), rec(-.9, -.467)), { lift: .0016, depth: .004, r: .0011 }));
@@ -104,7 +112,7 @@ export function buildTrim() {
   for (const [x, y] of [[1.196, .72], [1.153, .59], [1.133, .47], [-1.108, .72], [-1.096, .58]]) add('flap', at(new THREE.CylinderGeometry(.0085, .0095, .006, 12), x + .003 * Math.sign(x), y, x > 0 ? .925 : .9, 0, 0, -Math.PI / 2 + .25));
   // ---- カウル（ボンネットとガラスの間の黒い樹脂） ----
   const xg = curve([[0, 1.212], [.25, 1.206], [.45, 1.19], [.57, 1.176], [.68, 1.16], [.722, 1.158]]), cy = (z, v) => { const a = xg(z), b = hoodRear(z) + .02; return lerp(a, b, v); };
-  add('cowl', cut(skin(range(0, .722, .0451), [0, .06, .14, .3, .5, .7, .85, 1], (z, v) => { const x = cy(z, v), yg = roofY(xg(z), z) + .0045, yh = hoodY(hoodRear(z), z) - .032; return [x, v < .1 ? yg - v * .02 : lerp(yg - .002, Math.min(yh, yg - .004), smooth(.1, .75, v)) - .006 * smooth(.1, .3, v), z]; }), null, { rim: false }));
+  add('cowl', cut(skin(range(0, .722, .0451), [0, .06, .14, .3, .5, .7, .85, 1, 1.2], (z, v) => { if (v > 1) return [cy(z, 1) + .003, hoodY(cy(z, 1) + .003, z) - .003, z]; const x = cy(z, v), yg = roofY(xg(z), z) + .0045, yh = hoodY(hoodRear(z), z) - .032; return [x, v < .1 ? yg - v * .02 : lerp(yg - .002, Math.min(yh, yg - .004), smooth(.1, .75, v)) - .006 * smooth(.1, .3, v), z]; }), null, { rim: false }));
   for (let i = 0; i < 13; i++) { const z = .03 + i * .045, x = cy(z, .5), y = roofY(xg(z), z) - .004; add('cowl', at(box(.04, .003, .006), x, y - .006, z, 0, -.18 * z, -.1)); } // 空気取り入れ口の桟
   // ---- ワイパー（運転席は右） ----
   const on = (x, z, h) => v3(x, roofY(x, z) + h, z), wipe = (P, h) => new THREE.CatmullRomCurve3(P.map(([x, z, d = h]) => on(x, z, d))).getPoints(14), nrm = v3(.62, .78, 0);

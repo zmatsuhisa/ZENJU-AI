@@ -163,7 +163,7 @@ export function cut(S, sd, { r = .002, depth = .018, lift = 0, rim = true, step 
   if (rim && edge.length) { // 縁の折り返し
     const T = new Map(), acc = (v, x, y, z) => { const t = T.get(v) || [0, 0, 0]; t[0] += x; t[1] += y; t[2] += z; T.set(v, t); };
     const list = join ? edge.filter(e => !e.every(v => join(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]))) : edge;
-    for (const [a, b] of edge) {
+    for (const [a, b] of list) { // 折り返さない縁(join)の向きは混ぜない
       const i = a * 3, j = b * 3, ex = pos[j] - pos[i], ey = pos[j + 1] - pos[i + 1], ez = pos[j + 2] - pos[i + 2];
       const nx = nor[i], ny = nor[i + 1], nz = nor[i + 2], tx = ey * nz - ez * ny, ty = ez * nx - ex * nz, tz = ex * ny - ey * nx;
       acc(a, tx, ty, tz); acc(b, tx, ty, tz);

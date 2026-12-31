@@ -1,7 +1,7 @@
 // parts.js — 追加できる部品と積み荷の形。すべて実物の写真を参考にした簡略形（寸法は目安）
 import * as THREE from '../vendor/three.module.min.js';
 import { curve, lerp, clamp, smooth, poly, both, any, not, grow, shade, smoothPoly, insetPoly, uv, skin, range, cut, merge, mirror, pair, at, rbox, box, sweep, tube, extrude, lathe, v3, geo } from './mesh.js';
-import { shell, sAt, bodyZ, railY, railIn, rimAt, RIM_END, SG, xRear, roofY, cabSection, cabAt, FUEL, DF, DR, WF, WR, seamB } from './body.js';
+import { shell, sAt, bodyZ, railY, railIn, rimAt, RIM_END, SG, cabEnd, roofY, cabSection, cabAt, FUEL, DF, DR, WF, WR, seamB } from './body.js';
 import { BED } from './trim.js';
 import { word } from './face.js';
 
@@ -27,7 +27,7 @@ export const PARTS_GEO = {
     const face = (w, t) => { const a = A(w), b = B(w), k = smooth(0, .5, t), x = lerp(w <= .75 ? xf(a[0]) : xc(w), xB(w), t), y = lerp(a[0], b[0], k); return [x, y, lerp(a[1], b[1], k) - (w < 1 ? dent(x, y) : 0)]; };
     const ws = [...range(0, 1, .0555), ...range(1.125, 1.875, .125), ...range(2, 3, .1)], fw = [0, .045, .05, .1, .15, .2, .24, .2545, .2572, .28, .32, ...range(.365, .7, .042), .725, .7385, .7415, .7445, .7475, .75, .78, .815, .85, .9, .95, 1], ts = [0, .02, .055, .105, ...range(.16, .62, .0287), .68, .75, .83, .91, 1], block = poly(smoothPoly([[-1.2675, 1.4, 0], [-1.2675, 1.444, .003], [-1.2415, 1.5005, .003], [-1.2765, 1.5155, .003], [-2.2, 1.5155, 0], [-2.2, 1.4, 0]])), half = (x, y) => Math.min(y - 1.4545, -block(x, y));
     G.push(cut(skin([...fw, ...ws.filter(w => w > 1)], ts, face), (x, y, z, w, t) => Math.min(half(x, y), (t - .003) * .2), { depth: .046, r: .002, hi: 6, join: (x, y, z) => z < .001 }));
-    const bev = skin(ws, [0, .5, 1], (w, t) => { const b = B(w), c = C(w); return [lerp(xB(w), xC(w), t), lerp(b[0], c[0], t), lerp(b[1], c[1], t)]; }), into = skin(ws, [0, .3, .7, 1], (w, t) => { const c = C(w), d = D(w); return [lerp(xC(w), w <= 1 ? xRear(d[0]) - .034 : -1.148, t), lerp(c[0], d[0], t), lerp(c[1], d[1], t)]; });
+    const bev = skin(ws, [0, .5, 1], (w, t) => { const b = B(w), c = C(w); return [lerp(xB(w), xC(w), t), lerp(b[0], c[0], t), lerp(b[1], c[1], t)]; }), into = skin(ws, [0, .3, .7, 1], (w, t) => { const c = C(w), d = D(w); return [lerp(xC(w), w <= 1 ? cabEnd(d[0]) - .003 : -1.148, t), lerp(c[0], d[0], t), lerp(c[1], d[1], t)]; });
     G.push(cut(bev, (x, y) => y - 1.5155, { rim: false }), shade(cut(into, null, { rim: false }), (x, y) => lerp(.55, .22, smooth(1.55, 1.72, y))));
     // 後ろの足もとの、つや消しの台
     const foot = poly(smoothPoly([[-1.2705, 1.4458, .003], [-1.2455, 1.499, .003], [-1.2775, 1.5115, .003], [-1.9, 1.5115, 0], [-1.9, 1.4458, 0]])), base = (w, t) => { const q = face(w, t); return [q[0], q[1], zf(q[1])]; };
@@ -35,7 +35,7 @@ export const PARTS_GEO = {
     G.push(shade(cut(skin(range(0, .4, .1), range(.13, .97, .12), (w, t) => { const q = base(w, t); return [q[0], q[1], q[2] - .014]; }), null, { rim: false }), () => .12)); // すき間の奥
     // 後ろの窓のまわりの黒い板
     const loop = [...range(0, 1, .1), 1.25, 1.5, 1.75, ...range(2, 3, .25)].map(w => { const d = D(w); return [d[1] + .004, d[0] + .004]; }), pan = poly([...loop, [-.3, loop.at(-1)[1]], [-.3, 1.3575], [.612, 1.3575], [.634, 1.338], [.765, 1.338], [.765, 1.436]]), hole = poly(smoothPoly([[-.3, 1.651], [0, 1.654], [.2, 1.651], [.4, 1.6425], [.5695, 1.629, .055], [.6255, 1.3498, .062], [.4, 1.3432], [.2, 1.34], [-.3, 1.3385]]));
-    G.push(cut(skin(range(0, .8, .04), range(1.33, 1.73, .025), (z, y) => [xRear(y) - .0405 - .012 * (1 - (z / .7) ** 2), y, z]), (x, y, z) => Math.min(pan(z, y), -hole(z, y)), { depth: .008, r: .002 }));
+    G.push(cut(skin(range(0, .8, .04), range(1.33, 1.73, .025), (z, y) => [cabEnd(y) - .0065 - .014 * (1 - (z / .7) ** 2), y, z]), (x, y, z) => Math.min(pan(z, y), -hole(z, y)), { depth: .008, r: .002 }));
     // 荷台のふちのカバー。下の縁は荷台の角に沿い、上は角ばって前へ倒れる
     const KS = [-2.64, -2.66, -2.74, RIM_END], seg = (P, s) => { let i = 0; while (i < 2 && s < KS[i + 1]) i++; const t = (s - KS[i]) / (KS[i + 1] - KS[i]); return [lerp(P[i][0], P[i + 1][0], t), lerp(P[i][1], P[i + 1][1], t)]; };
     const hi = (s, e) => s > KS[0] ? rimAt(s, -.0325 - e) : seg([rimAt(KS[0], -.0325 - e), [-2.5865 + .21 * e, .7478 - e], [-2.5945 + .666 * e, .7448 - .804 * e], [-2.63 + 1.2 * e, .6905]], s), lo = s => { const q = rimAt(s, .0012); if (s > -2.66) return q; const c = seg([q, rimAt(-2.66, .0012), rimAt(-2.74, .0012), rimAt(RIM_END, .0012)], s); return [lerp(q[0], c[0], .55), lerp(q[1], c[1], .55)]; };
