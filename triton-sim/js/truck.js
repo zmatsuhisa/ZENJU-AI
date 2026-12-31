@@ -131,7 +131,7 @@ export class Truck {
   steer(a) { for (const w of this.wheels) if (w.x > 0) w.turn.rotation.y = a; }
   openGate(t) { this.gate.rotation.z = t * Math.PI / 2 * .985; } // 1で水平
   xray(on) { // 車体を透かして足まわりを見せる
-    this.isX = on; const P = this.paint; this.tone(on ? { hex: '#ffffff', metal: 0, rough: .5 } : this.cfg.color); P.transparent = on; P.opacity = on ? .3 : 1; P.depthWrite = !on; P.needsUpdate = true; for (const k of ['bodyDark', 'house', 'lining', 'cabD', 'cabS', 'cabA', 'cabM', 'liner', 'gateLiner', 'mould', 'mouldW', 'bodyBlack', 'floor', 'bed', 'bedIn', 'gatePaint', 'gateHandle', 'badge', 'badgeG', 'badgeP', 'handle', 'gR', 'gF', 'tail', 'tailD', 'tailC', 'tailG', 'tailL', 'stop', 'gateBk', 'load', 'rails', 'mirror', 'mirrorG', 'mirrorT', 'stepA', 'rbTitan']) this.m[k].layers.set(on ? 5 : 0);
+    this.isX = on; const P = this.paint; this.tone(on ? { hex: '#ffffff', metal: 0, rough: .5 } : this.cfg.color); P.transparent = on; P.opacity = on ? .3 : 1; P.depthWrite = !on; P.needsUpdate = true; for (const k of ['bodyDark', 'house', 'lining', 'cabD', 'cabS', 'cabA', 'cabM', 'liner', 'gateLiner', 'mould', 'mouldW', 'bodyBlack', 'floor', 'bed', 'bedIn', 'gatePaint', 'gateHandle', 'badge', 'badgeG', 'badgeP', 'handle', 'gR', 'gF', 'tail', 'tailD', 'tailC', 'tailG', 'tailL', 'tailI', 'stop', 'gateBk', 'load', 'rails', 'mirror', 'mirrorG', 'mirrorT', 'stepA', 'rbTitan']) this.m[k].layers.set(on ? 5 : 0);
     this.m.damper.visible = false; this.ax.shock.material = this.cfg.liftF ? this.springMat : S.cal; if (on) this.mark(); this.ax.black.material = this.m.underB.material = on ? S.frame : S.under;
   }
   mark() { const a = this.cfg.year === 'after'; this.m.damper.visible = a; this.ax.shock.material = a ? S.accent2 : S.cal; } // 改良で変わった部品を赤くする
