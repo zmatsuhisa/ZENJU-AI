@@ -50,7 +50,7 @@ export class Stage {
     this.cam = new THREE.PerspectiveCamera(26, 1, .1, 90); this.o = { az: 36, el: 7, d: 10, tx: 0, ty: .86, tz: 0, zoom: 1 }; this.view = 'front34'; this.pad = { t: 70, b: 70, l: 10, r: 10 };
     this.plates = { before: plateTex('改良前'), after: plateTex('改良後') }; this.overlay = new THREE.Group(); this.load = new THREE.Group(); this.labels = [];
     this.side = [0, 1].map(() => { const sc = new THREE.Scene(); const T = new Truck(this.plates); sc.add(T.root); const sun = new THREE.DirectionalLight('#fff6ea', 1.5); sun.position.set(2.6, 7, 3.4); sun.castShadow = true; sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -3.3, right: 3.3, top: 2.7, bottom: -2.7, near: 2, far: 13 }); sun.shadow.bias = -.0005; sun.shadow.normalBias = .018; sun.shadow.radius = 3; sc.add(sun); const fill = new THREE.HemisphereLight('#ffffff', '#c9c4be', .75); sc.add(fill); // 横や下側がつぶれないための、やわらかい補助光
-      T.root.traverse(m => { if (m.isMesh) m.receiveShadow = true; });
+      T.root.traverse(m => { if (m.isMesh) m.receiveShadow = !m.userData.noShadow; });
       const fl = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 3.6), new THREE.MeshBasicMaterial({ map: this.shTex, color: '#000000', transparent: true, opacity: .62, depthWrite: false, toneMapped: false })); fl.rotation.x = -Math.PI / 2; fl.position.y = .004; fl.renderOrder = -1; sc.add(fl);
       const extra = new THREE.Group(); sc.add(extra);
       const add = (map, color, w, h, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); m.userData.o = o; m.renderOrder = 4; return m; }, glow = [];
@@ -110,7 +110,7 @@ export class Stage {
   }
   zoom(f) { const o = this.o, a = o.zoom, b = clamp(a * f, .6, 3.6); this.animate(.25, k => { o.zoom = lerp(a, b, k); }, { key: 'zoom' }); }
   // ---- 状態 ----
-  setTruck(i, cfg) { const s = this.side[i]; s.T.apply(cfg); s.T.root.traverse(m => { if (m.isMesh) m.receiveShadow = true; }); this.side[i].tk = cfg.color.tk ?? .35; this.paintBg(i, cfg.color.bg); this.invalidate(true); }
+  setTruck(i, cfg) { const s = this.side[i]; s.T.apply(cfg); s.T.root.traverse(m => { if (m.isMesh) m.receiveShadow = !m.userData.noShadow; }); this.side[i].tk = cfg.color.tk ?? .35; this.paintBg(i, cfg.color.bg); this.invalidate(true); }
   envDay(hex, tk) { // 背景色ごとの写りこみ。使っていない古いものは捨てる
     let e = this.envs.get(hex); if (!e) { e = makeEnv(this.r, false, hex, tk); this.envs.set(hex, e); if (this.envs.size > 4) for (const [k, t] of this.envs) if (k !== hex && this.side.every(s => s.day !== k)) { t.dispose(); this.envs.delete(k); break; } } return e;
   }

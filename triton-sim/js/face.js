@@ -1,7 +1,7 @@
 // face.js — 前まわり（グリル・灯火・前バンパー）と後ろまわり（あおり・テールランプ・後バンパー）
 import * as THREE from '../vendor/three.module.min.js';
 import { curve, lerp, clamp, smooth, poly, both, any, not, grow, uv, smoothPoly, insetPoly, outline, band, edges, skin, range, cut, merge, mirror, pair, at, rbox, pillow, box, sweep, tube, extrude, v3, geo, shade } from './mesh.js';
-import { shell, SR, tailOut, tailShape, tailX, RBUMP, RBUMP_SIDE, rbump, archF, archSkin, notBand, onBand, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
+import { shell, SR, tailOut, tailShape, tailX, RBUMP, RBUMP_SIDE, rbump, archF, archSkin, archHi, notBand, onBand, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, FOLD, foldY, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
 
 const angle = (s, y) => { const p = shell(s, y), q = shell(s, y, 1); return Math.atan2(q[0] - p[0], q[2] - p[2]); }; // 外皮の向き（上から見た角度）
 
@@ -29,21 +29,21 @@ export function word(txt, h, depth = .004, gap = .2, bevel = 0) { // 左下が�
 const onFace = (g, x, y, z, ry, rz = 0) => at(g, x, y, z, 0, ry, rz); // ry: 90°=前向き, -90°=後ろ向き
 
 export function buildFront() {
-  const G = {}, add = (k, ...g) => (G[k] ||= []).push(...g), Z = onFaceZ, X = onFaceX, S0 = 1.9, S1 = sZ(.425, .95);
+  const G = {}, add = (k, ...g) => (G[k] ||= []).push(...g), Z = onFaceZ, X = onFaceX, S0 = 1.79, S1 = sZ(.425, .95);
   const zyP = pts => poly(pts.map(([z, y]) => Z(z, y))); // 前から見た形を外皮の上に写す
   const line = (L, off, th = .005) => { const q = L.map(([z, y, w]) => [...Z(z, y), w]), [r, l] = edges(q[0][0] > q.at(-1)[0] ? q.reverse() : q); return band(r, l, shell, off, th); }; // 前から見た折れ線 [z,y,幅] に沿う細い帯
   const sh = (a, b, ds, y0, y1, dy, off = 0) => skin(range(a, b, ds), range(y0, y1, dy), (s, y) => shell(s, y, typeof off === 'function' ? off(s, y) : off));
   const hoodGap = (x, y, z) => edgeY(x, z) - .0045 - y;
   // ---------------- 車体色の角（フェンダーの先からバンパー角まで） ----------------
-  const rows = [...range(.385, .56, .0125), ...range(.578, .688, .022), .6965, .7015, .7055, .7105, .716, .7225, .7286, .7345, ...range(.752, .99, .0265), ...range(1.004, 1.17, .0126)];
-  const nose = skin(range(S0, sZ(.55, .95), .0135), rows, (s, y) => shell(s, y)), foot = (x, y, z) => y < .52 ? (z - .6622) * .69 - (.474 - y) * .73 : 1; // 角の下側は黒い部分が斜めに回りこむ
-  const corner = both(uv((s, y) => -FACE(s, y) - .0022), (x, y) => -seamF(x, y) - GAP, notBand, (x, y) => y - .407, (x, y, z) => y < .7286 ? z - .6622 : 1);
-  add('paint', cut(nose, both(corner, foot, hoodGap), { depth: .024, r: .003, hi: 5, join: onBand }), cut(archSkin(true), both((x, y) => -seamF(x, y) - GAP, not(archF), (x, y) => y - .407), { depth: .024, r: .003, step: .006 }));
-  { const low = cut(nose, both(corner, (x, y, z) => -foot(x, y, z) - .0022, (x, y) => .5 - y), { depth: .024, r: .003 }); add('gsrGloss', low); add('glsPaint', low); }
-  add('dark', cut(sh(1.93, sZ(.6, .95), .06, .42, 1.13, .06, -.034), hoodGap, { rim: false })); // すき間の奥をふさぐ
-  add('gsrDark', at(new THREE.TorusGeometry(.0125, .0011, 6, 28), ...shell(sZ(.715, .572), .572, .0004), 0, angle(sZ(.715, .572), .572), 0)); // 超音波センサー（車体色の丸）の縁
+  const rows = [...range(.385, .56, .0125), ...range(.578, .688, .022), .6965, .7015, .7055, .7105, .716, .7225, .7286, .7345, ...range(.752, .96, .0265), .98, .991, .9965, 1, 1.0035, 1.009, ...range(1.02, 1.17, .0126)];
+  const noseY = (s, t) => t + (foldY(s) - 1) * smooth(.8, .99, t) * smooth(1.17, 1.01, t) * smooth(2.45, 2.2, s); // t=1 の横線を肩の折れ目に沿わせる
+  const nose = skin([...range(S0, 2.12, .0135), 2.133, FOLD - .0035, FOLD, FOLD + .0035, 2.16, ...range(2.173, sZ(.55, .95), .0135)], rows, (s, t) => shell(s, noseY(s, t)), false);
+  const corner = both((x, y, z, s, t) => -FACE(s, noseY(s, t)) - .0022, (x, y) => -seamF(x, y) - GAP, notBand, (x, y) => y - .411, (x, y, z) => y < .7286 ? z - .6655 : 1);
+  add('paint', cut(nose, both(corner, hoodGap), { depth: .024, r: .003, hi: 5, join: onBand }), cut(archSkin(true), both((x, y) => -seamF(x, y) - GAP, not(archF), (x, y) => y - .411), { depth: .024, r: .003, step: .006, hi: archHi(true) }));
+  add('dark', cut(sh(1.8, sZ(.6, .95), .06, .42, 1.13, .06, -.034), both(hoodGap, (x, y) => -.03 - archF(x, y), uv((s, y) => .004 - Math.max(LAMP(s, y), STRIP(s, y)))), { rim: false })); // すき間の奥をふさぐ
+  add('gsrDark', at(new THREE.TorusGeometry(.0118, .0009, 6, 28), ...shell(sZ(.692, .616), .616, .0004), 0, angle(sZ(.692, .616), .616), 0)); // 超音波センサー（車体色の丸）の縁
   // ---------------- 黒い「C」の字のパネル ----------------
-  const FOG_P = outline([Z(.7055, .744, .005), Z(.8255, .746, .005), Z(.8235, .7995, .005), Z(.7075, .798, .005)]), FOG = poly(FOG_P);
+  const FOG_P = outline([Z(.7065, .7435, .004), Z(.8295, .7435, .004), Z(.825, .8045, .004), Z(.7075, .8045, .004)]), FOG = poly(FOG_P);
   const faceS = skin(range(sX(2.0, 1.1), S1, .0135), [...range(.7286, .98, .0265), ...range(.992, 1.145, .0108)], (s, y) => shell(s, y));
   const edgeL = [X(2.194, .896), X(2.194, .985), X(2.1823, 1.0125), X(2.155, 1.0408), X(2.1215, 1.0605)], sideL = poly([...edgeL.map(([s, y]) => [s + .004, y]), ...[...edgeL].reverse().map(([s, y]) => [s - .03, y])]); // 灯体の外側の縁
   const sf = sZ(.5785, .77), panel = both(uv(FACE), uv((s, y) => -Math.max(LAMP(s, y), y > .9 ? sideL(s, y) : -1) - .001), uv((s, y) => -STRIP(s, y) - .001), uv((s, y) => -FOG(s, y))), isFog = (s, y) => Math.min(sf - s, .8135 - y); // フォグのまわりは別部品（GLSは銀色）
@@ -54,39 +54,41 @@ export function buildFront() {
   add('lampBase', cut(stripS, strip(.0006), { lift: -.011, rim: false }), frame(STRIP_P, .0034, -.0018, .012, 9));
   add('lens', cut(stripS, strip(.003), { lift: -.0014, rim: false }));
   // 「L」の字の導光体3つと、その奥の反射板
-  add('drl', ...[[[.7947, 1.1154], [.7289, 1.1096], [.7153, 1.1292], [.7375, 1.1312], [.7461, 1.1203], [.7947, 1.1236]], [[.7144, 1.1081], [.6201, 1.0996], [.6026, 1.1229], [.6251, 1.1251], [.6378, 1.1105], [.7085, 1.1165]], [[.6004, 1.0976], [.4907, 1.0878], [.4644, 1.1164], [.4895, 1.1184], [.5108, 1.0992], [.5943, 1.1066]]].map(P => cut(stripS, uv(zyP(P)), { lift: -.0055, depth: .006, r: .0012, step: .004 })));
-  add('lampGrey', ...[[[.7935, 1.1262], [.7485, 1.1232], [.7402, 1.1325], [.7925, 1.1385]], [[.7075, 1.1192], [.6402, 1.1132], [.6285, 1.1262], [.7025, 1.1315]], [[.5935, 1.1092], [.5132, 1.1018], [.4935, 1.1192], [.589, 1.1255]]].map(P => cut(stripS, uv(zyP(P)), { lift: -.0085, depth: .003, r: .001 })));
+  add('drl', ...[[[.4457, 1.1114], [.4836, 1.1125], [.5091, 1.0896], [.5991, 1.0962], [.6026, 1.0881], [.478, 1.079]], [[.5895, 1.1245], [.6165, 1.1272], [.6365, 1.0993], [.7138, 1.1075], [.7156, 1.101], [.6085, 1.0889]], [[.7075, 1.1312], [.7256, 1.133], [.7452, 1.1066], [.7884, 1.1177], [.7899, 1.1104], [.727, 1.1006]]].map(P => cut(stripS, uv(zyP(P)), { lift: -.0048, depth: .008, r: .0012, step: .004 })));
+  add('lampGrey', ...[[[.4925, 1.1145], [.5135, 1.0945], [.5975, 1.1006], [.5835, 1.1222]], [[.6265, 1.1268], [.6425, 1.1036], [.7105, 1.1112], [.698, 1.1325]], [[.735, 1.1325], [.7495, 1.1115], [.7865, 1.1218], [.7785, 1.137]]].map(P => cut(stripS, uv(zyP(P)), { lift: -.0082, depth: .003, r: .001 })));
   // ---------------- ヘッドライト ----------------
   const la = sX(2.07, 1.07), lb = sZ(.572, .95), at_ = (d, k = 1) => sh(la, lb, .0125 * k, .9, 1.082, .0115 * k, -d);
   add('lens', cut(at_(0), uv((s, y) => LAMP(s, y) - .0045), { lift: -.0022, rim: false }));
-  add('lampBase', frame(LAMP_P, .0052, -.0026, .058), cut(at_(.058, 2.4), uv(LAMP), { rim: false }));
-  const upper = zyP([[.57, .9605], [.7165, .9685], [.7385, 1.0165], [.9, 1.0315], [.9, 1.09], [.57, 1.09]]); // 上半分の黒い反射板
-  add('lampBase', cut(at_(.026), both(uv((s, y) => LAMP(s, y) - .003), uv(upper)), { depth: .02, r: .002 }));
-  add('silverLamp', line([[.587, .9887, .0036], [.697, 1.0012, .004], [.7045, 1.0048, .0085], [.7375, 1.0395, .0105], [.7475, 1.0462, .005], [.79, 1.0545, .0034], [.832, 1.0615, .0024]], -.0195), // 上の線: 途中で太くなって折れ上がる
-    line([[.587, .9577, .0036], [.7135, .9655, .0036], [.7282, .9212, .0036], [.834, .9212, .0036]], -.0165, .01), line([[.7208, .9635, .002], [.7338, .9262, .002], [.832, .9262, .002]], -.0175), line([[.7275, .9635, .002], [.7392, .9305, .002]], -.0175), line([[.7342, .9635, .002], [.7445, .9345, .002]], -.0175));
-  add('lampGrey', line([[.7035, .9612, .0165], [.7175, .9222, .0165]], -.0205, .012));
-  // 方向指示（たてのすじ入り。外側の端だけ橙色）
-  { const a = sZ(.692, .93), b = sZ(.5845, .93), n = 21, T = zyP([[.5845, .9135], [.5845, .9485], [.6725, .9525], [.6925, .9135]]), w = (b - a) / n;
-    for (const [k, i0, i1] of [['amber', 0, 5], ['turn', 5, n]]) { const us = [], h = []; for (let i = i0; i < i1; i++) for (const t of [.04, .5, .96]) { us.push(a + w * (i + t)); h.push(t === .5 ? .0034 : 0); } add(k, cut(skin(us, range(.908, .956, .012), (s, y) => shell(s, y, -.03 + h[us.indexOf(s)])), uv(T), { rim: false })); } }
+  const bowl = (e, d) => sh(la, lb, .0105, .9, 1.082, .0092, (s, y) => -lerp(e, d, smooth(.002, .017, LAMP(s, y)))); // ふちへ向かって浅くなる、器のような内側
+  add('lampBase', frame(LAMP_P, .0034, -.0026, .012), cut(bowl(.0055, .034), uv((s, y) => LAMP(s, y) - .001), { rim: false }));
+  // 中の形は実車写真から: 上半分は明るい灰色の板、その下に暗い帯と投影レンズ、左下に透明な方向指示、「Z」の形の銀色の線
+  const inL = P => { const f = zyP(P); return uv((s, y) => Math.min(LAMP(s, y) - .0022, f(s, y))); }, bar = (P, d, k = 'silverLamp', th = .009) => add(k, cut(at_(d, .7), inL(P), { depth: th, r: .001, step: .004 }));
+  add('lampUp', cut(bowl(.006, .025), inL([[.56, 1.008], [.706, 1.0145], [.7525, 1.0485], [.9, 1.0635], [.9, 1.09], [.56, 1.09]]), { depth: .016, r: .0015 }));
+  bar([[.571, 1.0137], [.6858, 1.0212], [.7209, 1.0483], [.7456, 1.0554], [.812, 1.0657], [.814, 1.0622], [.7534, 1.0505], [.7079, 1.0172], [.571, 1.0098]], .016); // 上の線: 途中で太くなって折れ上がる
+  bar([[.5795, .9738], [.7156, .9768], [.746, .9293], [.8164, .9293], [.8176, .9246], [.7432, .9228], [.7128, .9716], [.5795, .9676]], .014); bar([[.7257, .9201], [.8166, .9199], [.8166, .9164], [.7257, .9164]], .016);
+  bar([[.6993, .9676], [.7112, .968], [.7402, .9222], [.7238, .9222]], .021, 'lampGrey', .006);
+  // 方向指示（たてのすじ入りの透明な樹脂。奥にうっすら橙色）
+  { const a = sZ(.7, .93), b = sZ(.5885, .93), n = 20, T = inL([[.5895, .9527], [.6702, .9555], [.6975, .9212], [.5895, .92]]), w = (b - a) / n;
+    for (const [k, i0, i1] of [['turn', 0, 4], ['amber', 4, 7], ['turn', 7, n]]) { const us = [], h = []; for (let i = i0; i < i1; i++) for (const t of [.04, .5, .96]) { us.push(a + w * (i + t)); h.push(t === .5 ? .0036 : 0); } add(k, cut(skin(us, range(.914, .961, .0117), (s, y) => shell(s, y, -.0175 + h[us.indexOf(s)] + .0022 * Math.cos((y - .914) * 268))), T, { rim: false })); } }
   // 投影レンズ（四角い小さな目が3つ。明かりをつけると光る）
-  for (const [z, y, q] of [[.7735, 1.0165, 1], [.7735, .9545, 1], [.7, .984, .82]]) for (const [k, w, h, r, d, o, e] of [['lampBase', .034, .0205, .006, .0215, .012, 0], ['eye', .0305, .0172, .005, .0195, .004, 0], ['eyeLens', .0265, .0136, .0045, .0185, .005, .008]]) {
-    const u = Z(z, y), W = Z(z + w * q, y)[0] - u[0]; add(k, cut(sh(Math.min(u[0] - W, u[0] + W) - .004, Math.max(u[0] - W, u[0] + W) + .004, e ? .0045 : .008, y - h * q - .004, y + h * q + .004, e ? .0045 : .008, (s, t) => -d + e * Math.max(0, 1 - ((s - u[0]) / W) ** 2) * Math.max(0, 1 - ((t - y) / (h * q)) ** 2)), uv(poly(smoothPoly([[z - w * q, y - h * q, r], [z + w * q, y - h * q, r], [z + w * q, y + h * q, r], [z - w * q, y + h * q, r]].map(([a, c, i]) => [...Z(a, c), i]), 4))), { depth: o, r: .0012 })); }
+  for (const [z, y, W0, H0] of [[.7845, 1.0262, .0255, .0108], [.7885, .9565, .0225, .0145], [.6645, .9925, .0265, .0092]]) for (const [k, m, d, o, e] of [['eye', 0, .0205, .006, 0], ['eyeLens', .0021, .0196, .003, .006]]) { const w = W0 - m, h = H0 - m, u = Z(z, y), W = Math.abs(Z(z + w, y)[0] - u[0]);
+    add(k, cut(sh(u[0] - W - .004, u[0] + W + .004, e ? .0045 : .008, y - h - .004, y + h + .004, e ? .0045 : .008, (s, t) => -d + e * Math.max(0, 1 - ((s - u[0]) / W) ** 2) * Math.max(0, 1 - ((t - y) / h) ** 2)), uv(poly(smoothPoly([[z - w, y - h, .0035], [z + w, y - h, .0035], [z + w, y + h, .0035], [z - w, y + h, .0035]].map(([a, c, i]) => [...Z(a, c), i]), 3))), { depth: o, r: .001 })); }
   // ---------------- フォグ ----------------
-  { const f0 = sX(2.195, .77), f1 = sZ(.698, .77), deep = s => -.012 - .034 * smooth(f1 - .015, f0 + .05, s), P = [[.7125, .7493, .0024], [.7625, .7662, .003], [.7668, .7845, .003]].map(([z, y, w]) => [...Z(z, y), w]);
-    add('lampBase', cut(sh(f0, f1, .0125, .738, .806, .0085, deep), uv(grow(FOG, .001)), { rim: false }), frame(FOG_P, .0032, -.0024, .05));
-    const [r, l] = edges(P.reverse()); add('silverLamp', band(r, l, (s, y, o) => shell(s, y, deep(s) + o), .006, .006));
-    add('lampBase', at(rbox(.02, .036, .056, .005, 2), 2.195, .7745, .7925, 0, -.3, 0)); add('fog', at(pillow(.009, .0285, .048), 2.205, .7745, .7957, 0, -.3, 0)); }
+  { const f0 = sX(2.192, .77), f1 = sZ(.698, .77), deep = s => -.01 - .03 * smooth(f1 - .01, f0 + .05, s), L = P => P.map(([z, y, w]) => [...Z(z, y), w]).reverse();
+    add('lampBase', cut(sh(f0, f1, .0125, .738, .812, .0085, deep), uv(grow(FOG, .001)), { rim: false }), frame(FOG_P, .0032, -.0024, .05));
+    for (const P of [[[.7135, .7522, .0018], [.79, .7728, .0018]], [[.7135, .7502, .0032], [.779, .7523, .0032]]]) { const [r, l] = edges(L(P)); add('silverLamp', band(r, l, (s, y, o) => shell(s, y, deep(s) + o), .008, .008)); }
+    add('lampGrey', at(rbox(.02, .041, .046, .004, 2), 2.2, .7805, .797, 0, -.42, 0)); add('fog', at(pillow(.009, .034, .036), 2.2095, .7805, .8005, 0, -.42, 0)); }
   grille(add);
   bumpers(add);
   for (const k of Object.keys(G)) G[k] = pair(merge(G[k]));
-  G.plate = at(new THREE.PlaneGeometry(.33, .165), 2.5005, .568, 0, 0, Math.PI / 2, 0);
-  G.plateBack = merge([at(rbox(.014, .18, .345, .006, 2), 2.491, .568, 0), at(rbox(.08, .15, .3, .01, 1), 2.45, .568, 0)]);
+  G.plate = at(new THREE.PlaneGeometry(.33, .165), 2.5005, .618, 0, 0, Math.PI / 2, 0);
+  G.plateBack = merge([at(rbox(.014, .172, .337, .005, 2), 2.491, .618, 0), at(rbox(.08, .09, .25, .01, 1), 2.45, .645, 0)]);
   return G;
 }
 
 // ---- グリル: 車体色の枠・蜂の巣の網・中央の飾り ----
 const XT = curve([[.7, 0], [.955, 0], [1, .0017], [1.03, .0047], [1.06, .0092], [1.0878, .0166], [1.1, .0208], [1.1275, .0318]]), X0 = (z, y) => 2.434 - .12 * z * z - XT(y); // 枠の前面
-const ROW = [[.7405, .8405, .025, .04], [.8595, .9595, .025, .04], [.9765, 1.0745, .056, .051]]; // 開口の下端・上端・上の角の落とし（たて・よこ）
+const ROW = [[.7503, .8447, .031, .042], [.8644, .9595, .031, .042], [.9765, 1.068, .046, .05]]; // 開口の下端・上端・上の角の落とし（たて・よこ）
 function clip(P, Q) { // 凸多角形Pを凸多角形Q(反時計回り)の内側だけ残す
   for (let i = 0; i < Q.length && P.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length], s = p => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), O = []; for (let k = 0; k < P.length; k++) { const p = P[k], q = P[(k + 1) % P.length], sp = s(p), sq = s(q); if (sp >= 0) O.push(p); if (sp >= 0 !== sq >= 0) { const t = sp / (sp - sq); O.push([lerp(p[0], q[0], t), lerp(p[1], q[1], t)]); } } P = O; }
   return P;
@@ -96,7 +98,7 @@ function grille(add) {
   const hole = ([a, b, c, w], g = 0) => { const L = -.45, k = g * .45; return smoothPoly([[L, a - g], [.377 + k, a - g, .016], [.417 + g, a + .025 - k, .012], [.417 + g, b - c + k, .013], [.417 - w + k, b + g, .02], [L, b + g]], 7); };
   const holes = ROW.map(r => poly(hole(r, .006)));
   // 前面（平ら）
-  const inPts = [[0, 1.0878], [.3725, 1.0878, .022], [.4355, 1.0245, .022], [.4355, .76, .02], [.402, .7275, .018], [0, .7275]], outPts = [[0, 1.1275], [.4225, 1.1275, .012], [.4715, 1.0745, .014], [.4715, .7305, .008], [.4139, .7155, .01], [0, .7155]];
+  const inPts = [[0, 1.0878], [.3725, 1.0878, .022], [.4355, 1.0245, .022], [.4355, .76, .02], [.402, .7275, .018], [0, .7275]], outPts = [[0, 1.1275], [.4225, 1.1275, .003], [.4715, 1.0745, .004], [.4715, .7305, .008], [.4139, .7155, .01], [0, .7155]];
   const IN = smoothPoly(inPts, 5), OUT = smoothPoly(outPts, 5), inF = poly([[-.3, 1.0878], ...IN, [-.3, .7275]]);
   const face = skin(range(0, .444, .0222), [...range(.72, .94, .044), ...range(.952, 1.094, .0118)], (z, y) => [X0(z, y), y, z], true);
   add('grille', cut(face, both((x, y, z) => inF(z, y), ...holes.map(h => (x, y, z) => -h(z, y))), { depth: .042, r: .006, dir: [-1, 0, 0], join: (x, y, z) => inF(z, y) < .003 }));
@@ -107,25 +109,24 @@ function grille(add) {
     const g = skin(L.map((_, i) => i), V, (i, v) => { const [z0, y0, z1, y1] = L[i], w = Math.hypot(z1 - z0, y1 - y0), xi = X0(z0, y0), xo = back(z1, y1), P = d => [lerp(z0, z1, d / w), lerp(y0, y1, d / w)]; let q, x;
       if (v < 1) { q = P(v); const sl = (xi - xo) / w; x = v <= 0 ? xi - .0004 - Math.max(0, v + .004) * .06 : xi - sl * over(v - .0022, .0022) - .0006; } else { q = P(v === 1 ? w - .003 : v === 2 ? w - .0005 : w); x = v === 1 ? lerp(xi, xo, 1 - .003 / w) : v === 2 ? xo - .0004 : v === 3 ? xo - .004 : xo - .03; }
       return [x, q[1], Math.max(0, q[0])]; }, true); add('grille', cut(g, null, { rim: false })); }
-  // 網: 横長の六角形が互い違いに並ぶ板。A列(幅広)とB列(幅せま)
-  const HA = [.0745, .0476, .0191], HB = [.0539, .0257, .0191], bar = .0021, pitch = .2032;
-  const hex = (cz, cy, [t, h, v]) => { const L = [[t, 0], [h, v], [-h, v], [-t, 0], [-h, -v], [h, -v]], k = (v - bar) / v; const e = bar * (Math.hypot(v, t - h) / v); return L.map(([a, b]) => [cz + (b ? Math.sign(a) * (h - bar * .55) : Math.sign(a) * (t - e)), cy + b * k]); };
+  // 網: 横長の六角形をつなぐ細い桟。正面だけ明るく、奥へのびる壁は暗い（寸法は実車写真から）
+  const pitch = .2068, HA = [.0792, .0492], HB = [.0542, .0242], V = .0193, bw = .0019, face_ = [], wall = [];
   ROW.forEach((r, ri) => {
-    const yc = (r[0] + r[1]) / 2, O = hole(r, .002).map(p => [Math.max(-.02, p[0]), p[1]]), Q = (() => { const q = hole(r, -.0016).map(p => [Math.max(-.018, p[0]), p[1]]); return areaOf(q) < 0 ? q.reverse() : q; })(), H = [];
-    for (let i = -1; i < 3; i++) for (const k of [-3, -1, 1, 3]) H.push(hex((i + .5) * pitch, yc + k * .0191, HA));
-    const ramp = i => i === 1 || (i === 0 && ri < 2); for (let i = 0; i < 3; i++) for (const k of [-2, 0, 2]) if (k > -2 || !ramp(i)) H.push(hex(i * pitch, yc + k * .0191, HB));
-    const cells = H.map(h => clip(areaOf(h) < 0 ? h.reverse() : h, Q)).filter(h => h.length > 2 && areaOf(h) > 2.5e-5);
-    const g = extrude(O, .022, { holes: cells, bevel: .0011, seg: 1 }), p = g.attributes.position; // (z,y)平面→前向き
-    for (let i = 0; i < p.count; i++) { const z = p.getX(i), y = p.getY(i), d = p.getZ(i); p.setXYZ(i, X0(z, y) - .056 + d, y, z); } flipIdx(g); g.computeVertexNormals(); add('mesh', g);
+    const yc = (r[0] + r[1]) / 2, O = hole(r, -.0002).map(p => [Math.max(-.0005, p[0]), p[1]]), Q = areaOf(O) < 0 ? [...O].reverse() : O, X = (z, y, d) => [X0(z, y) - d, y, z];
+    const bar = (a, b, near = .0055) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (b[0] - a[0]) / l, v = (b[1] - a[1]) / l, e = bw * .55, L = [[-e, -1], [l + e, -1], [l + e, 1], [-e, 1]].map(([t, s]) => [a[0] + u * t - v * bw * s, a[1] + v * t + u * bw * s]), P = clip(L, Q); if (P.length < 3) return;
+      for (let i = 1; i < P.length - 1; i++) face_.push(...X(...P[0], near), ...X(...P[i + 1], near), ...X(...P[i], near)); for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length], A = X(...p, near), B = X(...q, near), C = X(...q, near + .019), D = X(...p, near + .019); wall.push(...A, ...B, ...C, ...A, ...C, ...D); } };
+    for (let i = -1; i < 2; i++) { const c = (i + .5) * pitch, [t, h] = HA; for (const k of [1, 0, -1]) bar([c - h, yc + 2 * k * V], [c + h, yc + 2 * k * V]); for (const s of [1, -1]) for (const k of [1, -1]) { bar([c + s * h, yc], [c + s * t, yc + k * V]); bar([c + s * t, yc + k * V], [c + s * h, yc + 2 * k * V]); if (i === 1 && s > 0) bar([c + t, yc + k * V], [.43, yc + k * V], .009); } }
+    for (let i = 0; i < 2; i++) for (const k of [1, -1]) bar([i * pitch - HB[1], yc + k * V], [i * pitch + HB[1], yc + k * V]);
     // 枠の下側から網へのぼる、台形の斜面（車体色）
-    for (const i of [0, 1]) if (ramp(i)) { const zc = i * pitch, a = r[0], P = [[.054, a - .0015, .0045], [.0272, a + .0308, .024]], f = [], e = [], v = (sz, k, back) => { const z = zc + sz * P[k][0], y = P[k][1]; return [X0(z, y) - (back ? .05 : P[k][2]), y, z]; }; const A = v(1, 0), B = v(-1, 0), C = v(-1, 1), D = v(1, 1), A2 = v(1, 0, 1), B2 = v(-1, 0, 1), C2 = v(-1, 1, 1), D2 = v(1, 1, 1); for (const q of [[A, B, C], [A, C, D]]) f.push(...q.flat()); for (const q of [[D, C, C2], [D, C2, D2], [A, D, D2], [A, D2, A2], [B, B2, C2], [B, C2, C]]) e.push(...q.flat()); for (const [k, l] of [['grille', f], ['mesh', e]]) { const w = geo(l, null, null); if (zc === 0) { const m = w.attributes.position; for (let i = 0; i < m.count; i++) m.setZ(i, Math.max(0, m.getZ(i))); w.computeVertexNormals(); } add(k, w); } }
+    const ramp = i => i === 1 || (i === 0 && ri === 1); for (const i of [0, 1]) if (ramp(i)) { const zc = i * pitch, a = r[0], P = [[.0425, a - .0015, .0035], [.0145, a + .019, .0095]], f = [], e = [], v = (sz, k, back) => { const z = zc + sz * P[k][0], y = P[k][1]; return [X0(z, y) - (back ? .034 : P[k][2]), y, z]; }; const A = v(1, 0), B = v(-1, 0), C = v(-1, 1), D = v(1, 1), A2 = v(1, 0, 1), B2 = v(-1, 0, 1), C2 = v(-1, 1, 1), D2 = v(1, 1, 1); for (const q of [[A, B, C], [A, C, D], [A, D, D2], [A, D2, A2], [B, B2, C2], [B, C2, C], [D, C, C2], [D, C2, D2]]) f.push(...q.flat()); const w = geo(f, null, null); if (zc === 0) { const m = w.attributes.position; for (let i = 0; i < m.count; i++) m.setZ(i, Math.max(0, m.getZ(i))); w.computeVertexNormals(); } add('grille', w); }
   });
+  add('mesh', geo(face_, null, null)); add('meshWall', geo(wall, null, null));
   add('dark', cut(frontSkin(0, .46, .72, 1.1, .05, (z, y) => X0(z, y) - .105), null, { rim: false }));
-  for (let y = .7465; y < 1.075; y += .0165) add('fins', at(box(.03, .0035, .42), 2.345, y, .21, 0, 0, .35));
+  for (let y = .7565; y < .955; y += .0165) add('fins', at(box(.03, .0035, .42), 2.345, y, .21, 0, 0, .35));
   // 中央の三角プレートとレーダー窓
   const T = (k, r) => smoothPoly([[0, 1.0945], [.101, .9155], [-.101, .9155]].map(([a, b]) => [a * k, 1.004 - .029 + (b - .975) * k, r]), 5), F = (g, x) => onFace(g, x, 0, 0, Math.PI / 2);
   add('centerGloss', F(extrude(T(1, .02), .034, { bevel: .006, seg: 3 }), 2.4135), F(extrude(T(.6, .008), .0055, { bevel: .002 }), 2.4482)); add('centerSilver', F(extrude(T(.82, .013), .0075, { bevel: .0026, seg: 3 }), 2.4445));
-  add('centerBlack', at(rbox(.04, .1005, .139, .005, 2), 2.4045, .7905, 0));
+  add('centerBlack', at(rbox(.04, .098, .137, .004, 2), 2.4135, .7975, 0));
 }
 const hoodEdgeX = z => { for (let i = EDGE.length - 1; i > 0; i--) if (EDGE[i - 1][1] >= z) { const a = EDGE[i - 1], b = EDGE[i]; return lerp(a[0], b[0], clamp((a[1] - z) / (a[1] - b[1]))); } return EDGE[0][0]; };
 const flipIdx = g => { if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } } else { const p = g.attributes.position; for (let i = 0; i < p.count; i += 3) for (let k = 0; k < 3; k++) { const a = p.array, u = i * 3 + k, w = u + 3, t = a[u]; a[u] = a[w]; a[w] = t; } } };
@@ -136,13 +137,13 @@ function bumpers(add) {
   const bz = curve([[0, 2.478], [.2, 2.476], [.4, 2.467], [.54, 2.453], [.572, 2.447], [.588, 2.437], [.66, 2.386], [.68, 2.372]]);
   const bk = curve([[.36, -.25], [.405, -.187], [.45, -.127], [.48, -.087], [.515, -.043], [.54, -.02], [.565, -.008], [.6, -.003], [.65, 0], [.694, 0], [.6985, -.0025], [.702, -.0085], [.7095, -.037], [.7155, -.065], [.722, -.09], [.7275, -.112], [.74, -.16]]);
   const bump = skin([...range(0, .54, .06), .558, .572, .579, .585, .592, .602, .62, .64, .655, .665], [...range(.395, .565, .0114), .59, .62, .65, .675, .688, .693, .6955, .698, .7005, .7035, .7085, .714, .7205, .727, .7335], (z, y) => [bz(z) + bk(y), y, z], true);
-  const tz = poly(outline([[-.3, .4735, 0], [.197, .4735, .006], [.2085, .488, .008], [.2095, .6476, .014], [.5746, .6476, .016], [.5816, .47], [.5816, .3764, .006], [-.3, .3764, 0]])), op = poly(outline([[.2335, .5525, .008], [.539, .5525, .01], [.541, .6, .02], [.528, .6215, .014], [.2335, .6215, .01]]));
-  add('gsrGloss', cut(bump, both(zy(poly([[-.3, .731], [.6595, .731], [.6585, .4], [.55, .385], [-.3, .385]])), (x, y, z) => .012 - tz(z, y)), { depth: .04, r: .003 }));
+  const tz = poly(outline([[-.3, .5195, 0], [.1995, .5195, .006], [.2085, .532, .008], [.2095, .6476, .014], [.5905, .6476, .014], [.596, .56], [.597, .47], [.597, .4155, .005], [-.3, .4175, 0]])), op = poly(outline([[.2475, .581, .003], [.5475, .581, .003], [.5455, .6235, .007], [.247, .6235, .003]])), low = poly(outline([[.2475, .5805, .003], [.5475, .5805, .003], [.546, .5135, .003], [.284, .5135, .004], [.257, .541, .012]])); // 口 / その下の一段奥の板
+  add('gsrGloss', cut(bump, both(zy(poly([[-.3, .731], [.6595, .731], [.6585, .411], [.59, .411], [.58, .47], [-.3, .47]])), (x, y, z) => .012 - tz(z, y)), { depth: .04, r: .003 }));
   const tk = curve([[.36, -.3], [.382, -.255], [.387, -.24], [.437, -.142], [.47, -.09], [.488, -.058], [.496, -.041], [.503, -.029], [.514, -.0225], [.54, -.012], [.6, -.001], [.63, 0], [.638, -.003], [.6435, -.0095], [.6465, -.024], [.65, -.06]]);
-  const tit = skin(range(0, .588, .021), [...range(.372, .48, .0154), .488, .4935, .498, .503, .509, .518, .535, .555, .58, .605, .625, .632, .637, .641, .6445, .6475, .65], (z, y) => [2.498 - .06 * z * z + tk(y), y, z], true);
-  add('gsrTitan', cut(tit, both(zy(tz), zy(not(op))), { depth: .06, r: .005 }));
-  add('gsrDark', at(rbox(.01, .1, .34, .002, 1), 2.4, .585, .386), at(rbox(.02, .2, .3, .004, 1), 2.43, .56, 0));
-  add('sensor', at(rbox(.012, .032, .056, .004, 2), 2.4725, .672, .3415), at(new THREE.CylinderGeometry(.0085, .0095, .008, 18), 2.479, .672, .33, 0, 0, Math.PI / 2));
+  const titX = (z, y) => 2.498 - .06 * z * z - .45 * over(z - .573, .004) + tk(y), tit = skin([...range(0, .546, .021), .558, .5655, .5695, .5735, .578, .587, .599], [.408, ...range(.414, .48, .0132), .488, .4935, .498, .503, .509, .518, .535, .555, .58, .605, .625, .632, .637, .641, .6445, .6475, .65], (z, y) => [titX(z, y), y, z], true);
+  add('gsrTitan', cut(tit, both(zy(tz), zy(not(op)), zy(not(low))), { depth: .06, r: .0035 }), cut(tit, zy(grow(low, .002)), { lift: -.0065, depth: .03, r: .003 }));
+  add('gsrDark', at(rbox(.01, .1, .34, .002, 1), 2.4, .585, .386), at(rbox(.02, .12, .3, .004, 1), 2.43, .6, 0));
+  add('sensor', at(rbox(.016, .033, .064, .003, 2), 2.4715, .6745, .3575), at(new THREE.CylinderGeometry(.0085, .0095, .008, 18), 2.4795, .6755, .3402, 0, 0, Math.PI / 2)); add('sensorRing', at(new THREE.TorusGeometry(.0088, .0011, 6, 26), 2.4836, .6755, .3402, 0, Math.PI / 2, 0));
   // GLS・BLACK Edition: 車体色。上の帯 → 一段奥の横長の口 → 縦のみぞで区切られた3枚の板（公式写真から）
   const cx = curve([[-.3, 2.45], [0, 2.454], [.3, 2.444], [.5, 2.42], [.6, 2.394], [.66, 2.3685], [.7, 2.35]]), ck = curve([[.36, -.17], [.4, -.115], [.44, -.066], [.48, -.03], [.52, -.008], [.56, 0], [.69, 0], [.7, -.003], [.708, -.012], [.72, -.045], [.735, -.09]]);
   const cr = new Map(), side = (z, y) => { const k = Math.max(.5, z) + y * 1e3; let c = cr.get(k); if (c === undefined) cr.set(k, c = shell(sZ(Math.max(.5, z), y), y)[0]); return c; };
