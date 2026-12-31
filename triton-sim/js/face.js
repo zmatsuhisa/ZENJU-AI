@@ -1,7 +1,7 @@
 // face.js — 前まわり（グリル・灯火・前バンパー）と後ろまわり（あおり・テールランプ・後バンパー）
 import * as THREE from '../vendor/three.module.min.js';
 import { curve, lerp, clamp, smooth, poly, both, any, not, grow, uv, smoothPoly, insetPoly, outline, band, edges, skin, range, cut, merge, mirror, pair, at, rbox, pillow, box, sweep, tube, extrude, v3, geo, shade } from './mesh.js';
-import { shell, SR, tailOut, tailShape, tailX, RBUMP, RBUMP_SIDE, rbump, archF, archSkin, archHi, notBand, onBand, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, FOLD, foldY, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
+import { shell, SR, tailOut, tailShape, tailX, RBUMP, rbS, rbump, archF, archSkin, archHi, notBand, onBand, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, FOLD, foldY, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
 
 const angle = (s, y) => { const p = shell(s, y), q = shell(s, y, 1); return Math.atan2(q[0] - p[0], q[2] - p[2]); }; // 外皮の向き（上から見た角度）
 
@@ -178,6 +178,48 @@ const sB = (z, y) => { let a = SR, b = -2.5; for (let i = 0; i < 24; i++) { cons
 const ledge = (P, z0, z1, n = 6) => { const f = (t, i) => { const [x, y] = P[i]; return [x, y, lerp(typeof z0 === 'function' ? z0(x, y) : z0, z1, t)]; }, mk = flip => skin(Array.from({ length: n + 1 }, (_, i) => i / n), P.map((_, i) => i), f, flip); let S = mk(false), d = 0; for (let k = 0; k < S.N.length; k += 3) d += -S.N[k] + S.N[k + 1] * .8; if (d < 0) S = mk(true); return cut(S, null, { rim: false }); };
 const flat = (...q) => { const g = geo(q.flatMap(([a, b, c, d]) => [...a, ...b, ...c, ...a, ...c, ...d]), null, null); return g; }; // 四角い面
 
+// ---------------- 後バンパー（実車写真2枚と外観図の線を突き合わせた位置） ----------------
+const PLATE = .4; // ナンバーは上が前へ倒れて付く
+function rearBumper(add) {
+  const L = RBUMP.len, X = rbS, Z = z => L - z; // 位置は「道のりと高さ」で書く。X=横から見た位置, Z=後ろから見た位置
+  const line = (P, n = 8) => { const c = new THREE.CatmullRomCurve3(P.map(p => v3(p[0], p[1], 0)), false, 'centripetal'), m = (P.length - 1) * n; return Array.from({ length: m + 1 }, (_, i) => { const q = c.getPoint(i / m); return [q.x, q.y]; }); };
+  // 角のふち: 上の辺から前の辺へまわる細い面。O=外の線, I=内の線
+  const O = [[Z(.7165), .7972], [Z(.76), .798], [Z(.82), .7987], [X(-2.79), .7995], [X(-2.74), .7997], [X(-2.69), .7985], [X(-2.655), .7958], [X(-2.625), .7893], [X(-2.604), .7755], [X(-2.585), .746], [X(-2.53), .6585], [X(-2.4985), .607], [X(-2.4945), .59], [X(-2.494), .572], [X(-2.4965), .556], [X(-2.503), .5455], [X(-2.513), .541], [X(-2.53), .5395]];
+  const I = [[Z(.7165), .7785], [Z(.76), .7785], [Z(.82), .7785], [X(-2.79), .7785], [X(-2.742), .7775], [X(-2.695), .7745], [X(-2.664), .77], [X(-2.642), .764], [X(-2.628), .7545], [X(-2.607), .732], [X(-2.552), .6445], [X(-2.522), .5965], [X(-2.5165), .583], [X(-2.5145), .57], [X(-2.5155), .558], [X(-2.519), .5485], [X(-2.525), .5435], [X(-2.534), .5415]];
+  const out = line(O), inn = line(I), front = i => smooth(5.5 * 8, 8.5 * 8, i), R = [[0, -.03], [0, -.0072], [0, -.0026], [.1, 0], [.5, 0], [.93, 0], [1, -.0011], [1.03, -.0056]];
+  const rim = cut(skin([-1, ...out.keys()], [0, 1, 2, 3, 4, 5, 6, 7], (i, j) => { const e = i < 0, k = Math.max(0, i), f = front(k), [t, o] = R[j], a = out[k], b = inn[k], h = j ? o - .006 * f * (1 - t) : -.03; return rbump(lerp(a[0], b[0], t), lerp(a[1], b[1], t), e ? Math.min(h, -.03) : h); }, true), null, { rim: false }), rn = rim.attributes.normal, ra = rim.attributes.ao; for (let i = 0; i < ra.count; i++) if (rn.getY(i) < -.2) ra.setX(i, .12); add('rbGloss', rim); // 段の下は影
+  add('rbBlack', cut(skin([-1, ...range(0, 56, 4)], [0, 1], (i, v) => { const a = out[Math.max(0, i)], q = rbump(...a, -.029); q[1] = Math.min(q[1] - .0004, .7975); return i < 0 ? [v ? -2.69 : -2.7, .7958, .7165] : v ? [lerp(q[0], -2.69, .92), lerp(q[1], .7958, .92), lerp(q[2], .765, .92)] : q; }), null, { rim: false })); // 上の面
+  // 角の面と、内側へ続く面（1枚の艶のある板）。下のふちはチタンの帯との境目
+  const low = line([[X(-2.534), .5415], [X(-2.6), .5465], [X(-2.71), .558], [X(-2.79), .566], [Z(.82), .5735], [Z(.793), .5835], [Z(.772), .5935], [Z(.757), .604], [Z(.745), .612], [Z(.733), .6165]]);
+  const M = poly([...smoothPoly([[Z(.3765), .6165], [Z(.392), .648, .006], [Z(.392), .7235, .006], [Z(.7165), .7235, .016]]), ...inn.map((p, i) => [lerp(p[0], out[i][0], .06), lerp(p[1], out[i][1], .06)]), ...low.slice(1)]);
+  add('rbGloss', cut(skin([...range(X(-2.49), Z(.7), .0098), ...[.66, .62, .58, .54, .5, .46, .43, .41, .398, .38, .366].map(Z)], [...range(.53, .632, .0042), .6385, .6405, .6425, .65, .67, .69, .71, .722, .735, .75, .765, .779, .79], (s, y) => rbump(s, y, -.0008 - .0024 * smooth(X(-2.59), X(-2.68), s)), true), uv(M), { depth: .007, r: .003, step: .0055 }));
+  // 段（樹脂）: 奥から後ろの折れ口まで。外の端は角の内側の壁へ丸く立ち上がる
+  const zin = x => .392 - (x + 2.838) * .5, S = [[-2.692, .806], [-2.6985, .7395], [-2.7005, .7374], [-2.76, .7372], [-2.82, .7372], [-2.8275, .7368], [-2.8303, .7353], [-2.8364, .7245], [-2.8368, .7228], [-2.83, .7212]], r = .014, zc = .7163 - r;
+  const st = [[0, -1], [0, 0], [.3, 0], [.65, 0], [1, 0], ...[.3, .55, .78, .93, 1].map(t => [1 + t, r - r * Math.sqrt(1 - t * t)]), [2, r + .016], [2, r + .034], [2, .06]];
+  add('rbBlack', cut(skin(st.map((_, i) => i), S.map((_, j) => j), (i, j) => { const [t, d] = st[i], [x, y] = S[j]; return [x + Math.max(0, d - r) * .12, d < 0 ? Math.min(y, .7212) : y + d, t <= 1 ? lerp(zin(x), zc, t) : zc + r * (t - 1)]; }, true), null, { rim: false }));
+  const slat = (x, y, a, b, tilt = .16) => add('rbBlack', at(rbox(.0112, .0052, b - a, .0017, 1), x, y, (a + b) / 2, 0, 0, tilt)); // すべり止めの細長い山。すき間は水の通り道
+  for (let i = 0; i < 5; i++) { const x = -2.8195 + i * .0131; for (const [a, b] of [[zin(x) + .003, .4855], [.506, .5865], [.607, .692]]) slat(x, .7378, a, b); }
+  // 内側の壁: 上は立ち、下はナンバーの前の段へ斜めに下りる
+  const wy = [.7225, .7, .665, .6525, .648, .6435, .635, .626, .6175, .611, .6, .574], WZ = (x, y) => zin(x) + .002 - .7 * over(.648 - y, .004);
+  add('rbBlack', cut(skin([0, 1, 2, 3, 4, 5, 6, 7], wy, (i, y) => { const k = smooth(.648, .64, y), [x, d] = [[lerp(-2.835, -2.8, k), lerp(.012, .0065, k)], [-2.8385, .0045], [-2.8388, .0012], [-2.836, 0], [-2.8, 0], [-2.75, 0], [-2.7, 0], [-2.699, .03]][i]; return [x, y, WZ(x, y) + d]; }), null, { rim: false }));
+  // ナンバーの後ろの板と、その下の段
+  const px = y => -2.6715 - Math.tan(PLATE) * (.685 - y), pz = [0, .1, .2, .274, .2815, .2855, .287, .287], pd = [0, 0, 0, 0, .0006, .003, .0075, .04];
+  add('rbBlack', cut(skin(range(0, 7, 1), [.8, .75, .7, .66, .6505, .646, .6425, .63, .61, .588], (i, y) => { const k = clamp((.646 - y) / .054), x = y > .646 ? px(y) : lerp(px(.646), -2.716, k ** .8); return [x + pd[i], y, pz[i] * (1 - .115 * k)]; }, true), null, { rim: false }));
+  const cy = x => .5925 + (x + 2.742) * .1665; // まん中の段。後ろへ少し下がる
+  add('rbBlack', cut(skin(range(0, 1, .25), [-2.7, -2.75, -2.8, -2.832, -2.836, -2.838], (t, x) => [x, cy(x) - (x < -2.835 ? .0012 : 0), t * (WZ(x, cy(x)) + .004)], true), null, { rim: false }));
+  for (let i = 0; i < 6; i++) { const x = -2.8265 + i * .0131, e = WZ(x, cy(x)) - .006; for (const [a, b] of [[.0115, .0915], [.1155, .1995], [.2225, e]]) slat(x, cy(x) + .0006, a, b, .32); }
+  // 下の帯（GSRはダークチタン）。まん中は細く、左右は太い。外の端は斜めの面になって角の下へ回り込む
+  const C = [[-2.8, .5815], [-2.836, .5768], [-2.8388, .5752], [-2.8402, .5722], [-2.84, .566], [-2.838, .5595], [-2.834, .553], [-2.826, .5475], [-2.811, .5415], [-2.78, .5345], [-2.74, .528]], D = [[-2.8, .6205], [-2.8425, .6068], [-2.8452, .6048], [-2.8466, .6012], [-2.8462, .588], [-2.8435, .572], [-2.838, .5585], [-2.829, .5485], [-2.812, .54], [-2.78, .533], [-2.74, .527]];
+  const K = D.map(([x, y], j) => [j && j < 9 ? x + .005 * (1 - j / 9) : x, y]), js = range(0, 10, 1), P = f => cut(skin(f.map((_, i) => i), js, (i, j) => f[i](j), true), null, { rim: false }), sec = (A, z) => j => [A[j][0], A[j][1], typeof z === 'function' ? z(A[j][1]) : z], mid = (A, B, t, z) => j => [lerp(A[j][0], B[j][0], t), lerp(A[j][1], B[j][1], t), z], zf = y => .706 + .012 * clamp((.6048 - y) / .055);
+  add('rbTitan', P([sec(C, 0), sec(C, .12), sec(C, .24), sec(C, .342)]), P([sec(C, .342), mid(C, K, .5, .358), sec(K, .374), sec(D, .4)]), P([sec(D, .4), sec(D, .5), sec(D, .6), sec(D, zf)]));
+  // 外の端の斜めの面: 上の端の点 → 下の端の点 を、角のふちに沿って並べる
+  const T = [[74, -2.8, .5395, .717, .004], [62, -2.793, .5375, .7155, .006], [54, -2.785, .5355, .7145, .007], [46, -2.775, .533, .714, .008], [38, -2.758, .5305, .716, .007], [29, -2.73, .526, .725, .006], [20, -2.665, .52, .741, .005], [10, -2.6, .519, .77, .004], [2, -2.55, .53, .81, .001]].map(([i, ...e]) => { const [s, y] = i > 72 ? [Z(.737), .617] : low[i]; return i > 72 ? [-2.8165, .6152, .7447, ...e] : [...rbump(s, y + .0065, -.0042), ...e]; });
+  const tail = ([x0, y0, z0, x1, y1, z1, b]) => j => { const t = clamp((j - 1) / 9) ** 1.6, w = b * 4 * t * (1 - t); return [lerp(x0, x1, t) - w * .75, lerp(y0, y1, t), lerp(z0, z1, t) + w * .65]; };
+  const F = curve(D.slice(1, 9).map(([x, y]) => [-y, x])); // 折れ目の断面（高さ→奥行き）
+  add('rbTitan', P([j => { const y = lerp(.6068, .5405, clamp((j - 1) / 9) ** 1.6); return [j ? F(-y) : -2.8, j ? y : .6205, zf(y)]; }, ...T.map(tail)]), flat([[-2.8, .6205, .706], [-2.8425, .6068, .706], [-2.8168, .6155, .7442], [-2.8, .6205, .738]]));
+  add('rbDark', at(box(.02, .27, .76), -2.635, .665, .38), at(box(.08, .06, .13), -2.655, .822, .772), at(box(.12, .008, .72), -2.71, .557, .36));
+  for (const z of [.43, .7312]) { const q = rbump(Z(z), .678, -.0031), n = rbump(Z(z), .678, .0069); add('rbSensor', at(new THREE.TorusGeometry(.0116, .0007, 5, 30), 0, 0, 0, 0, Math.atan2(n[0] - q[0], n[2] - q[2]), 0).translate(...q)); } // 駐車センサーのふち
+}
 export function buildRear() {
   const G = {}, add = (k, ...g) => (G[k] ||= []).push(...g);
   // ---------------- あおり ----------------
@@ -222,28 +264,8 @@ export function buildRear() {
     add('tailClear', cut(skin(us, range(a - .002, b + .002, .0115), (s, y) => shell(s, y, -.008 + h[us.indexOf(s)], true)), uv(poly(P)), { depth: .008, r: .0012 }));
     const c = areaOf(P) > 0 ? P : [...P].reverse(); add('tailGrey', band(insetPoly(c, -.0058), insetPoly(c, -.0012), (s, y, o) => shell(s, y, o, true), -.0085, .008, { closed: true, deep: .3 })); }
   { const [r, l] = edges([[...B(.7125, 1.064), .0028], [...B(.7125, 1.148), .0028], [...B(.722, 1.1535), .0022], [...B(.8, 1.1535), .0016]]); add('tailGrey', band(r, l, (s, y, o) => shell(s, y, o, true), -.0095, .007, { deep: .3 })); }
-  // ---------------- 後バンパー ----------------
-  const zf = .385, zEnd = y => zf - .032 * smooth(.638, .57, y);
-  // 角（艶のある黒。GLSはめっき）
-  const crease = curve([[-2.826, .647], [-2.812, .612], [-2.795, .584], [-2.773, .568], [-2.745, .56], [-2.6, .5395], [-2.5, .5255]]), corner = skin(range(.27, RBUMP.len - .70, .0098), [...range(.495, .66, .0092), ...range(.68, .76, .02), .771, .7765, .7795, .7825, .786, .79, .7945, .799, .8025], (s, y) => { const q = rbump(s, y), d = clamp(RBUMP_SIDE(q[0], Math.min(y, .802)) / .0225); return rbump(s, y, -.0135 * (1 - d) - .8 * over(crease(q[0]) - y, .004)); }, true), cz = poly(smoothPoly([[.7165, .802, .004], [1.2, .802], [1.2, .4], [.7165, .4]]));
-  add('rbGloss', cut(corner, both((x, y) => RBUMP_SIDE(x, y), zy(cz), (x, y, z) => y - lerp(.5145, .536, smooth(-2.66, -2.8, x))), { depth: .035, r: .0035 }));
-  add('rbBlack', cut(skin(range(RBUMP.len - 1.0, RBUMP.len - .7165, .02), [0, .5, 1], (s, v) => { const q = rbump(s, .798, -.018 - .1 * v); return [q[0], .7975 - .0015 * v, q[2]]; }, true), (x, y, z) => Math.min(z - .7165, -2.632 - x), { rim: false }));
-  // 上の段（左右）と、その下の面
-  add('rbBlack', ledge([[-2.766, .7985], [-2.815, .7968], [-2.8225, .7958], [-2.8262, .7935], [-2.8276, .79], [-2.8305, .771], [-2.8335, .7515], [-2.8328, .7482], [-2.8295, .7468], [-2.8285, .74], [-2.8285, .728]], .316, .714));
-  add('rbBlack', flat([[-2.766, .7985, .316], [-2.8245, .7955, .316], [-2.833, .748, .316], [-2.766, .7465, .316]]), flat([[-2.766, .7465, .316], [-2.833, .747, .316], [-2.833, .747, .714], [-2.766, .7465, .714]]));
-  add('rbGloss', ledge([[-2.8285, .7315], [-2.8362, .731], [-2.8386, .7298], [-2.8395, .727], [-2.8395, .69], [-2.8393, .65], [-2.838, .625], [-2.834, .6]], (x, y) => zEnd(y), .7135));
-  { const E1 = y => [-2.8392, y, zEnd(y)], E2 = y => [-2.79, y, y > .64 ? lerp(.316, .3215, (y - .64) / .09) : lerp(.269, .316, (y - .585) / .055)]; add('rbBlack', flat([E1(.7295), E1(.638), E2(.64), E2(.7295)], [E1(.638), E1(.604), E2(.612), E2(.64)], [E1(.604), E1(.572), E2(.585), E2(.612)])); } // 斜めの壁
-  // まん中: 奥の壁と下の段
-  add('rbBlack', ledge([[-2.766, .7905], [-2.785, .79], [-2.7888, .7885], [-2.79, .785], [-2.7915, .65], [-2.792, .586]], 0, .3225), ledge([[-2.79, .5865], [-2.834, .5803], [-2.8392, .5792], [-2.8415, .5768], [-2.8422, .573], [-2.8424, .5655]], (x) => lerp(.269, .3535, clamp((-2.79 - x) / .05)), 0));
-  for (const z of [.366, .43, .4965, .5605, .6275, .69]) for (let i = 0; i < 4; i++) add('rbBlack', at(rbox(.0052, .0042, z === .366 ? .05 : .046, .0016, 1), -2.7785 - i * .0118, .7995 - i * .0005, z)); // すべり止め
-  for (const z of [.028, .0775, .1525, .2025, .272]) for (let i = 0; i < 4; i++) if (z < .27 || i > 1) add('rbBlack', at(rbox(.0048, .004, z > .26 ? .036 : .039, .0016, 1), -2.7985 - i * .0105, .587 - i * .0015, z));
-  // 下のダークチタンの帯。左右は太く、まん中は細い
-  { const top = z => z < .7265 ? lerp(.5675, .6035, smooth(.352, .388, z)) : lerp(.6035, .539, (z - .7265) / .0445), S = [[.0305, .013], [.0045, .002], [.001, .0008], [0, -.0028], [.0008, -.016]], L = [[.0032, .5595], [.0095, .5445], [.019, .5355], [.032, .5305], [.06, .5245], [.095, .519]], us = [...range(0, .34, .034), .352, .361, .37, .379, .388, ...range(.42, .7, .04), .7265, .741, .756, .7705], X = -2.8465;
-    const sec = z => { const t = top(z), P = S.map(([a, b], i) => [X + a + (i ? 0 : .05 * smooth(.69, .73, z)), t + b]); for (const [a, y] of L) P.push([X + a, Math.min(y, t - .017 - (.5595 - y) * .3)]); return P; }, c = us.map(sec);
-    add('rbTitan', cut(skin(us.map((_, i) => i), range(0, 10, 1), (i, j) => { const z = us[i], k = smooth(.7265, .7705, z); return [c[i][j][0] + .02 * k * k, Math.max(c[i][j][1], lerp(.5, .5385, k)), z]; }, true), null, { rim: false })); }
-  add('rbDark', at(box(.05, .06, .16), -2.765, .56, .73), at(box(.02, .27, .82), -2.72, .665, .41), at(box(.1, .012, .7), -2.725, .782, .35), at(box(.14, .012, .74), -2.7, .5405, .37)); // 奥の暗い面
-  for (const z of [.462, .676]) add('rbSensor', at(new THREE.CylinderGeometry(.0112, .012, .006, 24), -2.8405, .673, z, 0, 0, Math.PI / 2), at(new THREE.TorusGeometry(.0126, .0011, 6, 26), -2.8402, .673, z, 0, Math.PI / 2, 0));
+  rearBumper(add);
   const one = ['badge', 'badgeGsr', 'badgePlate']; for (const k of Object.keys(G)) if (k !== 'load') G[k] = one.includes(k) || k === 'solo' ? merge(G[k]) : pair(merge(G[k]));
-  G.gateBlack = merge([G.gateBlack, G.solo, G.solo2]); G.plateR = at(new THREE.PlaneGeometry(.33, .165), -2.7985, .6765, 0, 0, -Math.PI / 2, 0);
+  G.gateBlack = merge([G.gateBlack, G.solo, G.solo2]); G.plateR = at(at(new THREE.PlaneGeometry(.33, .165), 0, 0, 0, 0, -Math.PI / 2, 0), -2.68, .685, 0, 0, 0, -PLATE);
   return G;
 }
