@@ -299,7 +299,10 @@ export const ring = (r, k = 10) => Array.from({ length: k }, (_, i) => [Math.cos
 export const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 export function tube(pts, r, { seg = 40, k = 12, closed = false, tension = .5, straight = false } = {}) {
   let path; if (straight) path = pts.map(p => v3(...p)); else { const c = new THREE.CatmullRomCurve3(pts.map(p => v3(...p)), closed, 'catmullrom', tension); path = c.getPoints(seg); if (closed) path.pop(); }
-  return sweep(path, () => ring(r, k), { closed, up: refUp(path) });
+  return sweep(path, () => ring(r, k), { closed, up: closed ? refUp(path) : carry(path) });
+}
+function carry(path) { // ねじれも細りも出ないよう、断面の向きを順に送る
+  const n = path.length, U = []; let u = null; for (let i = 0; i < n; i++) { const t = new THREE.Vector3().subVectors(path[Math.min(n - 1, i + 1)], path[Math.max(0, i - 1)]).normalize(); if (!u) u = Math.abs(t.y) < .8 ? v3(0, 1, 0) : v3(1, 0, 0); u = u.clone().addScaledVector(t, -u.dot(t)).normalize(); U.push(u); } return i => U[i];
 }
 function refUp(path) { const d = new THREE.Vector3().subVectors(path[path.length - 1], path[0]).normalize(); return Math.abs(d.y) > .8 ? v3(1, 0, 0) : v3(0, 1, 0); }
 

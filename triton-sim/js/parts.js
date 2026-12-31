@@ -8,6 +8,7 @@ import { word } from './face.js';
 const over = (t, k) => t <= -k ? 0 : t >= k ? t : (t + k) ** 2 / (4 * k);
 const cyl = (r, h, seg = 20) => new THREE.CylinderGeometry(r, r, h, seg);
 const RZ = curve([...range(-1.15, -2.5, .15), ...range(-2.54, RIM_END, .03)].map(s => rimAt(s)).reverse()), railMid = x => (railIn(x) + RZ(x)) / 2; // 荷台のふちの外の線・まん中
+const hoop = (pts, r, o = {}) => tube([...pts, ...pts.slice(0, -1).reverse().map(([x, y, z]) => [x, y, -z])], r, { ...o, seg: (o.seg || 40) * 2 }); // 左右がひと続きのパイプ
 const railPath = (x0, x1, dz, dy, st = .06) => range(x0, x1, st).map(x => v3(x, railY(x) + dy, railMid(x) + dz));
 const inset = (P, d) => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return insetPoly(a > 0 ? P : [...P].reverse(), d); };
 
@@ -48,15 +49,15 @@ export const PARTS_GEO = {
   },
   // 純正スポーツバー
   sports() {
-    const G = [], B = [];
+    const G = [], B = [], B2 = [];
     for (const s of [1]) {
-      const legF = [[-1.27, 1.345, .776], [-1.29, 1.6, .718], [-1.33, 1.76, .64], [-1.35, 1.805, .5], [-1.355, 1.82, .25], [-1.355, 1.822, 0]]; G.push(tube(legF, .031, { seg: 46, k: 16 }));
+      const legF = [[-1.27, 1.345, .776], [-1.29, 1.6, .718], [-1.33, 1.76, .64], [-1.35, 1.805, .5], [-1.355, 1.82, .25], [-1.355, 1.822, 0]]; B2.push(hoop(legF, .031, { seg: 42, k: 16 }));
       G.push(tube([[-1.34, 1.785, .6], [-1.5, 1.66, .695], [-1.75, 1.475, .752], [-1.912, 1.38, .769]], .027, { seg: 36, k: 14 }));
       G.push(tube([[-1.3, 1.52, .738], [-1.655, 1.52, .738]], .018, { straight: true }));
       const pl = extrude(smoothPoly([[-1.31, 1.44, .02], [-1.31, 1.63, .02], [-1.49, 1.63, .02], [-1.72, 1.44, .02]]), .008, { bevel: .002, holes: [0, 1, 2].map(i => smoothPoly([[-1.345 - i * .085, 1.48, .008], [-1.345 - i * .085, 1.59 - i * .012, .008], [-1.395 - i * .085, 1.59 - i * .03, .008], [-1.395 - i * .085, 1.48, .008]])) }); const p = pl.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + .741 - (p.getY(i) - 1.45) * .3); pl.computeVertexNormals(); B.push(pl);
       B.push(sweep(railPath(-1.185, -2.02, 0, .008), () => [[-.024, -.012], [-.024, .008], [-.02, .012], [.016, .012], [.02, .008], [.02, -.012]], { soft: false }), ...[-1.27, -1.94].map(x => at(rbox(.13, .014, .05, .005, 2), x, railY(x) + .022, railMid(x) - .002)));
     }
-    return { gloss: pair(merge(G)), black: pair(merge(B)) };
+    return { gloss: merge([pair(merge(G)), ...B2]), black: pair(merge(B)) };
   },
   soft() { // ソフトトノカバー
     const ss = [...range(-1.185, -2.5, .0175), ...range(-2.53, RIM_END, .025)], S = skin(ss, [0, .12, .25, .38, .5, .62, .74, .84, .92, .97, 1], (s, v) => { const [x, z] = rimAt(s, -.018); return [x, railY(x) + .016 + .012 * (1 - v ** 4) + .0035 * Math.max(0, Math.cos((x - BED.x0) * Math.PI * 2 / .365)) ** 14 - .004 * v ** 12, z * v]; });
@@ -76,9 +77,9 @@ export const PARTS_GEO = {
     const S = skin(us.map((_, i) => i), range(0, n - 1, 1), (i, j) => { const q = secs[i][j]; return [sh(us[i], q[0]), q[0], q[1]]; }, true);
     const win = poly(smoothPoly([[-1.27, 1.46, .035], [-1.275, 1.7, .035], [-2.36, 1.7, .04], [-2.47, 1.46, .035]])), sideOnly = f => (x, y, z) => z > .55 ? f(x, y) : -1;
     const E = secs[secs.length - 1], bk = poly([...E.map(([y, z]) => [z, y]), [-.3, E[n - 1][0]], [-.3, 1.36], [E[0][1], 1.36]]), bw = poly(smoothPoly([[-.3, 1.44], [.7, 1.44, .04], [.6, 1.725, .06], [-.3, 1.745]]));
-    const B = skin(range(0, .85, .02), range(1.35, 1.85, .02), (z, y) => [xb(y) - .008 * (1 - (z / .8) ** 2), y, z]), F = skin(range(0, .85, .03), range(1.35, 1.85, .03), (z, y) => [-1.175, y, z], true), E0 = secs[0], fk = poly([...E0.map(([y, z]) => [z, y]), [-.3, E0[n - 1][0]], [-.3, 1.36], [E0[0][1], 1.36]]);
-    const rail = pair(sweep([v3(-1.35, 1.795, .53), v3(-1.45, 1.825, .53), v3(-2.3, 1.812, .53), v3(-2.42, 1.765, .53)], () => [[-.014, -.012], [-.014, .012], [.014, .012], [.014, -.012]], { soft: false }));
-    return { paint: pair(merge([cut(S, sideOnlyNot(win), { depth: .012 }), cut(B, (x, y, z) => Math.min(bk(z, y), -bw(z, y)), { depth: .012, r: .006 }), cut(F, (x, y, z) => fk(z, y), { rim: false })])), glassDark: pair(merge([cut(S, sideOnly(win), { lift: .003, depth: .004 }), cut(B, (x, y, z) => bw(z, y), { lift: .003, depth: .004 })])), black: merge([rail, pair(merge([sweep(railPath(-1.18, -2.655, 0, .006), () => [[-.02, -.008], [-.02, .012], [.0195, .012], [.0195, -.008]], { soft: false })])), at(rbox(.03, .03, .16, .008, 2), -2.68, 1.415, 0)]) };
+    const B = skin(range(0, .85, .02), range(1.35, 1.85, .02), (z, y) => [xb(y) - .008 * (1 - (z / .8) ** 2), y, z]), F = skin(range(0, .85, .03), range(1.32, 1.85, .03), (z, y) => [-1.175, y, z], true), E0 = secs[0], fk = poly([...E0.map(([y, z]) => [z, y]), [-.3, E0[n - 1][0]], [-.3, 1.336], [E0[0][1], 1.336]]);
+    const rail = pair(merge([sweep(new THREE.CatmullRomCurve3([[-1.335, 1.77, .535], [-1.37, 1.8, .535], [-1.44, 1.829, .535], [-1.6, 1.838, .535], [-1.9, 1.841, .535], [-2.15, 1.836, .535], [-2.3, 1.822, .535], [-2.37, 1.796, .535], [-2.41, 1.76, .535]].map(p => v3(...p))).getPoints(48), () => [[-.015, -.009], [-.015, .006], [-.011, .01], [.011, .01], [.015, .006], [.015, -.009]], { soft: false }), at(rbox(.07, .05, .02, .004, 1), -1.9, 1.818, .535)]));
+    return { paint: pair(merge([cut(S, sideOnlyNot(win), { depth: .012 }), cut(B, (x, y, z) => Math.min(bk(z, y), -bw(z, y)), { depth: .012, r: .006 }), cut(F, (x, y, z) => fk(z, y), { rim: false })])), glassDark: pair(merge([cut(S, sideOnly(win), { lift: .003, depth: .004 }), cut(B, (x, y, z) => bw(z, y), { lift: .003, depth: .004 })])), black: merge([rail, pair(sweep(range(-1.1755, -2.655, .06).map(x => v3(x, railY(x), RZ(x) - .0045)), () => [[0, -.02], [0, .0135], [.02, .0135], [.02, -.02]], { soft: false })), at(rbox(.03, .03, .16, .008, 2), -2.68, 1.415, 0)]) };
   },
   bedrack() { // 荷台ラック（板金＋丸穴）
     const G = []; const panel = (x0, x1) => { const holes = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { const cx = lerp(x0 - .09, x1 + .09, i / 5), cy = 1.5 + j * .06; holes.push(Array.from({ length: 10 }, (_, k) => [cx + .02 * Math.cos(k / 10 * 6.28), cy + .02 * Math.sin(k / 10 * 6.28)])); } const g = extrude([[x0, 1.455], [x0, 1.665], [x1, 1.665], [x1, 1.455]], .005, { holes }); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + .782 - (p.getY(i) - 1.38) * .2); g.computeVertexNormals(); return g; };
@@ -95,13 +96,13 @@ export const PARTS_GEO = {
     return { black: pair(merge(G)) };
   },
   lightbar() { // LEDライトバー
-    const z = .56; return { black: merge([at(rbox(.06, .062, z * 2, .012, 2), .4, 1.885, 0), pair(at(rbox(.05, .11, .012, .004, 1), .39, 1.84, z + .008))]), lampHi: merge(range(-.52, .52, .0742).map(q => at(rbox(.012, .042, .058, .006, 2), .432, 1.885, q))) };
+    const z = .56; return { black: merge([at(rbox(.06, .062, z * 2, .012, 2), .4, 1.885, 0), pair(merge([at(rbox(.05, .185, .009, .003, 1), .39, 1.8185, z + .006), at(rbox(.085, .009, .05, .003, 1), .388, 1.731, z + .024, -.12, 0, -.2)]))]), lampHi: merge(range(-.52, .52, .0742).map(q => at(rbox(.012, .042, .058, .006, 2), .432, 1.885, q))) };
   },
   skidbar() { // フロントスキッドバー（細いパイプ）
-    const G = [tube([[1.98, .39, .86], [2.2, .385, .8], [2.42, .385, .62], [2.53, .39, .4], [2.545, .39, 0]], .0255, { seg: 50, k: 16 }), tube([[2.47, .3, .0], [2.46, .3, .4], [2.4, .32, .52], [2.44, .385, .6]], .0215, { seg: 40, k: 14 })]; for (const z of [.36]) G.push(at(rbox(.22, .05, .014, .004, 1), 2.42, .36, z)); return { gloss: pair(merge(G)) };
+    return { gloss: merge([hoop([[1.98, .39, .86], [2.2, .385, .8], [2.42, .385, .62], [2.53, .39, .4], [2.548, .39, .2], [2.55, .39, 0]], .0255, { seg: 40, k: 16 }), hoop([[2.44, .385, .6], [2.4, .32, .52], [2.46, .3, .4], [2.472, .3, .2], [2.474, .3, 0]], .0215, { seg: 32, k: 14 }), pair(at(rbox(.22, .05, .014, .004, 1), 2.42, .36, .36))]) };
   },
   bullbar() { // フロントガード（たて枠つき）
-    const G = [tube([[2.4, .38, .33], [2.52, .42, .33], [2.545, .6, .33], [2.54, .9, .3], [2.515, 1.02, .24], [2.505, 1.05, .1], [2.503, 1.052, 0]], .027, { seg: 60, k: 16 }), tube([[2.545, .73, .33], [2.55, .73, 0]], .02, { straight: true, k: 14 }), tube([[2.53, .47, .33], [2.5, .47, .6], [2.4, .47, .76], [2.24, .47, .88]], .024, { seg: 36, k: 14 }), at(rbox(.16, .07, .014, .004, 1), 2.44, .4, .33)]; return { gloss: pair(merge(G)) };
+    return { gloss: merge([hoop([[2.4, .38, .33], [2.505, .41, .33], [2.545, .5, .33], [2.549, .7, .328], [2.543, .88, .315], [2.522, .99, .265], [2.51, 1.04, .165], [2.506, 1.05, .07], [2.506, 1.05, 0]], .027, { seg: 48, k: 16 }), tube([[2.548, .73, .327], [2.548, .73, -.327]], .02, { straight: true, k: 14 }), pair(merge([tube([[2.535, .47, .33], [2.505, .47, .6], [2.42, .47, .76], [2.32, .47, .855], [2.24, .47, .885]], .024, { seg: 36, k: 14 }), at(rbox(.16, .07, .014, .004, 1), 2.44, .4, .33)]))]) };
   },
   skid() { // スキッドプレート
     const S = skin(range(0, .47, .02), range(0, 1, .05), (z, v) => [lerp(2.41, 1.72, v), lerp(.405, .245, smooth(0, .7, v)) + .012 * smooth(.35, .47, z), z], true); const slots = any(...[0, 1, 2].map(i => poly(smoothPoly([[2.22 - i * .11, -.1], [2.22 - i * .11, .16, .015], [2.18 - i * .11, .16, .015], [2.18 - i * .11, -.1]]))));
@@ -136,7 +137,12 @@ export const PARTS_GEO = {
   flapRed() { return { red: pair(merge([at(rbox(.008, .34, .28, .004, 1), -2.055, .4, .8, 0, 0, .05), at(rbox(.008, .32, .24, .004, 1), 1.05, .42, .82, 0, 0, -.04)])) }; },
   hitch() { return { black: merge([at(rbox(.08, .08, 1.0, .01, 1), -2.68, .45, 0), at(rbox(.22, .07, .07, .008, 1), -2.77, .45, 0), at(rbox(.02, .16, .12, .01, 1), -2.87, .47, 0), at(rbox(.13, .03, .07, .008, 1), -2.93, .43, 0)]), chrome: merge([at(new THREE.SphereGeometry(.0254, 22, 16), -2.96, .492, 0), at(cyl(.014, .05), -2.96, .455, 0)]) }; },
   snorkel() { // シュノーケル（右）
-    return { black: merge([sweep([v3(1.36, 1.085, .915), v3(1.1, 1.15, .93), v3(1.0, 1.24, .905), v3(.9, 1.4, .845), v3(.72, 1.585, .755), v3(.6, 1.72, .71), v3(.585, 1.86, .7)], () => { const o = []; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; o.push([Math.cos(a) * .026, Math.sin(a) * .038]); } return o; }, { up: v3(0, 0, 1) }), at(rbox(.13, .1, .085, .03, 3), .6, 1.9, .7), at(rbox(.26, .1, .02, .01, 2), 1.42, 1.07, .92)]) };
+    const path = new THREE.CatmullRomCurve3([[1.53, 1.05, .908], [1.42, 1.068, .921], [1.31, 1.092, .925], [1.22, 1.132, .916], [1.15, 1.196, .888], [1.08, 1.276, .842], [1, 1.352, .795], [.85, 1.452, .764], [.665, 1.568, .717], [.55, 1.644, .686], [.487, 1.715, .676], [.468, 1.79, .676], [.466, 1.835, .676]].map(p => v3(...p))).getPoints(72);
+    const wa = curve([[0, .012], [.03, .034], [.08, .046], [.2, .046], [.34, .036], [.5, .032], [1, .032]]), wb = curve([[0, .008], [.04, .017], [.12, .023], [.3, .025], [1, .025]]); // 半分の幅と厚み。フェンダーの上では広く平たい
+    const G = [sweep(path, (i, t) => Array.from({ length: 22 }, (_, k) => { const a = k / 22 * 6.2832, c = Math.cos(a), q = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** .7 * wa(t), Math.sign(q) * Math.abs(q) ** .7 * wb(t)]; }), { up: v3(0, 0, 1) })];
+    for (const [x, y, z] of [[.905, 1.4155, .772], [.665, 1.568, .713]]) G.push(at(rbox(.02, .076, .062, .006, 2), x, y, z, 0, 0, -.56)); // ピラーに留める帯
+    G.push(at(rbox(.15, .1, .1, .03, 4), .478, 1.868, .676), at(rbox(.02, .082, .084, .008, 2), .548, 1.868, .676)); for (let i = 0; i < 5; i++) G.push(at(rbox(.014, .005, .078, .002, 1), .56, 1.838 + i * .015, .676)); // 吸い込み口
+    return { black: merge(G) };
   },
   decal() { // 側面の帯デカール
     const a = poly([[2.02, .99], [1.2, 1.0], [.6, .965], [-.2, 1.0], [-1.06, 1.1], [-1.07, 1.07], [-.2, .955], [.6, .9], [1.0, .9], [1.02, .97]]), b = poly([[.9, .885], [.6, .885], [-.2, .94], [-1.05, 1.055], [-1.05, 1.03], [-.2, .905], [.6, .855], [.82, .855]]);

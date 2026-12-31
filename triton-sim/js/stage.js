@@ -55,7 +55,8 @@ export class Stage {
       const extra = new THREE.Group(); sc.add(extra);
       const add = (map, color, w, h, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); m.userData.o = o; m.renderOrder = 4; return m; }, glow = [];
       const pool = add(this.poolTex, '#ffe9c4', 9, 6.4, .5); pool.rotation.x = -Math.PI / 2; pool.position.set(6.4, .012, 0); pool.renderOrder = 0; glow.push(pool); sc.add(pool); const back = add(this.spotTex, '#ff2a1c', 3.4, 3, .34); back.rotation.x = -Math.PI / 2; back.position.set(-3.5, .012, 0); back.renderOrder = 0; glow.push(back); sc.add(back);
-      for (const z of [.72, -.72]) { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.spotTex, color: '#fff3dc', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); g.scale.setScalar(.8); g.position.set(2.3, .99, z); g.userData.o = .75; glow.push(g); T.car.add(g); }
+      const lamp = (x, y, z, size, color, o, n) => { const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.spotTex, color, transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); g.scale.setScalar(size); g.position.set(x, y, z); g.renderOrder = 5; g.userData = { o, n: n * RAD }; glow.push(g); T.car.add(g); }; // n: 灯火が向いている方位
+      for (const k of [1, -1]) { lamp(2.225, .985, .69 * k, .8, '#fff3dc', .75, 30 * k); lamp(-2.69, 1.0, .77 * k, .6, '#ff2a1c', .42, 152 * k); }
       return { sc, T, sun, fill, fl, extra, glow, bg: new THREE.Color('#ddd'), bounce: new THREE.Color('#ddd') }; });
     this.split = 0; this.dirty = 2; this.anim = []; this.onframe = []; this.night = 0; this.lightsOn = false; this.gate = 0;
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(canvas.parentElement); this.controls(); this.resize(); this.invalidate();
@@ -77,7 +78,8 @@ export class Stage {
     const { r, w, h, cam, o } = this; const el = o.el * RAD, az = o.az * RAD, d = o.d / o.zoom;
     cam.position.set(o.tx + d * Math.cos(el) * Math.cos(az), o.ty + d * Math.sin(el), o.tz + d * Math.cos(el) * Math.sin(az)); cam.up.set(0, 1, 0); cam.lookAt(o.tx, o.ty, o.tz); cam.aspect = w / h; const P = this.pad; cam.setViewOffset(w, h, (P.r - P.l) / 2, (P.b - P.t) / 2, w, h); cam.updateMatrixWorld();
     const x = Math.round(this.split * w), needSh = r.shadowMap.needsUpdate; r.setViewport(0, 0, w, h); r.setScissorTest(true);
-    const pass = (s, a, b) => { if (b - a < 1) return; r.setScissor(a, 0, b - a, h); r.setClearColor(s.bg, 1); r.clear(); bounce.value.copy(s.bounce); s.sc.environmentRotation.y = ROT(az); s.extra.add(this.overlay); s.T.car.add(this.load); if (needSh) r.shadowMap.needsUpdate = true; r.render(s.sc, cam); };
+    const pass = (s, a, b) => { if (b - a < 1) return; for (const g of s.glow) if (g.userData.n !== undefined && g.visible) g.material.opacity = g.userData.o * g.userData.k * smooth(-.08, .5, Math.cos(el) * Math.cos(az - g.userData.n)); // にじみは、灯火がこちらを向いているときだけ
+      r.setScissor(a, 0, b - a, h); r.setClearColor(s.bg, 1); r.clear(); bounce.value.copy(s.bounce); s.sc.environmentRotation.y = ROT(az); s.extra.add(this.overlay); s.T.car.add(this.load); if (needSh) r.shadowMap.needsUpdate = true; r.render(s.sc, cam); };
     pass(this.side[0], 0, x); pass(this.side[1], x, w); r.setScissorTest(false); for (const f of this.onframe) f(this);
   }
   // 3D→画面の位置
@@ -117,7 +119,7 @@ export class Stage {
   paintBg(i, hex) { const s = this.side[i]; if (s.day !== hex || !s.sc.environment) { s.day = hex; s.sc.environment = this.night > .5 ? this.envNight : this.envDay(hex, s.tk); } s.bg.set(hex); if (this.night) s.bg.lerp(new THREE.Color('#0d0e10'), this.night * .9); s.bounce.copy(s.bg).multiplyScalar(1 - this.night * .5); }
   setNight(on) { const a = this.night, b = on ? 1 : 0; this.animate(.5, k => { this.night = lerp(a, b, k); this.side.forEach((s, i) => { this.paintBg(i, s.day || '#ddd'); this.glows(s); s.sun.intensity = lerp(1.5, .05, this.night); s.fill.intensity = lerp(.75, .05, this.night); s.sc.environment = this.night > .5 ? this.envNight : this.envDay(s.day, s.tk); s.sc.environmentIntensity = this.night > .5 ? 1.2 : lerp(1, .4, this.night * 2); }); }, { key: 'night' }); }
   setLights(on) { this.lightsOn = on; for (const s of this.side) { s.T.lights(on); this.glows(s); } this.invalidate(); }
-  glows(s) { const k = this.lightsOn ? lerp(.22, 1, this.night) : 0; for (const g of s.glow) { g.material.opacity = g.userData.o * k; g.visible = k > .01; } }
+  glows(s) { const k = this.lightsOn ? lerp(.22, 1, this.night) : 0; for (const g of s.glow) { g.userData.k = k; g.material.opacity = g.userData.o * k; g.visible = k > .01; } }
   setGate(on) { const a = this.gate, b = on ? 1 : 0; this.animate(.8, k => { this.gate = lerp(a, b, k); for (const s of this.side) s.T.openGate(this.gate); }, { key: 'gate', done: () => this.invalidate(true) }); }
   setXray(on) { for (const s of this.side) s.T.xray(on); this.invalidate(true); }
   setSplit(v) { this.split = clamp(v); this.invalidate(); }
