@@ -1,6 +1,6 @@
 // chassis.js — タイヤ・ホイール・足まわり・床下
 import * as THREE from '../vendor/three.module.min.js';
-import { curve, lerp, clamp, smooth, smin, poly, smoothPoly, skin, range, cut, merge, mirror, pair, at, rbox, sweep, tube, extrude, lathe, v3, geo, shade } from './mesh.js';
+import { curve, lerp, clamp, smooth, smin, poly, smoothPoly, skin, range, cut, merge, mirror, pair, at, rbox, sweep, tube, extrude, lathe, v3, geo, shade, mark } from './mesh.js';
 
 // タイヤの寸法(m)。R=外径の半分, W=幅, rim=リム径の半分
 export const TYRES = {
@@ -68,7 +68,7 @@ export function wheel(design, rimR = .2286) {
     star(6, Math.PI / 6, () => F - .0008, (x, y) => Math.min(face(x, Math.abs(y)), .9745 * R - Math.hypot(x, y)), [.62 * R, .7 * R, .8 * R, .9 * R, .98 * R], { depth: .036, edge: .0017, da: .09 });
     for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6, x = Math.cos(a) * .0699, y = Math.sin(a) * .0699; dark.push(at(onAxis(new THREE.CylinderGeometry(.0165, .0165, .002, 20)), x, y, .0545)); }
     paint.push(onAxis(lathe([[.0375, .0762], [.0395, .0752], [.0415, .0722], [.0475, .0655], [.054, .0625]].reverse(), 48)), onAxis(lathe([[.0318, .0752], [.033, .0776], [.0345, .0784], [.0362, .0778], [.0375, .0762]].reverse(), 48))); dark.push(onAxis(lathe([[0, .0792], [.018, .0786], [.028, .0769], [.0318, .0752]].reverse(), 40)));
-    { const t = i => { const a = i * 2.0944 + Math.PI / 2; return [Math.cos(a), Math.sin(a)]; }, tri = q => [0, 1, 2].map(i => t(i).map(v => v * q)); metal.push(at(extrude(tri(.0175), .0012, { holes: [tri(.0108)], bevel: .0004 }), 0, 0, .0781)); }
+    metal.push(at(mark(.0139, .0016, { bevel: .0004 }), 0, 0, .0784)); // 中央のマーク
     dark.push(at(new THREE.CylinderGeometry(.0042, .0042, .03, 10), -.212 * R / .241, 0, .077, 0, 0, Math.PI / 2 - .5)); nuts(.0699, .0625, 6, Math.PI / 6);
   } else if (design === 'six') { // 太い6本スポーク
     for (let k = 0; k < 6; k++) paint.push(spoke(k * Math.PI / 3 + Math.PI / 6, [[.03, .024, .058, .03], [.08, .0235, .062, .03], [.14, .024, .075, .032], [r - .03, .031, .087, .034], [r - .004, .044, .088, .04]], () => 0, .005));

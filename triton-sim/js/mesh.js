@@ -360,4 +360,9 @@ export function extrude(pts, depth, { bevel = 0, holes = [], seg = 2 } = {}) {
   for (const h of holes) S.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1]))));
   return new THREE.ExtrudeGeometry(S, { depth: Math.max(1e-4, depth - bevel * 2), bevelEnabled: bevel > 0, bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel, bevelSegments: seg, curveSegments: 8 }).translate(0, 0, bevel);
 }
+// 車に付いているマーク: ひし形3つ。原点=3つが集まる所, s=一辺。ridge: 長い対角線を峰にして左右へ傾ける（後ろの立体マーク）
+export function mark(s, depth, { bevel = 0, ridge = 0, gap = .012 } = {}) {
+  return merge([90, 210, 330].map(d => { const p = (r, a) => [Math.cos((d + a) * Math.PI / 180) * r + Math.cos(d * Math.PI / 180) * gap * s, Math.sin((d + a) * Math.PI / 180) * r + Math.sin(d * Math.PI / 180) * gap * s], P = [p(0, 0), p(s, -30), p(s * 1.732, 0), p(s, 30)];
+    if (!ridge) return extrude(P, depth, { bevel, seg: 2 }); const h = [depth + ridge, depth, depth + ridge, depth], f = [], t = i => [...P[i], h[i]], b = i => [...P[i], 0]; f.push(...t(0), ...t(1), ...t(2), ...t(0), ...t(2), ...t(3)); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; f.push(...b(i), ...b(j), ...t(j), ...b(i), ...t(j), ...t(i)); } return geo(f, null, null); }));
+}
 export const lathe = (pts, seg = 64) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), seg);

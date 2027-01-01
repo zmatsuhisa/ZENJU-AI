@@ -1,6 +1,6 @@
 // face.js — 前まわり（グリル・灯火・前バンパー）と後ろまわり（あおり・テールランプ・後バンパー）
 import * as THREE from '../vendor/three.module.min.js';
-import { curve, lerp, clamp, smooth, poly, both, any, not, grow, uv, smoothPoly, insetPoly, outline, band, edges, skin, range, cut, merge, mirror, pair, at, rbox, pillow, box, sweep, tube, extrude, v3, geo, shade, smin } from './mesh.js';
+import { curve, lerp, clamp, smooth, poly, both, any, not, grow, uv, smoothPoly, insetPoly, outline, band, edges, skin, range, cut, merge, mirror, pair, at, rbox, pillow, box, sweep, tube, extrude, v3, geo, shade, smin, mark } from './mesh.js';
 import { shell, SR, tailOut, tailShape, TAIL_P, sAt, tailX, RBUMP, rbS, rbump, archF, archSkin, archHi, notBand, onBand, edgeY, EDGE, GAP, seamF, sZ, sX, onFaceZ, onFaceX, FOLD, foldY, STRIP, STRIP_P, FACE, LAMP, LAMP_P } from './body.js';
 
 const angle = (s, y) => { const p = shell(s, y), q = shell(s, y, 1); return Math.atan2(q[0] - p[0], q[2] - p[2]); }; // 外皮の向き（上から見た角度）
@@ -34,6 +34,18 @@ export function word(txt, h, depth = .004, gap = .2, bevel = 0, sx = 1, lean = 0
   const out = []; let x = 0;
   for (const c of txt) { const [w, p, hole] = LET[c]; const m = q => q.map(([a, b]) => [((a + x) * sx + b * lean) * h, b * h]), q = extrude(m(p), depth, { bevel, seg: 1, holes: hole ? [m(hole)] : [] }); out.push(q); x += w + gap; }
   const g = merge(out); g.userData.w = (x - gap) * h; return g;
+}
+// グリルの上の、車体色の文字。上ほど奥へ寝た面に沿わせる。字の間隔は実車写真から
+const CAPS = {
+  M: [[[0, 0], [0, 1], [.34, 1], [.5, .6], [.66, 1], [1, 1], [1, 0], [.73, 0], [.73, .52], [.56, .12], [.44, .12], [.27, .52], [.27, 0]]], I: [[[0, 0], [0, 1], [.31, 1], [.31, 0]]], T: [[[0, 1], [.95, 1], [.95, .74], [.63, .74], [.63, 0], [.32, 0], [.32, .74], [0, .74]]],
+  S: [LET.S[1].map(([a, b]) => [a * .76, b])], U: [[[0, 1], [.3, 1], [.3, .27], [.6, .27], [.6, 1], [.9, 1], [.9, .16], [.74, 0], [.16, 0], [0, .16]]], H: [[[0, 0], [0, 1], [.3, 1], [.3, .63], [.68, .63], [.68, 1], [.98, 1], [.98, 0], [.68, 0], [.68, .37], [.3, .37], [.3, 0]]],
+  B: [[[0, 0], [0, 1], [.74, 1], [.88, .86], [.88, .6], [.78, .51], [.9, .42], [.9, .14], [.76, 0]], [[.3, .6], [.3, .77], [.58, .77], [.58, .6]], [[.3, .23], [.3, .42], [.6, .42], [.6, .23]]],
+};
+function hoodWord() {
+  const X = [0, 70, 107, 172, 235, 305, 375, 427, 493, 567].map(v => v * .001116), W = .658, H = .038, y0 = 1.0878, y1 = 1.1275, out = [];
+  [...'MITSUBISHI'].forEach((c, i) => { const [p, ...h] = CAPS[c], m = q => q.map(([a, b]) => [X[i] + (a + b * .24) * H, b * H]); out.push(extrude(m(p), .0016, { holes: h.map(m) })); });
+  const g = merge(out), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const z = W / 2 - P.getX(i), a = X0(z, y0), b = hoodEdgeX(Math.abs(z)) - .003, l = Math.hypot(a - b, y1 - y0), u = .021 + P.getY(i), d = P.getZ(i) + .0001; P.setXYZ(i, a - (a - b) / l * u + (y1 - y0) / l * d, y0 + (y1 - y0) / l * u + (a - b) / l * d, z); }
+  g.computeVertexNormals(); return shade(g, () => .6);
 }
 const onFace = (g, x, y, z, ry, rz = 0) => at(g, x, y, z, 0, ry, rz); // ry: 90°=前向き, -90°=後ろ向き
 
@@ -90,6 +102,7 @@ export function buildFront() {
   grille(add);
   bumpers(add);
   for (const k of Object.keys(G)) G[k] = pair(merge(G[k]));
+  G.word = hoodWord();
   G.plate = at(new THREE.PlaneGeometry(.33, .165), 2.5005, .618, 0, 0, Math.PI / 2, 0);
   G.plateBack = merge([at(rbox(.014, .172, .337, .005, 2), 2.491, .618, 0), at(rbox(.08, .09, .25, .01, 1), 2.45, .645, 0)]);
   return G;
@@ -134,7 +147,7 @@ function grille(add) {
   for (let y = .7565; y < .955; y += .0165) add('fins', at(box(.03, .0035, .42), 2.345, y, .21, 0, 0, .35));
   // 中央の三角プレートとレーダー窓
   const T = (k, r) => smoothPoly([[0, 1.0945], [.101, .9155], [-.101, .9155]].map(([a, b]) => [a * k, 1.004 - .029 + (b - .975) * k, r]), 5), F = (g, x) => onFace(g, x, 0, 0, Math.PI / 2);
-  add('centerGloss', F(extrude(T(1, .02), .034, { bevel: .006, seg: 3 }), 2.4135), F(extrude(T(.6, .008), .0055, { bevel: .002 }), 2.4482)); add('centerSilver', F(extrude(T(.82, .013), .0075, { bevel: .0026, seg: 3 }), 2.4445));
+  add('centerGloss', F(extrude(T(1, .02), .034, { bevel: .006, seg: 3 }), 2.4135), F(extrude(T(.86, .014), .006, { bevel: .0016 }), 2.4438)); add('centerSilver', at(mark(.0448, .0085, { bevel: .0016 }), 2.4472, .9765, 0, 0, Math.PI / 2, 0));
   add('centerBlack', at(rbox(.04, .098, .137, .004, 2), 2.4135, .7975, 0));
 }
 const hoodEdgeX = z => { for (let i = EDGE.length - 1; i > 0; i--) if (EDGE[i - 1][1] >= z) { const a = EDGE[i - 1], b = EDGE[i]; return lerp(a[0], b[0], clamp((a[1] - z) / (a[1] - b[1]))); } return EDGE[0][0]; };
@@ -318,12 +331,12 @@ export function buildRear() {
   // 文字。あおりのふくらみに沿わせる
   const wrap = (g, z0, y0, off = 0, f = fx) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = z0 + p.getX(i), y = y0 + p.getY(i); p.setXYZ(i, f(z, y) - off - p.getZ(i), y, z); } g.computeVertexNormals(); return g; };
   G.badge = [shade(wrap(wide('TRITON', .0262, .0058, .0014), -.618, .9258, -.001), (x, y) => lerp(.34, 1, smooth(.925, .955, y)))]; // めっきの文字は、下ほど地面を映して暗い
-  G.badge.push(...shine);
+  G.badge.push(...shine); G.logoR = [onFace(mark(.0433, .0042, { ridge: .0042 }), fx(0, 1.05) + .0012, 1.0545, 0, -Math.PI / 2)];
   G.badgeGsr = [wrap(word('GSR', .0145, .002, .22, .0004, 1.62, .3), .4965, .9352, .0034, base)]; G.badgePlate = [wrap(extrude(smoothPoly([[0, 0, .002], [.146, 0, .002], [.146, .0225, .002], [0, .0225, .002]]), .0032, { bevel: .0008 }), .474, .931, 0, base)];
   G.load = merge([wrap(new THREE.PlaneGeometry(.087, .019, 6, 1), .5475, .9128, .0008, base)]);
   tailLamp(add);
   rearBumper(add);
-  const one = ['badge', 'badgeGsr', 'badgePlate']; for (const k of Object.keys(G)) if (k !== 'load') G[k] = one.includes(k) || k === 'solo' ? merge(G[k]) : pair(merge(G[k]));
+  const one = ['logoR', 'badge', 'badgeGsr', 'badgePlate']; for (const k of Object.keys(G)) if (k !== 'load') G[k] = one.includes(k) || k === 'solo' ? merge(G[k]) : pair(merge(G[k]));
   G.gateBlack = merge([G.gateBlack, G.solo, G.solo2]); G.plateR = at(at(new THREE.PlaneGeometry(.33, .165), 0, 0, 0, 0, -Math.PI / 2, 0), -2.68, .685, 0, 0, 0, -PLATE);
   return G;
 }
