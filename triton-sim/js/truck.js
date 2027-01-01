@@ -70,7 +70,7 @@ export class Truck {
     this.gate = new THREE.Group(); this.gate.position.set(HINGE[0], HINGE[1], 0); this.gateIn = new THREE.Group(); this.gateIn.position.set(-HINGE[0], -HINGE[1], 0); this.gate.add(this.gateIn); this.car.add(this.gate);
     const add = (k, g, m, par = this.car) => { const o = new THREE.Mesh(g, m); o.castShadow = true; par.add(o); return this.m[k] = o; }, P = this.paint;
     // 外板
-    add('panels', merge([L.body.fender, L.body.doorF, L.body.doorR, L.body.cab, L.body.cabBack, L.body.hood, L.body.bedSide, L.body.bedRail, L.body.fuel.lid, L.body.cup, L.front.paint]), P);
+    add('panels', merge([L.body.doorF, L.body.doorR, L.body.cab, L.body.cabBack, L.body.cup]), P); add('panelF', merge([L.body.fender, L.body.hood, L.front.paint]), P); add('panelR', merge([L.body.bedSide, L.body.bedRail, L.body.fuel.lid]), P); // 前・中・後ろに分け、画面に写らない側は描かない
     add('lining', L.body.lining, s.lining).castShadow = false;
     add('bodyDark', merge([L.body.innerShell, L.body.fuel.seam, L.front.dark, L.rear.rbDark]), s.dark).castShadow = false; add('house', merge([L.trim.house, L.trim.stepSlot]), s.house).castShadow = false;
     add('bodyBlack', merge([L.body.pillarTrim, L.body.wsFrame, L.body.beltTrim, L.front.centerBlack, L.front.chin, L.front.fins, L.trim.mirrorBase, L.trim.under, L.trim.cowl, L.trim.solo, L.rear.rbBlack, L.trim.flap, L.bed.hook]), s.black);
@@ -109,6 +109,7 @@ export class Truck {
     if (!o) { o = new THREE.Group(); const s = shared(), G = this.L.part(k); for (const [mk, g] of Object.entries(G)) { const me = new THREE.Mesh(g, mk === 'paint' ? this.paint : mk === 'lampHi' ? this.lampM : s[mk] || s.black); me.castShadow = true; if (mk === 'glassDark' || mk === 'lens') { me.renderOrder = 3; me.castShadow = false; } o.add(me); } this.parts[k] = o; this.car.add(o); }
     o.visible = true;
   }
+  ready(k) { if (this.parts[k] || !PARTS_GEO[k]) return; this.setPart(k, true); this.parts[k].visible = false; } // 見えないまま作っておく
   apply(c) {
     const s = shared(), m = this.m, L = this.L, gsr = c.grade === 'GSR', gls = c.grade === 'GLS', blk = c.grade === 'BLACK', p = c.parts || new Set(), has = k => p.has(k);
     this.cfg = c; if (this.plates) this.plateMat.map = this.plates[c.year] || this.plates.after; const col = c.color; if (!this.isX) this.tone(col);
