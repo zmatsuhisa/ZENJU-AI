@@ -111,7 +111,7 @@ export class Stage {
     c.addEventListener('pointerdown', e => { pts.set(e.pointerId, [e.clientX, e.clientY]); try { c.setPointerCapture(e.pointerId); } catch {} this.drag = true; pinch = 0; halt(); });
     c.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]); const o = this.o;
       if (pts.size === 2) { const [a, b] = [...pts.values()], D = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) o.zoom = clamp(o.zoom * D / pinch, .6, 3.6); pinch = D; }
-      else { const s = 210 / Math.max(320, this.w); o.az -= dx * s; o.el = clamp(o.el + dy * .28, -12, 85); this.spin = -dx * s * 34; moved = e.timeStamp; this.onview?.(null); } this.invalidate(); });
+      else { const s = 210 / Math.max(320, this.w); o.az += dx * s; o.el = clamp(o.el + dy * .28, -12, 85); this.spin = dx * s * 34; /* 車の手前側が指についてくる向き */ moved = e.timeStamp; this.onview?.(null); } this.invalidate(); });
     const up = e => { pts.delete(e.pointerId); pinch = 0; if (!pts.size) { this.drag = false; if (this.still || Math.abs(this.spin) < 12 || e.timeStamp - moved > 90) this.spin = 0; // 止めてから離したら回さない
       this.spin = clamp(this.spin || 0, -220, 220); this.invalidate(); } }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey && !this.wheelZoom) return; e.preventDefault(); this.o.zoom = clamp(this.o.zoom * Math.exp(-e.deltaY * .0016), .6, 3.6); this.invalidate(); }, { passive: false });
