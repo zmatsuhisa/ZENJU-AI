@@ -76,7 +76,7 @@ function sync3D() {
   labels(rise); caps(); pads();
 }
 function refit() { if (stage) { stage.fit(); stage.invalidate(); } }
-function pads(now) { const a = stacked(), sh = a && sheet ? $('#sheet').offsetHeight : 0, c = S.mode === 'cmp'; $('#sim').style.setProperty('--sb', sh + 'px'); if (stage) stage.setPad(a ? { t: 56, b: sh + 50, l: 2, r: 2 } : stage.w < 700 || narrow.matches ? { t: 54, b: 40, l: 8, r: 8 } : { t: c ? 122 : 78, b: 118, l: 26, r: 26 }, now); }
+function pads(now) { const a = stacked(), sh = a && sheet ? $('#sheet').offsetHeight : 0, c = S.mode === 'cmp'; $('#sim').style.setProperty('--sb', sh + 'px'); if (stage) stage.setPad(a ? { t: 56, b: sh + 50, l: 2, r: 2, far: .75 } : stage.w < 700 || narrow.matches ? { t: 54, b: 40, l: 8, r: 8 } : { t: c ? 122 : 78, b: 118, l: 26, r: 26 }, now); }
 let sheet = false; // 下から出る引き出し（縦画面のスマホだけ）
 function setSheet(on, now) { sheet = on; $('#sim').classList.toggle('open', on); tabState(); pads(now); }
 const tabState = () => { for (const b of $$('#tabs button')) { const on = b.dataset.tab === S.tab; b.setAttribute('aria-selected', on && (sheet || !stacked())); b.tabIndex = on ? 0 : -1; } $('#sheet').dataset.tab = S.tab; };

@@ -89,16 +89,19 @@ export class Stage {
   setPad(p, now = false) { // ボタンや引き出しで隠れる幅。変わったら、車の位置をなめらかに移す
     const k = JSON.stringify(p), a = this.pad, first = !this.padKey; if (k === this.padKey && !now) { this.fit(); this.invalidate(); return; } this.padKey = k;
     if (now || first || this.still) { this.anim = this.anim.filter(q => q.key !== 'pad'); this.pad = p; this.fit(); this.invalidate(); return; }
-    this.animate(.3, t => { this.pad = { t: lerp(a.t, p.t, t), b: lerp(a.b, p.b, t), l: lerp(a.l, p.l, t), r: lerp(a.r, p.r, t) }; this.fit(); }, { key: 'pad' });
+    this.animate(.3, t => { this.pad = { far: p.far, t: lerp(a.t, p.t, t), b: lerp(a.b, p.b, t), l: lerp(a.l, p.l, t), r: lerp(a.r, p.r, t) }; this.fit(); }, { key: 'pad' });
   }
   fit(v = this.view, az = null, el = null) {
     const V = this.look(v), rise = Math.max(...this.side.map(s => Math.max(0, ...(s.T.rise || [0])))), t = V.t || [-.12 - (this.tail ? (this.tail - 2.76) / 2 : 0), .84 + rise / 2 + (this.extraTop || 0) * .4, 0], A = (az ?? (v === this.view ? this.az0 : null) ?? V.az) * RAD, E = (el ?? V.el) * RAD;
-    const f = new THREE.Vector3(-Math.cos(E) * Math.cos(A), -Math.sin(E), -Math.cos(E) * Math.sin(A)), rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(rt, f); const th = Math.tan(this.cam.fov * RAD / 2), P = this.pad, hw = Math.max(.3, 1 - (P.l + P.r) / this.w) * th * this.w / this.h, hh = Math.max(.3, 1 - (P.t + P.b) / this.h) * th;
+    const dist = (A, E, tall) => { // tall: 高さの制限を見ない
+    const f = new THREE.Vector3(-Math.cos(E) * Math.cos(A), -Math.sin(E), -Math.cos(E) * Math.sin(A)), rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(rt, f); const th = Math.tan(this.cam.fov * RAD / 2), P = this.pad, hw = Math.max(.3, 1 - (P.l + P.r) / this.w) * th * this.w / this.h, hh = tall ? 1e9 : Math.max(.3, 1 - (P.t + P.b) / this.h) * th;
     let D = 1; const q = new THREE.Vector3(), test = (X, Y, Z) => { q.set(X - t[0], Y - t[1], Z - t[2]); const dz = q.dot(f); D = Math.max(D, Math.abs(q.dot(rt)) / hw - dz, Math.abs(q.dot(up)) / hh - dz); };
     const g = V.box ? V.box : this.garageBox; if (g) { for (const X of [g[0], g[1]]) for (const Y of [g[2], g[3]]) for (const Z of [-g[4], g[4]]) test(X, Y, Z); }
     if (!V.box) for (const [X, Y, Z] of HULL) for (const s of [1, -1]) test(X, Y + (Y > .25 ? rise : 0) + (Y > 1.7 ? this.extraTop || 0 : 0), Z * s);
     if (this.tail && !V.box) for (const s of [1, -1]) { test(-this.tail, .8, .72 * s); if (this.tail > 3.3) test(-this.tail, 1.7, .4 * s); }
-    this.goal = { d: D * 1.03, t }; if (az === null && this.anim.every(a => a.key !== 'cam')) { this.o.d = this.goal.d; [this.o.tx, this.o.ty, this.o.tz] = t; } return this.goal;
+    return D * 1.03; };
+    const near = dist(A, E), far = this.pad.far, all = !V.box && !this.garageBox; // far: スマホの初期サイズ。車全体を見る向きでは、どれも同じ距離にそろえる
+    this.goal = { d: far && all ? Math.max(near, dist(24 * RAD, 12 * RAD, true) / far) : near, t }; if (az === null && this.anim.every(a => a.key !== 'cam')) { this.o.d = this.goal.d; [this.o.tx, this.o.ty, this.o.tz] = t; } return this.goal;
   }
   goto(v, { dur = .9, flip = false } = {}) { // flip: 後ろからの向きを左右逆にする
     const V = this.look(v), to = flip && Math.abs(V.az) > 90 ? -V.az : V.az; this.view = v; this.az0 = to; this.spin = 0; this.fit(v, to, V.el); const o = this.o, a = { ...o, d: o.d / o.zoom }; o.zoom = 1; let az = to; while (az - a.az > 180) az -= 360; while (az - a.az < -180) az += 360;
