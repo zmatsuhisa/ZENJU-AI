@@ -14,7 +14,7 @@
 <body>
 <header class="top">
   <h1>トライトン 3Dシミュレーター</h1>
-  <p>三菱自動車とは無関係の、個人の検討用ページです。</p>
+  <p><span class="wide">三菱自動車とは無関係の、個人の検討用ページです。</span><span class="slim">非公式・個人の検討用</span></p>
   <nav aria-label="ページ内の移動"><a href="#route">買い方</a><a href="#est">見積もり</a><a href="#cost">維持費</a><a href="#photos">写真</a><a href="#similar">似たクルマ</a></nav>
 </header>
 
@@ -51,11 +51,15 @@
   </div>
 
   <div class="panel" id="panel">
-    <div class="strip" id="strip"></div>
     <div class="tabs" role="tablist" aria-label="変える所" id="tabs"></div>
-    <div class="tabp" id="tabp" role="tabpanel" tabindex="-1"></div>
+    <div class="sheet" id="sheet">
+      <button class="shut" id="shut" type="button" aria-label="閉じる"></button>
+      <div class="strip" id="strip"></div>
+      <div class="tabp" id="tabp" role="tabpanel" tabindex="-1"></div>
+    </div>
   </div>
 </section>
+<a class="foot" href="#est">見積もり・買い方 ↓</a>
 
 <section class="sec" id="diff" aria-labelledby="h-diff">
   <h2 id="h-diff">改良でどこが変わったか</h2>
@@ -118,7 +122,7 @@
 
 <section class="sec src" id="src" aria-labelledby="h-src">
   <h2 id="h-src">出典と、この3Dについて</h2>
-  <p>3Dは、メーカーが公開している外観図の寸法をもとに作った近似モデルです。細かな形、色味、用品の形は実物と違います。追加パーツの見た目は例で、取り付けの可否や車検は販売店か運輸支局で確認してください。</p>
+  <p>このページは三菱自動車とは無関係の、個人の検討用です。3Dは、メーカーが公開している外観図の寸法をもとに作った近似モデルです。細かな形、色味、用品の形は実物と違います。追加パーツの見た目は例で、取り付けの可否や車検は販売店か運輸支局で確認してください。</p>
   <p>金額は税込、確認日は<span id="checked"></span>です。中古の価格、注文の状況、軽油の値段は変わります。税金と保険は目安なので、最後は販売店の見積書で確かめてください。</p>
   <details class="srcbox"><summary>出典の一覧を開く</summary><ul class="srcs" id="srcs"></ul></details>
 </section>

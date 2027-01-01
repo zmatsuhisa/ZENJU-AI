@@ -47,8 +47,8 @@ const forced = () => S.load !== 'none' && !!Sim?.cargoCheck(S.load, S.n)?.open; 
 const missing = y => S.parts.filter(i => !usable(y).includes(i)).map(i => part(i).name); // 選んであるが、その車には付かないもの
 function normalize() {
   if (!['before', 'cmp', 'after'].includes(S.mode)) S.mode = 'cmp'; if (!['year', 'color', 'custom'].includes(S.cmp)) S.cmp = 'year'; if (S.mode !== 'cmp') S.year = S.mode; else if (S.year !== 'before') S.year = 'after';
-  if (!has(D.GRADES.before, S.gradeB)) S.gradeB = 'GSR'; if (!TABS.some(t => t[0] === S.tab)) S.tab = 'look';
-  const b = grade('before').colors; if (!has(afterCols, S.colA)) S.colA = 'M14'; if (!has(b, S.colB)) S.colB = S.link && has(b, S.colA) ? S.colA : Object.keys(b)[0];
+  if (!has(D.GRADES.before, S.gradeB)) S.gradeB = 'GSR'; if (!tabList().some(t => t[0] === S.tab)) S.tab = 'look';
+  const b = grade('before').colors; if (!has(afterCols, S.colA)) S.colA = 'M14'; if (S.link && has(b, S.colA)) S.colB = S.colA; else if (!has(b, S.colB)) S.colB = Object.keys(b)[0];
   const g = grade(S.year).colors, c = colorOf(S.year); if (!has(g, S.col2) || S.col2 === c) S.col2 = Object.keys(g).find(k => k !== c);
   if (!tyreOf()) S.tyre = 'ht18'; if (!liftOf()) S.lift = 'none'; if (!D.WHEEL.some(w => w.id === S.wheel)) S.wheel = 'stock'; if (!D.WHEELCOL.some(w => w.id === S.wcol)) S.wcol = 'black'; if (S.wheel === 'stock' && tyreOf().wheel !== 'stock') S.wheel = tyreOf().wheel;
   const c1 = D.CARGO.find(x => x.id === S.load); if (!c1) S.load = 'none'; S.n = clamp(Math.round(S.n) || 1, 1, c1?.max || 1);
@@ -76,9 +76,12 @@ function sync3D() {
   labels(rise); caps(); pads();
 }
 function refit() { if (stage) { stage.fit(); stage.invalidate(); } }
-function pads() { const w = stage.w, m = w < 700 || narrow.matches, c = S.mode === 'cmp'; stage.pad = m ? { t: 58, b: 100, l: 8, r: 8 } : { t: c ? 122 : 78, b: 118, l: 26, r: 26 }; stage.fit(); stage.invalidate(); }
+function pads(now) { const a = stacked(), sh = a && sheet ? $('#sheet').offsetHeight : 0, c = S.mode === 'cmp'; $('#sim').style.setProperty('--sb', sh + 'px'); if (stage) stage.setPad(a ? { t: 56, b: sh + 50, l: 2, r: 2 } : stage.w < 700 || narrow.matches ? { t: 54, b: 40, l: 8, r: 8 } : { t: c ? 122 : 78, b: 118, l: 26, r: 26 }, now); }
+let sheet = false; // 下から出る引き出し（縦画面のスマホだけ）
+function setSheet(on, now) { sheet = on; $('#sim').classList.toggle('open', on); tabState(); pads(now); }
+const tabState = () => { for (const b of $$('#tabs button')) { const on = b.dataset.tab === S.tab; b.setAttribute('aria-selected', on && (sheet || !stacked())); b.tabIndex = on ? 0 : -1; } $('#sheet').dataset.tab = S.tab; };
 function caps() {
-  const [a, b] = sides(), txt = (s, tag) => { const p = price(s.y, s.o), g = grade(s.y), c = D.COLORS[s.o.color || colorOf(s.y)]; return { c, h: `<b>${tag || (s.y === 'after' ? '改良後' : '改良前')} ${g.short || g.label}</b><em>${yen(p.total)}<small>円${p.ask.length ? '<i class="wide">＋要見積り</i><i class="slim">＋α</i>' : ''}</small></em><span>${c.short}</span>` }; };
+  const [a, b] = sides(), txt = (s, tag) => { const p = price(s.y, s.o), g = grade(s.y), c = D.COLORS[s.o.color || colorOf(s.y)]; const y = s.y === 'after' ? '改良後' : '改良前', lb = stacked() ? tag || (S.mode === 'cmp' && S.cmp === 'year' ? y : '') : `${tag || y} ${g.short || g.label}`; return { c, h: `${lb ? `<b>${lb}</b>` : ''}<em>${yen(p.total)}<small>円${p.ask.length ? '<i class="wide">＋要見積り</i><i class="slim">＋α</i>' : ''}</small></em><span>${c.short}</span>` }; };
   const L = $('#capL'), R = $('#capR'), cm = S.mode === 'cmp', cu = cm && S.cmp === 'custom'; const put = (el, q) => { el.innerHTML = q ? q.h : ''; if (q) el.style.setProperty('--c', S.night ? '#ffffff' : q.c.ink); };
   put(L, S.mode === 'after' ? txt(b) : txt(a, cu ? 'ノーマル' : '')); put(R, cm ? txt(b, cu ? 'カスタム' : '') : null);
 }
@@ -98,7 +101,7 @@ const visit = (on, v) => { if (on) { if (viewNow !== v) from = viewNow; look(v);
 function look(v) { if (stage) stage.goto(v, { flip: S.mode === 'cmp' && S.cmp === 'custom' }); } // カスタム比較では荷台を右（カスタム側）に見せる
 
 // ================= 操作パネル =================
-const TABS = [['look', '色'], ['foot', '足まわり'], ['ext', '外装'], ['bed', '荷台'], ['use', '置く・積む']];
+const TABS = [['view', '見る'], ['look', '色'], ['foot', '足まわり'], ['ext', '外装'], ['bed', '荷台'], ['use', '<span class="wide">置く・</span>積む']], tabList = () => TABS.filter(t => t[0] !== 'view' || narrow.matches);
 const OWN = [['d', 3, 9], ['w', 1.5, 6], ['h', 0, 5]]; // 自分で入力する車庫の範囲
 const VIEWBTN = [['front34', '前ななめ'], ['side', '横'], ['rear34', '後ろななめ'], ['front', '正面'], ['bed', '荷台'], ['top', '真上']], ACTS = [['light', 'ライト'], ['night', '夜'], ['gate', '荷台の扉'], ['xray', '透かす'], ['photo', '画像']];
 const opt = (type, name, val, on, title, p, note = '', tag = '') => `<label class="opt"><input type="${type}" name="${name}" value="${val}" ${on ? 'checked' : ''}><b>${title}</b>${p}${note || tag ? `<span class="n">${tag ? `<i class="tag" style="font-style:normal">${tag}</i>` : ''}${note}</span>` : ''}</label>`;
@@ -111,13 +114,13 @@ const res = r => `<div class="res">${r.map(q => `<div class="m${q.ok}"><i>${['×
 const fitres = () => { const sp = spaceNow(); return sp && Sim ? res(Sim.garageCheck(sp, grade(single()).model, tyreOf().dia / 2000 + Math.max(liftOf().f, liftOf().r) + (stage?.extraTop || 0))) : ''; };
 function panel() {
   const y = single(), g = grade(y), C = S.mode === 'cmp' && S.cmp === 'color', both = S.mode === 'cmp' && S.cmp === 'year'; let h = '';
-  if (S.mode === 'cmp' && (!both || S.tab === 'foot' || S.tab === 'use')) h += `<div class="pick2" role="radiogroup" aria-label="どちらの車か">${(both ? [['before', '改良前で計算'], ['after', '改良後で計算']] : [['before', '改良前で比べる'], ['after', '改良後で比べる']]).map(([k, t]) => `<label><input type="radio" name="cyear" value="${k}" ${y === k ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+  if (S.mode === 'cmp' && (narrow.matches ? !both && S.tab === 'view' : !both || S.tab === 'foot' || S.tab === 'use')) h += `<div class="pick2" role="radiogroup" aria-label="どちらの車か">${(both ? [['before', '改良前で計算'], ['after', '改良後で計算']] : [['before', '改良前で比べる'], ['after', '改良後で比べる']]).map(([k, t]) => `<label><input type="radio" name="cyear" value="${k}" ${y === k ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
   if (S.tab === 'look') {
     let gr = ''; if (y === 'before' || both) gr += `<div class="grp"><h3>改良前のグレード</h3><div class="opts" role="radiogroup">${Object.entries(D.GRADES.before).map(([k, q]) => opt('radio', 'gradeB', k, S.gradeB === k, q.label, `<span class="p">${yen(q.price)}円</span>`, q.note)).join('')}</div></div>`;
     if (y === 'after' || both) gr += `<div class="grp"><h3>改良後のグレード</h3><div class="opts"><div class="opt" style="cursor:default;grid-template-columns:1fr auto"><b>GSR</b><span class="p">${yen(D.GRADES.after.GSR.price)}円</span><span class="n" style="grid-column:1/-1">${D.GRADES.after.GSR.note}</span></div></div></div>`;
     if (both) { h += `<div class="grp"><h3>色 <small>右側の色は背景</small></h3><label class="opt" style="border-top:1px solid var(--line)"><input type="checkbox" name="link" ${S.link ? 'checked' : ''}><b>左右を同じ色にする</b>${S.link && colorOf('before') !== colorOf('after') ? `<span class="n">改良前 ${grade('before').label}に${D.COLORS[colorOf('after')].short}は無いので、左は${D.COLORS[colorOf('before')].short}です。</span>` : ''}</label>${S.link ? '<div style="height:14px"></div>' + swatch('colA', Object.keys(D.GRADES.after.GSR.colors), colorOf('after'), D.GRADES.after.GSR) : ''}</div>`; if (!S.link) h += `<div class="grp"><h3>左 改良前の色</h3>${swatch('colB', Object.keys(grade('before').colors), colorOf('before'), grade('before'))}</div><div class="grp"><h3>右 改良後の色</h3>${swatch('colA', Object.keys(D.GRADES.after.GSR.colors), colorOf('after'), D.GRADES.after.GSR)}</div>`; }
     else if (C) h += `<div class="grp"><h3>左の色</h3>${swatch('col2', Object.keys(g.colors), S.col2, g)}</div><div class="grp"><h3>右の色</h3>${swatch(y === 'after' ? 'colA' : 'colB', Object.keys(g.colors), colorOf(y), g)}</div>`;
-    else h += `<div class="grp"><h3>色 <small>右側の色は背景</small></h3>${swatch(y === 'after' ? 'colA' : 'colB', Object.keys(g.colors), colorOf(y), g)}${y === 'after' ? '<p>シルバー・赤・青は、改良前のGLSで選べます。</p>' : ''}</div>`;
+    else h += `<div class="grp"><h3 class="dup">色 <small>右側の色は背景</small></h3>${swatch(y === 'after' ? 'colA' : 'colB', Object.keys(g.colors), colorOf(y), g)}${y === 'after' ? '<p>シルバー・赤・青は、改良前のGLSで選べます。</p>' : ''}</div>`;
     h += gr;
   }
   if (S.tab === 'foot') {
@@ -150,7 +153,7 @@ const spaceNow = () => S.space === 'own' ? { ...S.own } : D.SPACES.find(s => s.i
 
 function ui() {
   for (const r of $$('input[name=mode]')) r.checked = r.value === S.mode; for (const r of $$('input[name=cmp]')) r.checked = r.value === S.cmp;
-  for (const b of $$('#tabs button')) { const on = b.dataset.tab === S.tab; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; } for (const b of $$('#acts [data-act]')) if (b.dataset.act !== 'photo') b.setAttribute('aria-pressed', b.dataset.act === 'gate' ? S.gate || forced() : !!S[b.dataset.act]);
+  tabState(); for (const b of $$('#acts [data-act]')) if (b.dataset.act !== 'photo') b.setAttribute('aria-pressed', b.dataset.act === 'gate' ? S.gate || forced() : !!S[b.dataset.act]);
   for (const r of $$('input[name=eyear]')) { r.checked = r.value === single(); r.nextElementSibling.textContent = `${r.value === 'after' ? '改良後' : '改良前'} ${grade(r.value).short || grade(r.value).label}`; }
   panel(); bill(); save();
 }
@@ -233,24 +236,26 @@ function pages() {
 let lit = false; // 夜にする前のライト
 const MAXV = { 'e-rate': 30, 'c-eco': 99, 'c-km': 300000, 'c-fuel': 1000 }, amount = v => { const t = String(v).normalize('NFKC').replace(/[^\d.万]/g, ''), [a, b] = t.split('万'); return (t.includes('万') ? (+a || 0) * 10000 + (+b || 0) : +t) || 0; }; // 全角の数字と「20万」も読む
 function place() { // 狭い画面では、3Dに重ねていたボタンを3Dの下へ移す
-  const n = narrow.matches; if (n) $('#strip').append($('#acts'), $('#cmpseg')); else { $('.modes').append($('#cmpseg')); $('.under').append($('#acts')); }
+  const n = narrow.matches, a = stacked(); if (n) $('#strip').append($('#acts'), $('#cmpseg')); else { $('.modes').append($('#cmpseg')); $('.under').append($('#acts')); } if (n) $('#strip').prepend($('#views')); else $('.under').prepend($('#views')); if (!a) setSheet(false);
 }
 function follow() { // いま読んでいる所
   new IntersectionObserver(([e]) => $('#dock').classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top < 0)).observe($('#sim'));
   const io = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { here = e.target.id; dock(); } }, { rootMargin: '-40% 0px -59% 0px' }); for (const s of $$('#sim, .sec')) io.observe(s);
 }
 const grow = () => { const m = $('#mail'); if (m.offsetParent) { m.style.height = 'auto'; m.style.height = m.scrollHeight + 6 + 'px'; } }; // 問い合わせ文は全文を見せる
-const toStage = () => $('#sim').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+const toStage = () => { if (sheet) setSheet(false); return scrollStage(); }, scrollStage = () => $('#sim').scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
 function events() {
   $$('input[name=mode]').forEach(r => r.addEventListener('change', () => setMode(r.value))); $$('input[name=cmp]').forEach(r => r.addEventListener('change', () => { S.cmp = r.value; if (r.value === 'color') S.tab = 'look'; if (r.value === 'custom' && !S.parts.length && S.tyre === 'ht18' && S.wheel === 'stock' && S.lift === 'none') { S.tab = 'ext'; note('パーツを選ぶと、右半分だけ変わります'); } setMode('cmp'); }));
-  $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { S.tab = b.dataset.tab; ui(); if (stacked()) { const t = $('#tabp').getBoundingClientRect().top - $('#stage').offsetHeight - $('#tabs').offsetHeight; if (t < 0) scrollBy({ top: t, behavior: 'auto' }); } else $('#panel').scrollTop = 0; } });
-  $('#tabs').addEventListener('keydown', e => { const i = TABS.findIndex(t => t[0] === S.tab), n = TABS.length, to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); S.tab = TABS[to][0]; ui(); $('#panel').scrollTop = 0; $('#tab-' + S.tab).focus(); });
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { const again = sheet && S.tab === b.dataset.tab; S.tab = b.dataset.tab; ui(); if (stacked()) setSheet(!again); $('#sheet').scrollTop = $('#panel').scrollTop = 0; } });
+  $('#shut').addEventListener('click', () => setSheet(false)); let at = null; $('#cv').addEventListener('pointerdown', e => { at = [e.clientX, e.clientY]; }); $('#cv').addEventListener('pointerup', e => { if (sheet && at && Math.hypot(e.clientX - at[0], e.clientY - at[1]) < 7) setSheet(false); }); // 車を軽く押しても閉じる
+  new ResizeObserver(() => pads()).observe($('#sheet'));
+  $('#tabs').addEventListener('keydown', e => { const list = tabList(), i = list.findIndex(t => t[0] === S.tab), n = list.length, to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key]; if (to === undefined) return; e.preventDefault(); S.tab = list[to][0]; ui(); $('#panel').scrollTop = 0; $('#tab-' + S.tab).focus(); });
   $('#tabp').addEventListener('change', e => { const t = e.target; if (t.dataset.own) { t.value = clamp(+t.value || 0, +t.min, +t.max); own(t); return; } if (t.name) { mark(); pick(t.name, t.value, t.checked); update(); } });
   const own = t => { S.own[t.dataset.own] = +t.value; sync3D(); $('#fitres').innerHTML = fitres(); save(); }; // 入力欄は作り直さない（次の欄へ移る操作が途切れるため）
   $('#tabp').addEventListener('input', e => { const t = e.target; if (t.dataset.own && t.value !== '' && +t.value >= +t.min && +t.value <= +t.max) own(t); });
   $('#tabp').addEventListener('click', e => { const p = e.target.closest('[data-preset]'), n = e.target.closest('[data-n]'); if (n) { mark(); const c = D.CARGO.find(x => x.id === S.load); S.n = clamp(S.n + +n.dataset.n * (c.max > 12 ? (c.max > 30 ? 5 : 2) : 1), 1, c.max); update(); } if (p) { mark(); const q = PRESET[p.dataset.preset]; Object.assign(S, q ? structuredClone(q.d) : { lift: 'none', tyre: 'ht18', wheel: 'stock', wcol: 'black', parts: [], extras: [] }); note(q ? `「${q.t}」の組み合わせにしました` : 'ノーマルに戻しました', true); if (S.xray) { S.xray = false; from = null; } unload(); look(q?.t === '仕事' || q?.t === 'キャンプ' ? 'rear34' : 'front34'); update(); } });
   $('#views').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) look(b.dataset.view); });
-  $('#acts').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const k = b.dataset.act; if (k === 'photo') { if (!stage) return; $('#shotimg').src = card(); $('#shot').showModal(); return; } if (k === 'gate' && forced()) { S.gate = false; look('bed'); say('荷物が長いので、扉は開けたままになります'); return; } mark(); S[k] = !S[k]; if (k === 'night') { if (S.night) lit = S.light; S.light = S.night || lit; } if (k === 'gate') visit(S.gate, 'bed'); if (k === 'xray') visit(S.xray, 'under'); update(); if (k === 'xray' && S.xray) tellX(); });
+  $('#acts').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const k = b.dataset.act; if (k === 'photo') { if (!stage) return; if (sheet) setSheet(false, true); $('#shotimg').src = card(); $('#shot').showModal(); return; } if (k === 'gate' && forced()) { S.gate = false; look('bed'); say('荷物が長いので、扉は開けたままになります'); return; } mark(); S[k] = !S[k]; if (k === 'night') { if (S.night) lit = S.light; S.light = S.night || lit; } if (k === 'gate') visit(S.gate, 'bed'); if (k === 'xray') visit(S.xray, 'under'); update(); if (k === 'xray' && S.xray) tellX(); });
   $('#zoom').addEventListener('click', e => { const b = e.target.closest('[data-zoom]'); if (b && stage) stage.zoom(+b.dataset.zoom > 0 ? 1.3 : 1 / 1.3); });
   const w = $('#wipe'), set = v => { if (stage) stage.setSplit(clamp(v, .04, .96)); }; let drag = false; w.addEventListener('pointerdown', e => { drag = true; w.setPointerCapture(e.pointerId); e.preventDefault(); w.focus({ preventScroll: true }); }); w.addEventListener('pointermove', e => { if (drag) { const r = $('#stage').getBoundingClientRect(); set((e.clientX - r.left) / r.width); } }); for (const n of ['pointerup', 'pointercancel']) w.addEventListener(n, () => { drag = false; }); w.addEventListener('keydown', e => { const d = { ArrowLeft: -.05, ArrowRight: .05 }[e.key]; if (d && stage) { e.preventDefault(); set(stage.split + d); } });
   document.addEventListener('click', e => { const d = e.target.closest('[data-diff]'), r = e.target.closest('[data-route]');
@@ -263,7 +268,7 @@ function events() {
   $('#shot').addEventListener('click', e => { const q = $('#shot').getBoundingClientRect(); if (e.target.id === 'shot' && (e.clientX < q.left || e.clientX > q.right || e.clientY < q.top || e.clientY > q.bottom)) $('#shot').close(); }); $('#remake').addEventListener('click', () => { S.mail = ''; save(); $('#copied').textContent = '作り直しました'; });
   $('#copy').addEventListener('click', async () => { const t = $('#mail'); try { await navigator.clipboard.writeText(t.value); $('#copied').textContent = 'コピーしました'; } catch { t.focus(); t.select(); $('#copied').textContent = '全文を選びました。そのままコピーしてください'; } });
   const gal = $('#gal'), go = d => gal.scrollTo({ left: gal.scrollLeft + d * (gal.firstElementChild.offsetWidth + 12), behavior: still ? 'auto' : 'smooth' }), strip = () => { gal.tabIndex = gal.scrollWidth > gal.clientWidth + 4 ? 0 : -1; }; $('.galnav').addEventListener('click', e => { const b = e.target.closest('[data-gal]'); if (b) go(+b.dataset.gal); }); gal.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && gal.tabIndex === 0) { e.preventDefault(); go(d); } }); strip();
-  let pw = innerWidth; addEventListener('resize', () => { if (stage && Math.abs(innerWidth - pw) > 2) { pw = innerWidth; pads(); strip(); grow(); } }); narrow.addEventListener('change', () => { place(); if (stage) pads(); }); place(); follow();
+  let pw = innerWidth; addEventListener('resize', () => { if (stage && Math.abs(innerWidth - pw) > 2) { pw = innerWidth; pads(); strip(); grow(); } }); for (const q of [narrow, flat]) q.addEventListener('change', () => { place(); update(); }); place(); follow();
 }
 
 // ================= 画像（仕様と金額を書きこむ） =================
@@ -286,7 +291,7 @@ async function start(data) {
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
   try {
     const coarse = matchMedia('(pointer: coarse)').matches || innerWidth < 700; detail.q = coarse ? 1.28 : 1; const [m, s] = await Promise.all([import('./stage.js'), import('./sim.js')]); Sim = s; stage = window.__stage = new m.Stage($('#cv'), { coarse, still });
-    stage.onview = v => { viewNow = v; for (const b of $$('#views [data-view]')) { const on = b.dataset.view === v, u = b.closest('.under'); b.setAttribute('aria-pressed', on); if (on && u.scrollWidth > u.clientWidth + 4) u.scrollTo({ left: b.offsetLeft - (u.clientWidth - b.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' }); } }; stage.onframe.push(st => { const w = $('#wipe'); w.style.left = st.split * 100 + '%'; w.setAttribute('aria-valuenow', Math.round(st.split * 100)); if (S.mode === 'cmp') { $('#capL').style.opacity = st.split < .2 ? 0 : 1; $('#capR').style.opacity = st.split > .8 ? 0 : 1; } else $('#capL').style.opacity = 1; for (const l of st.labels) { const p = st.project(l.p); l.el.style.transform = `translate(${clamp(p.x, 70, st.w - 70).toFixed(1)}px, ${clamp(p.y - 10, 70, st.h - 110).toFixed(1)}px) translate(-50%, -100%)`; } });
+    stage.onview = v => { viewNow = v; for (const b of $$('#views [data-view]')) { const on = b.dataset.view === v, u = b.closest('.under'); b.setAttribute('aria-pressed', on); if (on && u && u.scrollWidth > u.clientWidth + 4) u.scrollTo({ left: b.offsetLeft - (u.clientWidth - b.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' }); } }; stage.onframe.push(st => { const w = $('#wipe'); w.style.left = st.split * 100 + '%'; w.setAttribute('aria-valuenow', Math.round(st.split * 100)); if (S.mode === 'cmp') { $('#capL').style.opacity = st.split < .2 ? 0 : 1; $('#capR').style.opacity = st.split > .8 ? 0 : 1; } else $('#capL').style.opacity = 1; for (const l of st.labels) { const p = st.project(l.p); l.el.style.transform = `translate(${clamp(p.x, 70, st.w - 70).toFixed(1)}px, ${clamp(p.y - 10, 70, st.h - 110).toFixed(1)}px) translate(-50%, -100%)`; } });
     stage.split = S.mode === 'before' ? 1 : S.mode === 'cmp' ? .5 : 0; lastSpace = lastLoad = ''; sync3D(); stage.goto('front34', { dur: .01 }); if (S.mode === 'cmp' && !still) { stage.split = .9; stage.wipe(.5, 1.3); } ui(); $('#stage').classList.add('ready'); document.fonts?.ready.then(() => { stage.redrawPlates(); grow(); }); document.fonts?.load?.('700 50px "Zen Kaku Gothic New"', 'トライトン改良前後').then(() => stage.redrawPlates()).catch(() => {});
     $('#cv').addEventListener('webglcontextlost', e => e.preventDefault()); $('#cv').addEventListener('webglcontextrestored', () => stage.invalidate(true));
   } catch (err) { console.error(err); const l = $('#loading'); l.classList.add('fail'); l.innerHTML = '<span>この端末では3Dを表示できませんでした。<br>下の見積もりと写真はそのまま使えます。</span>'; }

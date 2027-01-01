@@ -6,7 +6,7 @@ import { clamp, lerp, smooth } from './mesh.js';
 const RAD = Math.PI / 180;
 const HULL = [[2.47, .3, .6], [2.4, .95, .6], [2.2, 1.16, .8], [2.0, 0, .95], [.75, 1.45, 1.1], [.3, 1.86, .62], [-1.05, 1.86, .62], [-1.5, 1.84, .7], [-2.66, 1.4, .85], [-2.76, .6, .85], [-2.75, .38, .6], [-1.95, 0, .95]]; // 車の外形の代表点
 export const VIEWS = { // 方位(0=正面, 90=右横, 180=後ろ), 仰角, 見る点, 映す範囲
-  front34: { az: 36, el: 7 }, front: { az: 0, el: 4 }, side: { az: 90, el: 3 }, rear34: { az: 146, el: 10 }, left: { az: -112, el: 7 }, rear: { az: 180, el: 5 }, top: { az: 90, el: 78 },
+  front34: { az: 36, el: 7, tall: { az: 24, el: 12 } }, front: { az: 0, el: 4 }, side: { az: 90, el: 3 }, rear34: { az: 146, el: 10, tall: { az: 156, el: 15 } }, left: { az: -112, el: 7 }, rear: { az: 180, el: 5 }, top: { az: 90, el: 78 },
   bed: { az: 158, el: 34, t: [-1.9, 1.0, 0], box: [-2.75, -1.0, .5, 1.75, .95] }, face: { az: 24, el: 4, t: [2.1, .8, 0], box: [1.5, 2.45, .3, 1.35, .98] }, wheel: { az: 78, el: 4, t: [1.565, .5, .8], box: [1.0, 2.15, 0, 1.15, .95] },
   under: { az: 56, el: 20 }, bar: { az: 132, el: 15, t: [-1.6, 1.4, 0], box: [-2.4, -.7, 1.1, 1.85, .95] }, cab: { az: 58, el: 12, t: [.2, 1.3, 0], box: [-1.1, 1.3, .9, 1.85, .95] },
 };
@@ -85,8 +85,14 @@ export class Stage {
   // 3D→画面の位置
   project(p) { const v = new THREE.Vector3(...p).project(this.cam); return { x: (v.x * .5 + .5) * this.w, y: (-v.y * .5 + .5) * this.h, z: v.z }; }
   // ---- 画面に収まる距離 ----
+  look(v) { const V = VIEWS[v] || VIEWS.front34; return V.tall && this.h > this.w * 1.15 ? { ...V, ...V.tall } : V; } // 縦長の画面では、車が大きく写る角度にする
+  setPad(p, now = false) { // ボタンや引き出しで隠れる幅。変わったら、車の位置をなめらかに移す
+    const k = JSON.stringify(p), a = this.pad, first = !this.padKey; if (k === this.padKey && !now) { this.fit(); this.invalidate(); return; } this.padKey = k;
+    if (now || first || this.still) { this.anim = this.anim.filter(q => q.key !== 'pad'); this.pad = p; this.fit(); this.invalidate(); return; }
+    this.animate(.3, t => { this.pad = { t: lerp(a.t, p.t, t), b: lerp(a.b, p.b, t), l: lerp(a.l, p.l, t), r: lerp(a.r, p.r, t) }; this.fit(); }, { key: 'pad' });
+  }
   fit(v = this.view, az = null, el = null) {
-    const V = VIEWS[v] || VIEWS.front34, rise = Math.max(...this.side.map(s => Math.max(0, ...(s.T.rise || [0])))), t = V.t || [-.12 - (this.tail ? (this.tail - 2.76) / 2 : 0), .84 + rise / 2 + (this.extraTop || 0) * .4, 0], A = (az ?? (v === this.view ? this.az0 : null) ?? V.az) * RAD, E = (el ?? V.el) * RAD;
+    const V = this.look(v), rise = Math.max(...this.side.map(s => Math.max(0, ...(s.T.rise || [0])))), t = V.t || [-.12 - (this.tail ? (this.tail - 2.76) / 2 : 0), .84 + rise / 2 + (this.extraTop || 0) * .4, 0], A = (az ?? (v === this.view ? this.az0 : null) ?? V.az) * RAD, E = (el ?? V.el) * RAD;
     const f = new THREE.Vector3(-Math.cos(E) * Math.cos(A), -Math.sin(E), -Math.cos(E) * Math.sin(A)), rt = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(rt, f); const th = Math.tan(this.cam.fov * RAD / 2), P = this.pad, hw = Math.max(.3, 1 - (P.l + P.r) / this.w) * th * this.w / this.h, hh = Math.max(.3, 1 - (P.t + P.b) / this.h) * th;
     let D = 1; const q = new THREE.Vector3(), test = (X, Y, Z) => { q.set(X - t[0], Y - t[1], Z - t[2]); const dz = q.dot(f); D = Math.max(D, Math.abs(q.dot(rt)) / hw - dz, Math.abs(q.dot(up)) / hh - dz); };
     const g = V.box ? V.box : this.garageBox; if (g) { for (const X of [g[0], g[1]]) for (const Y of [g[2], g[3]]) for (const Z of [-g[4], g[4]]) test(X, Y, Z); }
@@ -95,7 +101,7 @@ export class Stage {
     this.goal = { d: D * 1.03, t }; if (az === null && this.anim.every(a => a.key !== 'cam')) { this.o.d = this.goal.d; [this.o.tx, this.o.ty, this.o.tz] = t; } return this.goal;
   }
   goto(v, { dur = .9, flip = false } = {}) { // flip: 後ろからの向きを左右逆にする
-    const V = VIEWS[v], to = flip && Math.abs(V.az) > 90 ? -V.az : V.az; this.view = v; this.az0 = to; this.spin = 0; this.fit(v, to, V.el); const o = this.o, a = { ...o, d: o.d / o.zoom }; o.zoom = 1; let az = to; while (az - a.az > 180) az -= 360; while (az - a.az < -180) az += 360;
+    const V = this.look(v), to = flip && Math.abs(V.az) > 90 ? -V.az : V.az; this.view = v; this.az0 = to; this.spin = 0; this.fit(v, to, V.el); const o = this.o, a = { ...o, d: o.d / o.zoom }; o.zoom = 1; let az = to; while (az - a.az > 180) az -= 360; while (az - a.az < -180) az += 360;
     this.animate(dur, k => { const g = this.goal; o.az = lerp(a.az, az, k); // 行き先は、途中で車庫や部品が変わっても最新のものを使う
       o.el = lerp(a.el, V.el, k); o.d = lerp(a.d, g.d, k); o.tx = lerp(a.tx, g.t[0], k); o.ty = lerp(a.ty, g.t[1], k); o.tz = lerp(a.tz, g.t[2], k); }, { key: 'cam' }); this.onview?.(v);
   }

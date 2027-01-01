@@ -180,28 +180,19 @@ dialog { border: 0; border-radius: 12px; padding: 18px; max-width: min(94vw, 100
 dialog form { display: grid; gap: 12px; justify-items: start; font-size: 14px; } dialog .row { margin-top: 0; } dialog img { width: 100%; border-radius: 8px; }
 
 /* 3Dの下のボタン列と、下の移動の帯（どちらも狭い画面だけ） */
-.strip, .dock { display: none; }
+.strip, .dock, .foot, .shut, .slim, #tab-view { display: none; }
 .srcbox { margin-top: 16px; } .srcbox summary { display: flex; align-items: center; min-height: 48px; font-weight: 700; cursor: pointer; } .srcbox summary::before { content: "＋"; margin-right: 8px; } .srcbox[open] summary::before { content: "−"; } .srcbox summary::-webkit-details-marker { display: none; } .srcbox .srcs { margin-top: 4px; }
 
 /* ---- 幅が狭いとき ---- */
 @media (max-width: 1180px) { .gal { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1020px) {
-  :root { --sh: clamp(310px, 46svh, 520px); }
   html { scroll-padding-top: 0; } body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
-  .top { padding-top: 8px; padding-bottom: 0; gap: 0 16px; } .top p { line-height: 1.5; } .top nav { flex: 1 0 100%; justify-content: space-between; margin: 0 -8px; } .top nav a { padding: 0 8px; } .top nav a:last-child { margin-right: 0; }
-  .sim { display: block; }
-  .stage { position: sticky; top: 0; z-index: 6; }
-  .panel { height: auto; overflow: visible; }
-  .tabs { top: var(--sh); z-index: 5; }
-  .tabp { padding: 18px var(--gut) 8px; }
-  .modes { top: 8px; } .seg.big { padding: 3px; } .seg.big span { font-size: 16px; }
-  .under { bottom: 8px; padding: 0 8px; justify-content: center; overflow-x: auto; scrollbar-width: none; } .under::-webkit-scrollbar { display: none; }
-  .views { gap: 5px; margin-inline: auto; }
-  .cap { bottom: 58px; } .capl { left: 12px; } .capr { right: 12px; } .cap b { font-size: 14px; } .cap em { font-size: 25px; }
-  .wipe b { top: auto; bottom: 57px; } /* 車に重ねず、左右の金額の間に置く */
-  .toast { bottom: auto; top: 64px; }
-  .strip { display: grid; gap: 8px; padding: 10px var(--gut); }
-  .strip .acts { display: flex; gap: 6px; } .strip .chip { flex: 1 1 auto; min-width: 44px; padding: 0 2px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); box-shadow: none; } .strip .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .top { flex-wrap: nowrap; gap: 10px; height: 36px; padding-block: 0; } .top nav, .top .wide { display: none; } .top .slim { display: inline; } .top h1 { font-size: 15px; white-space: nowrap; } .top p { margin-left: auto; white-space: nowrap; }
+  #tab-view { display: block; }
+  .modes { top: 6px; } .seg.big { padding: 2px; } .seg.big span { font-size: 15px; padding: 0 14px; }
+  .toast { bottom: auto; top: 60px; }
+  .sheet[data-tab="view"] .strip { display: grid; gap: 8px; padding: 10px var(--gut); } .tabp:empty { display: none; }
+  .strip .acts, .strip .views { display: flex; gap: 6px; margin: 0; } .strip .chip { flex: 1 1 auto; min-width: 44px; padding: 0 2px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink); box-shadow: none; } .strip .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
   .strip .seg { padding: 0; border: 2px solid var(--ink); background: var(--paper); box-shadow: none; overflow: hidden; } .strip .seg label { flex: 1 1 auto; } .strip .seg span { padding: 0 6px; border-radius: 0; } .strip .seg input:checked + span { background: var(--ink); color: var(--paper); } .strip .seg input:focus-visible + span { outline-color: var(--ink); outline-offset: -5px; }
   .dock { display: block; visibility: hidden; position: fixed; z-index: 8; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 2px solid var(--ink); padding-bottom: env(safe-area-inset-bottom); transform: translateY(100%); transition: transform .2s, visibility .2s; } .dock.on { visibility: visible; transform: none; }
   .dock nav { display: flex; justify-content: space-between; padding: 0 6px; } .dock a { flex: 1 1 auto; display: grid; place-items: center; min-height: 48px; padding: 0 4px; font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; } .dock a[aria-current] { box-shadow: inset 0 -4px 0 var(--ink); }
@@ -209,10 +200,23 @@ dialog form { display: grid; gap: 12px; justify-items: start; font-size: 14px; }
   .opt > .n, .f small, .route dd, .diff td, .sub > p { word-break: auto-phrase; text-wrap: pretty; }
   .routes { grid-template-columns: 1fr; } .route { grid-template-rows: none; }
 }
+/* 縦画面: 3Dを画面の約8割に広げ、選ぶ所は下から出す */
+@media (max-width: 1020px) and (min-height: 521px), (max-width: 1020px) and (orientation: portrait) {
+  .sim { position: relative; display: flex; flex-direction: column; height: calc(100svh - 76px); min-height: 360px; }
+  .stage { flex: 1; height: auto; min-height: 0; } .panel { flex: none; height: auto; overflow: visible; }
+  .tabs { position: relative; z-index: 5; border: 0; } .tabs button { min-width: 42px; min-height: 52px; font-size: 14px; padding: 0 2px; } .tabs .wide { display: none; }
+  .foot { display: grid; place-items: center; height: 40px; font-size: 14px; font-weight: 700; text-decoration: none; border-top: 1px solid var(--line); }
+  .sheet { display: none; position: absolute; z-index: 4; left: 0; right: 0; bottom: 52px; max-height: 38svh; overflow: auto; overscroll-behavior: contain; background: var(--paper); border-radius: 14px 14px 0 0; border-bottom: 1px solid var(--line); } .open .sheet { display: block; }
+  .shut { position: sticky; top: 0; z-index: 3; display: block; width: 100%; height: 40px; margin-bottom: -8px; border: 0; background: linear-gradient(var(--paper) 30px, transparent 34px); } .shut::before { content: ""; display: block; width: 44px; height: 5px; margin: -14px auto 0; border-radius: 3px; background: var(--ink); opacity: .45; } .stage ~ .panel .shut:focus-visible { outline-offset: -4px; }
+  .tabp { padding: 0 var(--gut) 18px; gap: 20px; } .sheet[data-tab="view"] .strip { padding: 0 var(--gut) 14px; }
+  .under { display: none; } .cap { bottom: calc(var(--sb, 0px) + 8px); max-width: 42%; } .capl { left: 12px; } .capr { right: 12px; } .cap b { font-size: 13px; } .cap em { font-size: 23px; } .cap > span, .cap .wide { display: none; } .cap .slim { display: inline; }
+  .wipe b { top: auto; bottom: calc(var(--sb, 0px) + 6px); width: 44px; height: 44px; left: 2px; }
+  .grp > h3 { font-size: 14px; } .grp > h3 small, .grp > h3.dup, .opt:not(:has(input:checked)) > .n { display: none; } /* 説明は、選んだものだけ出す */
+  .sw:not(.dots) { grid-template-columns: repeat(4, 1fr); gap: 10px 8px; } .sw:not(.dots) i { height: 40px; margin-bottom: 4px; }
+}
 @media (max-width: 1020px) and (orientation: landscape) and (max-height: 520px) { /* スマホの横向き */
-  :root { --sh: calc(100svh - 38px); }
-  .top { flex-wrap: nowrap; padding-block: 6px; } .top nav { display: none; } .top h1 { font-size: 17px; white-space: nowrap; } .top p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .sim { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 40%); } .stage { position: relative; } .panel { height: var(--sh); overflow: auto; } .tabs { top: 0; } .tabs button { font-size: 13px; padding: 0 2px; min-width: 42px; } .strip { padding: 8px 12px; } .tabp { padding: 14px 12px; }
+  :root { --sh: calc(100svh - 36px); }
+  .sim { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 40%); } .stage { position: relative; } .panel { height: var(--sh); overflow: auto; } .tabs { top: 0; } .tabs button { font-size: 13px; padding: 0 2px; min-width: 42px; } .tabs .wide { display: none; } .under { display: none; } .cap { bottom: 8px; } .capl { left: 12px; } .capr { right: 12px; } .cap b { font-size: 14px; } .cap em { font-size: 25px; } .wipe b { top: auto; bottom: 8px; } .strip .acts, .strip .views { gap: 4px; } .strip .chip { min-width: 40px; padding: 0; } .sheet[data-tab="view"] .strip { padding: 10px 12px; } .tabp { padding: 14px 12px; }
   .strip .chip, .strip .seg span { font-size: 13px; } .dock nav { max-width: 560px; margin: 0 auto; }
 }
 @media (max-width: 760px) {
@@ -226,8 +230,8 @@ dialog form { display: grid; gap: 12px; justify-items: start; font-size: 14px; }
 }
 @media (max-width: 560px) {
   #gal, #rivals { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 10px calc(var(--gut) * -1) 0; padding: 4px var(--gut) 10px; scroll-padding-inline: var(--gut); } #gal figure, #rivals figure { flex: 0 0 84%; min-width: 0; scroll-snap-align: start; } .galnav { display: flex; }
-  .form { gap: 16px 12px; } .tabs button { font-size: 14px; padding: 0 3px; } .views .chip { font-size: 13px; padding: 0 8px; min-width: 44px; } .cap span, .cap .wide { display: none; } .cap .slim { display: inline; } .strip .seg span { font-size: 14px; }
+  .form { gap: 16px 12px; } .strip .chip { font-size: 13px; } .strip .seg span { font-size: 14px; }
 }
-@media (max-width: 380px) { .form { grid-template-columns: 1fr; } .views { gap: 3px; } .views .chip { padding: 0 6px; } .strip .seg span, .strip .chip { font-size: 13px; } }
-@media (max-width: 340px) { .views .chip { min-width: 38px; padding: 0 4px; } }
+@media (max-width: 380px) { .form { grid-template-columns: 1fr; } .strip .views { gap: 3px; } .strip .views .chip { padding: 0; } .strip .seg span, .strip .chip { font-size: 13px; } }
+@media (max-width: 340px) { .strip .views .chip { min-width: 38px; } }
 @media (prefers-reduced-motion: reduce) { *, .stage canvas { transition: none !important; animation: none !important; } }
